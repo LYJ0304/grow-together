@@ -151,7 +151,7 @@ export function SignupConsentFields({
   );
 }
 const styles = StyleSheet.create({
-  group: { gap: spacing.xs, marginBottom: spacing.md },
+  group: { marginBottom: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center' },
   checkTarget: {
     flex: 1,
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     borderRadius: spacing.sm,
   },
   box: {
