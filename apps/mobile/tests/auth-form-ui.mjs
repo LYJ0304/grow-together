@@ -10,6 +10,42 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 page.setDefaultNavigationTimeout(120000);
 try {
+  // Both routes share the same compact, visually aligned back navigation.
+  for (const path of ['/login', '/signup']) {
+    for (const width of [320, 390, 430, 1024]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(base + path);
+      const heading = page.getByRole('heading', {
+        name: path === '/login' ? '로그인' : '계정 만들기',
+        exact: true,
+      });
+      await heading.waitFor();
+      const back = page.getByRole('button', { name: '이전 화면으로 돌아가기' });
+      const target = await back.boundingBox();
+      const title = await heading.boundingBox();
+      assert(target.width >= 44 && target.height >= 44);
+      assert(title.y - (target.y + target.height) >= 12);
+      assert(
+        title.y - (target.y + target.height) <= 16,
+        'back navigation should sit close to the page title',
+      );
+      // The 24px SVG chevron starts at x=8 inside its centered image.
+      const visibleLeft = target.x + (target.width - 24) / 2 + 8;
+      assert(
+        Math.abs(visibleLeft - title.x) <= 2,
+        'visible chevron should align with the form content',
+      );
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await page.screenshot({
+        path: `/tmp/auth-form-polish/back-${path.slice(1)}-${width}.png`,
+      });
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + '/signup');
   await page.getByRole('button', { name: '가입하기', exact: true }).waitFor();
   if (process.env.AUTH_FORM_BASELINE)

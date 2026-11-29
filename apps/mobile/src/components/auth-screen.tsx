@@ -366,14 +366,21 @@ function AuthField({
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  header: { maxWidth: 420, paddingHorizontal: spacing.lg + spacing.sm },
+  // Center the chevron's visible stroke with the form's leading edge while
+  // retaining the shared 44px touch target. Only auth uses this compact row.
+  header: {
+    maxWidth: 420,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 0,
+  },
   content: {
     flexGrow: 1,
     width: '100%',
     maxWidth: 420,
     alignSelf: 'center',
     paddingHorizontal: spacing.lg + spacing.sm,
-    paddingTop: spacing.lg,
+    paddingTop: spacing.md,
     paddingBottom: spacing.section,
   },
   title: {
