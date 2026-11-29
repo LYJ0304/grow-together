@@ -40,6 +40,37 @@ try {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
+      if (path === '/signup') {
+        const terms = page.getByRole('checkbox', {
+          name: '[필수] 이용약관에 동의합니다',
+        });
+        const privacy = page.getByRole('checkbox', {
+          name: '[필수] 개인정보 수집·이용에 동의합니다',
+        });
+        await terms.waitFor();
+        const firstRow = await terms.locator('..').boundingBox();
+        const secondRow = await privacy.locator('..').boundingBox();
+        assert(
+          Math.abs(secondRow.y - firstRow.y - firstRow.height) < 1,
+          `consent rows should have no extra gap at ${width}px`,
+        );
+        for (const control of [
+          terms,
+          privacy,
+          page.getByRole('button', { name: '이용약관 보기', exact: true }),
+          page.getByRole('button', {
+            name: '개인정보 수집·이용 동의 보기',
+            exact: true,
+          }),
+          page.getByRole('button', {
+            name: '개인정보 처리방침 보기',
+            exact: true,
+          }),
+        ]) {
+          const box = await control.boundingBox();
+          assert(box.width >= 44 && box.height >= 44);
+        }
+      }
       await page.screenshot({
         path: `/tmp/auth-form-polish/back-${path.slice(1)}-${width}.png`,
       });
