@@ -27,9 +27,14 @@ for (const stroke of geometry.strokes) {
 }
 assert(Math.abs(end - 2400) < 0.001);
 const [outer, heart, sprout] = geometry.strokes;
+assert.deepEqual(
+  [outer, heart, sprout].map((stroke) => stroke.strokeWidth),
+  [9.5, 9.5, 9.5],
+  'Connected emblem paths must share a stroke width',
+);
 assert(
-  outer.strokeWidth < heart.strokeWidth,
-  'Enclosing curve must stay lighter than the heart',
+  geometry.strokes.slice(3).every((stroke) => stroke.strokeWidth === 8),
+  'The separated gold accents must keep their stroke width',
 );
 assert(
   Math.abs(outer.length / outer.durationMs - heart.length / heart.durationMs) <
@@ -55,5 +60,5 @@ for (const path of [
   assert(existsSync(new URL(`../${path}`, import.meta.url)));
 }
 console.log(
-  'PASS authoritative SVG, generated geometry, timeline, lighter arc and platform asset config',
+  'PASS authoritative SVG, generated geometry, timeline, connected stroke widths and platform asset config',
 );
