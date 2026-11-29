@@ -9,7 +9,8 @@ The asymmetrical enclosing gesture crosses the heart and continues to the sprout
 The coral is `#D26A5C`, the small reference-inspired gold accents are `#D5A064`,
 and the launch background is `#FAF9F9`. This is a manual reconstruction, not an
 original artist vector: the reference's textured color and taper are simplified
-to solid rounded strokes (8.5-unit enclosing curve, 12-unit heart).
+to solid rounded strokes. The connected enclosing curve, heart, and sprout share
+a 9.5-unit stroke. The three separate gold accents use 8 units.
 
 `brand/emblem.json` is generated from the SVG for inline web rendering; do not edit
 it independently. The same generator produces transparent `grow-together-logo.png`
