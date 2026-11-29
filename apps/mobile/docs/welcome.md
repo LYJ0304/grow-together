@@ -3,7 +3,9 @@
 The signed-out launch completes to `/welcome`. The existing emblem, ActionButton,
 AppHeader, SafeAreaView, and theme tokens form a shared mobile and web layout.
 Welcome uses one column on phones and at larger text scales, and two columns on
-wide screens. `/preview` presents static examples of schedules, diaries, and chat.
+wide screens. `/preview` follows an example day from a planned activity to
+a diary entry and a follow-up chat. Example cards ease in on their first scroll
+into view. Cards already in view and reduced-motion sessions render statically.
 It offers back navigation to Welcome and an action to open the existing signup
 form. It does not fetch account data or call AI.
 
