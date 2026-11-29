@@ -90,7 +90,7 @@ try {
   assert.equal(await input.inputValue(), '');
   assert.equal(writes, 2);
   release();
-  await page.waitForURL('**/login');
+  await page.waitForURL('**/welcome');
   assert.equal(
     await page.evaluate(() => sessionStorage.getItem('growtogether.auth.v1')),
     null,

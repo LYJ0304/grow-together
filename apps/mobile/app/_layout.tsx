@@ -1,6 +1,5 @@
 import { ChildRegistrationProvider } from '../src/components/child-registration';
 import { useState } from 'react';
-import { GuestResume } from '@/components/guest-resume';
 import { colors } from '../src/theme/colors';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReduceMotion } from '../src/theme/motion';
@@ -88,10 +87,12 @@ function AuthenticatedStack() {
             <Stack.Screen name="index" />
             <Stack.Screen name="app-name" />
             <Stack.Screen name="welcome" />
+            <Stack.Screen name="preview" />
+            <Stack.Screen name="legal" />
           </Stack.Protected>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="todo" />
-          <Stack.Protected guard={hasAccess} redirectTo="/mypage">
+          <Stack.Protected guard={hasAccess} redirectTo="/welcome">
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="todo" />
             <Stack.Screen name="report" />
             <Stack.Screen name="children" />
             <Stack.Screen name="spouse" />
@@ -99,17 +100,11 @@ function AuthenticatedStack() {
             <Stack.Screen name="help" />
             <Stack.Screen name="contact" />
             <Stack.Screen name="notification-settings" />
-          </Stack.Protected>
-          <Stack.Protected
-            guard={status === 'authenticated'}
-            redirectTo={hasAccess ? '/main' : '/mypage'}
-          >
             <Stack.Screen name="onboarding" />
             <Stack.Screen name="profile" />
             <Stack.Screen name="withdrawal" />
           </Stack.Protected>
         </Stack>
-        {hasAccess ? <GuestResume /> : null}
       </View>
     </ChildRegistrationProvider>
   );

@@ -335,10 +335,10 @@ try {
         .getByRole('button', { name: '내 프로필 열기', exact: true })
         .click();
       await button('로그아웃').click();
-      await page
-        .getByRole('heading', { name: '로그인', exact: true })
-        .waitFor();
+      await page.waitForURL('**/welcome');
       finishOldAccount();
+      await button('로그인').click();
+      await page.waitForURL('**/login');
       await page
         .getByRole('textbox', { name: '이메일', exact: true })
         .fill('second@example.com');

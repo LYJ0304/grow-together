@@ -19,10 +19,12 @@ try {
         const overlay = document.querySelector(
           '[data-testid="launch-transition-title"]',
         );
-        const heading = [...document.querySelectorAll('[role="heading"]')].find(
-          (n) => n.textContent === '같이 키우기',
+        const heading = document.querySelector(
+          '[data-testid="welcome-wordmark"]',
         );
-        const buttons = [...document.querySelectorAll('[role="button"]')];
+        const buttons = [
+          ...document.querySelectorAll('[role="button"]'),
+        ].filter((n) => ['로그인', '시작하기'].includes(n.textContent.trim()));
         window.welcomeFrames.push({
           route: location.pathname,
           overlayY: overlay?.getBoundingClientRect().y ?? null,
@@ -38,7 +40,7 @@ try {
       };
       requestAnimationFrame(sample);
     });
-    await page.goto(base + '/');
+    await page.goto(base + '/app-name');
     await page.waitForURL('**/welcome', { timeout: 30000 });
     await page.getByRole('button', { name: '로그인', exact: true }).waitFor();
     await page.waitForFunction(
@@ -48,7 +50,7 @@ try {
     const routes = frames
       .map((f) => f.route)
       .filter((r, i, a) => i === 0 || r !== a[i - 1]);
-    assert.deepEqual(routes, ['/', '/app-name', '/welcome']);
+    assert.deepEqual(routes, ['/app-name', '/welcome']);
     const motion = frames.filter(
       (f) => f.route === '/welcome' && f.overlayY !== null,
     );
@@ -63,9 +65,7 @@ try {
         motion.some((f) => f.disabled),
         'welcome actions remain blocked during the transition',
       );
-      const target = await page
-        .getByRole('heading', { name: '같이 키우기', exact: true })
-        .boundingBox();
+      const target = await page.getByTestId('welcome-wordmark').boundingBox();
       assert(
         Math.abs(motion.at(-1).overlayY - target.y) < 4,
         'traveling title lands without a position jump',
@@ -93,7 +93,7 @@ try {
       'forward restores the settled welcome',
     );
     console.log(
-      `PASS automatic intro/app-name/welcome, title landing, transition blocking, back/forward and reducedMotion=${reduced}`,
+      `PASS optional app-name/welcome, title landing, transition blocking, back/forward and reducedMotion=${reduced}`,
     );
     await context.close();
   }

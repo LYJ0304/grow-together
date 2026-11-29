@@ -219,7 +219,7 @@ try {
     );
     await button('내 프로필 열기').click();
     await button('로그아웃').click();
-    await page.waitForURL('**/login');
+    await page.waitForURL('**/welcome');
     release();
     hold = undefined;
     await page.waitForTimeout(100);

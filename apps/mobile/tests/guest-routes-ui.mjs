@@ -34,18 +34,12 @@ try {
     guestApiCalls++;
     return r.abort();
   });
-  for (const [route, heading] of [
-    ['/main', '같이 키우기'],
-    ['/calendar', '캘린더'],
-    ['/diary', '일기 써보기'],
-    ['/chat', '상담'],
-    ['/mypage', '마이'],
-  ]) {
-    await guest.goto(base + route);
-    await guest.getByRole('heading', { name: heading, exact: true }).waitFor();
-    assert.equal(new URL(guest.url()).pathname, route);
-  }
   for (const route of [
+    '/main',
+    '/calendar',
+    '/diary',
+    '/chat',
+    '/mypage',
     '/children',
     '/help',
     '/contact',
@@ -53,7 +47,11 @@ try {
     '/profile',
   ]) {
     await guest.goto(base + route);
-    await guest.waitForURL('**/mypage');
+    await guest.waitForURL('**/welcome');
+    await guest
+      .getByRole('button', { name: '시작하기', exact: true })
+      .waitFor();
+    assert.equal(await guest.getByRole('tablist').count(), 0);
   }
   await guest.reload();
   await guest.getByRole('button', { name: '로그인', exact: true }).waitFor();
@@ -62,6 +60,53 @@ try {
     await guest.evaluate((key) => localStorage.getItem(key), legacyKey),
     legacyValue,
   );
+  const expired = await browser.newPage();
+  await expired.addInitScript(() => {
+    sessionStorage.setItem(
+      'growtogether.auth.v1',
+      JSON.stringify({
+        accessToken: 'expired-access',
+        refreshToken: 'expired-refresh',
+        tokenType: 'Bearer',
+        expiresIn: 900,
+      }),
+    );
+    const fetchOriginal = window.fetch.bind(window);
+    window.fetch = (input, init) =>
+      new URL(String(input), location.href).pathname === '/api/v1/auth/refresh'
+        ? new Promise((resolve) => {
+            window.expireSession = () =>
+              resolve(
+                new Response('{}', {
+                  status: 401,
+                  headers: { 'Content-Type': 'application/json' },
+                }),
+              );
+          })
+        : fetchOriginal(input, init);
+  });
+  await expired.goto(base + '/main');
+  await expired.getByText('로그인을 확인하고 있어요.').waitFor();
+  assert.equal(await expired.getByRole('tablist').count(), 0);
+  assert.equal(
+    await expired
+      .getByRole('button', { name: '시작하기', exact: true })
+      .count(),
+    0,
+  );
+  await expired.waitForFunction(
+    () => typeof window.expireSession === 'function',
+  );
+  await expired.evaluate(() => window.expireSession());
+  await expired.waitForURL('**/welcome');
+  assert.equal(
+    await expired.evaluate(() =>
+      sessionStorage.getItem('growtogether.auth.v1'),
+    ),
+    null,
+  );
+  await expired.close();
+
   const user = await browser.newPage({ viewport: { width: 320, height: 740 } });
   user.setDefaultNavigationTimeout(120000);
   user.setDefaultTimeout(30000);
@@ -116,7 +161,8 @@ try {
   });
   console.log('Checking authenticated main');
   user.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
-  await user.goto(base + '/main');
+  await user.goto(base + '/welcome');
+  await user.waitForURL('**/main');
   await user
     .getByText(/서버 아이/)
     .first()
@@ -132,11 +178,11 @@ try {
   );
   await user.getByRole('tab', { name: '마이', exact: true }).click();
   await user.getByRole('button', { name: '로그아웃', exact: true }).click();
-  await user.waitForURL('**/main');
-  console.log('Checking authenticated main');
+  await user.waitForURL('**/welcome');
+  console.log('Checking protected navigation after logout');
   user.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
   await user.goto(base + '/main');
-  await user.waitForURL('**/main');
+  await user.waitForURL('**/welcome');
   console.log(
     'PASS guest routes, protected redirects, no guest API, legacy isolation, server profile, logout',
   );

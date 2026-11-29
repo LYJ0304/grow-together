@@ -85,9 +85,9 @@ try {
 
   // The guest page offers login without mounting the account page.
   await page.goto(`${siteUrl}/mypage`);
-  await heading('마이').waitFor();
+  await heading('아이와 함께 자라는 우리의 매일').waitFor();
   await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await heading('로그인').waitFor();
+  await heading('다시 만나 반가워요').waitFor();
   assert.equal(
     await page.getByRole('button', { name: '인증 없이 미리보기 진입' }).count(),
     0,
@@ -95,7 +95,7 @@ try {
   assert.equal(await heading('마이페이지').count(), 0);
 
   await page.getByRole('link', { name: '회원가입', exact: true }).click();
-  await heading('계정 만들기').waitFor();
+  await heading('함께 시작해요').waitFor();
   const signup = async () => {
     await page
       .getByRole('textbox', { name: '이름', exact: true })
@@ -114,7 +114,7 @@ try {
     await page.getByRole('button', { name: '가입하기', exact: true }).click();
   };
   await signup();
-  await heading('로그인').waitFor();
+  await heading('다시 만나 반가워요').waitFor();
   await page
     .getByText('가입이 완료되었어요. 로그인해 주세요.', { exact: true })
     .waitFor();
@@ -122,7 +122,7 @@ try {
   await signup();
   await page.getByText('이미 가입된 이메일이에요.', { exact: true }).waitFor();
   await page.getByRole('link', { name: '로그인', exact: true }).click();
-  await heading('로그인').waitFor();
+  await heading('다시 만나 반가워요').waitFor();
   await fillLogin('wrong-password');
   await page
     .getByText('이메일 또는 비밀번호를 확인해 주세요.', { exact: true })
@@ -155,14 +155,14 @@ try {
   await page.goto(`${siteUrl}/mypage`);
   await heading('마이페이지').waitFor();
   await page.getByRole('button', { name: '로그아웃', exact: true }).click();
-  await page.waitForURL('**/main');
-  await heading('같이 키우기').waitFor();
+  await page.waitForURL('**/welcome');
+  await heading('아이와 함께 자라는 우리의 매일').waitFor();
   assert.equal(
     await page.evaluate((key) => sessionStorage.getItem(key), sessionKey),
     null,
   );
   await page.goto(`${siteUrl}/mypage`);
-  await heading('마이').waitFor();
+  await heading('아이와 함께 자라는 우리의 매일').waitFor();
   assert.equal(await heading('마이페이지').count(), 0);
 
   // Startup network failure must preserve credentials and offer retry/browsing.
@@ -183,7 +183,7 @@ try {
   await heading('마이페이지').waitFor();
   await page.route('**/api/v1/auth/logout', offline);
   await page.getByRole('button', { name: '로그아웃', exact: true }).click();
-  await page.waitForURL('**/main');
+  await page.waitForURL('**/welcome');
   await page
     .getByText(/기기에서 로그아웃했어요/)
     .filter({ visible: true })

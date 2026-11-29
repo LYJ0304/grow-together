@@ -1,4 +1,4 @@
-import { useGuestFlow } from '@/lib/guest-flow';
+import { Image } from 'expo-image';
 import { SignupConsentFields } from './signup-consent-fields';
 import { signupDocuments } from '../lib/features/auth/signup-consent';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -120,24 +120,10 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         });
         router.replace({ pathname: '/login', params: { registered: 'true' } });
       } else {
-        const { intent, draft } = useGuestFlow.getState();
         await client.login({
           email: values.email.trim(),
           password: values.password,
         });
-        const { status, epoch } = client.getSnapshot();
-        if (status === 'authenticated') {
-          useGuestFlow.setState({
-            intent: null,
-            draft: null,
-            resume: intent ? { intent, epoch } : null,
-            transfer:
-              intent?.pathname === '/diary' &&
-              draft?.date === intent.params.date
-                ? { ...draft, epoch }
-                : null,
-          });
-        }
       }
     } catch (error) {
       if (
@@ -219,9 +205,8 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         <AppHeader
           disabled={busy}
           onBack={() => {
-            useGuestFlow.setState({ intent: null });
             if (router.canGoBack()) router.back();
-            else router.replace('/main');
+            else router.replace('/welcome');
           }}
           style={styles.header}
         />
@@ -232,13 +217,18 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
         >
+          <Image
+            source={require('../../assets/images/grow-together-logo.png')}
+            testID="auth-emblem"
+            style={styles.logo}
+            contentFit="contain"
+            accessible={false}
+          />
           <Text accessibilityRole="header" style={styles.title}>
-            {isSignup ? '계정 만들기' : '로그인'}
+            {isSignup ? '함께 시작해요' : '다시 만나 반가워요'}
           </Text>
           <Text style={styles.subtitle}>
-            {isSignup
-              ? '아이와 함께한 하루를 기록해요.'
-              : '아이와 함께한 기록을 이어가요.'}
+            {isSignup ? '우리 가족의 새로운 일상' : '우리의 일상을 이어가요.'}
           </Text>
           {isSignup
             ? field('name', '이름', '서비스에서 사용할 이름을 입력해 주세요', {
@@ -439,6 +429,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.section,
   },
+  logo: { width: 48, height: 48, marginBottom: spacing.xs },
   title: {
     ...typography.section,
     fontSize: 26,

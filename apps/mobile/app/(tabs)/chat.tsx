@@ -1,4 +1,3 @@
-import { GuestChat } from '@/components/guest-screens';
 import { spacing } from '../../src/theme/spacing';
 import { ChatMessageList } from '../../src/components/chat/chat-message-list';
 import {
@@ -55,15 +54,6 @@ const INPUT_VERTICAL_PADDING = 12;
 const INPUT_MIN_HEIGHT = INPUT_LINE_HEIGHT + 2 * INPUT_VERTICAL_PADDING;
 let nextMessageId = 0;
 export default function CounselorChatScreen() {
-  const { status } = useAuth();
-  return status === 'authenticated' ? (
-    <AccountCounselorChatScreen />
-  ) : (
-    <GuestChat />
-  );
-}
-
-function AccountCounselorChatScreen() {
   const { compose } = useLocalSearchParams<{
     compose?: string;
   }>();
