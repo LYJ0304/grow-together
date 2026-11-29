@@ -82,7 +82,7 @@ function useSceneReveal() {
       };
       revealVisible(moved);
     },
-    example(scene: Scene) {
+    chapter(scene: Scene) {
       return {
         measure(event: LayoutChangeEvent) {
           const { y, height } = event.nativeEvent.layout;
@@ -110,9 +110,9 @@ function useSceneReveal() {
 
 export default function ServicePreview() {
   const reveal = useSceneReveal();
-  const scheduleExample = reveal.example('schedule');
-  const diaryExample = reveal.example('diary');
-  const chatExample = reveal.example('chat');
+  const scheduleChapter = reveal.chapter('schedule');
+  const diaryChapter = reveal.chapter('diary');
+  const chatChapter = reveal.chapter('chat');
   return (
     <SafeAreaView style={styles.screen}>
       <AppHeader
@@ -135,68 +135,68 @@ export default function ServicePreview() {
             아래 내용은 모두 예시예요.
           </Text>
         </View>
-        <View style={styles.section}>
-          <Text accessibilityRole="header" style={styles.title}>
-            하루를 계획해요
-          </Text>
-          <Text style={styles.body}>
-            아이의 성장에 맞춰 오늘 함께할 활동을 골라요.
-          </Text>
-        </View>
-        <View style={styles.chapterEnd} onLayout={scheduleExample.measure}>
+        <View style={styles.chapterEnd} onLayout={scheduleChapter.measure}>
           <Animated.View
-            testID="preview-example-schedule"
-            style={[styles.sample, scheduleExample.style]}
+            testID="preview-scene-schedule"
+            style={[styles.section, scheduleChapter.style]}
           >
-            {schedule.map(({ time, activity }) => (
-              <View key={time} style={styles.scheduleRow}>
-                <Text style={styles.time}>{time}</Text>
-                <Text style={styles.activity}>{activity}</Text>
-              </View>
-            ))}
-          </Animated.View>
-        </View>
-        <View style={styles.section}>
-          <Text accessibilityRole="header" style={styles.title}>
-            함께한 순간을 남겨요
-          </Text>
-          <Text style={styles.body}>
-            아침에 읽은 그림책 이야기를 사진과 짧은 메모로 남겨요.
-          </Text>
-        </View>
-        <View style={styles.chapterEnd} onLayout={diaryExample.measure}>
-          <Animated.View
-            testID="preview-example-diary"
-            style={[styles.sample, diaryExample.style]}
-          >
-            <Text style={styles.time}>오늘의 일기</Text>
+            <Text accessibilityRole="header" style={styles.title}>
+              하루를 계획해요
+            </Text>
             <Text style={styles.body}>
-              아침에 그림책을 읽었다. 아이가 고양이 소리를 따라 해서 같이
-              웃었다.
+              아이의 성장에 맞춰 오늘 함께할 활동을 골라요.
             </Text>
+            <View style={styles.sample}>
+              {schedule.map(({ time, activity }) => (
+                <View key={time} style={styles.scheduleRow}>
+                  <Text style={styles.time}>{time}</Text>
+                  <Text style={styles.activity}>{activity}</Text>
+                </View>
+              ))}
+            </View>
           </Animated.View>
         </View>
-        <View style={styles.section}>
-          <Text accessibilityRole="header" style={styles.title}>
-            궁금한 점을 물어봐요
-          </Text>
-          <Text style={styles.body}>
-            오늘 아이가 좋아한 놀이를 바탕으로 다음에 해볼 일을 AI에게 물어요.
-          </Text>
-        </View>
-        <View style={styles.chapterEnd} onLayout={chatExample.measure}>
+        <View style={styles.chapterEnd} onLayout={diaryChapter.measure}>
           <Animated.View
-            testID="preview-example-chat"
-            style={[styles.section, chatExample.style]}
+            testID="preview-scene-diary"
+            style={[styles.section, diaryChapter.style]}
           >
-            <Text style={[styles.body, styles.bubble]}>
-              아이가 그림책 속 동물 소리를 따라 했어요. 다음에는 어떤 놀이를
-              해볼까요?
+            <Text accessibilityRole="header" style={styles.title}>
+              함께한 순간을 남겨요
             </Text>
-            <Text style={[styles.body, styles.sample]}>
-              그림책을 다시 펼치고, 아이가 고른 동물의 소리를 번갈아 흉내 내
-              보세요.
+            <Text style={styles.body}>
+              아침에 읽은 그림책 이야기를 사진과 짧은 메모로 남겨요.
             </Text>
+            <View style={styles.sample}>
+              <Text style={styles.time}>오늘의 일기</Text>
+              <Text style={styles.body}>
+                아침에 그림책을 읽었다. 아이가 고양이 소리를 따라 해서 같이
+                웃었다.
+              </Text>
+            </View>
+          </Animated.View>
+        </View>
+        <View style={styles.chapterEnd} onLayout={chatChapter.measure}>
+          <Animated.View
+            testID="preview-scene-chat"
+            style={[styles.section, chatChapter.style]}
+          >
+            <Text accessibilityRole="header" style={styles.title}>
+              궁금한 점을 물어봐요
+            </Text>
+            <Text style={styles.body}>
+              오늘 아이가 좋아한 놀이를 바탕으로 다음에 해볼 일을 AI에게 물어요.
+            </Text>
+            <View style={styles.section}>
+              <Text style={[styles.body, styles.bubble]}>
+                아이가 그림책 속 동물 소리를 따라 했어요. 다음에는 어떤 놀이를
+                해볼까요?
+              </Text>
+              <Text style={[styles.body, styles.sample]}>
+                그림책을 다시 펼치고, 아이가 고른 동물의 소리를 번갈아 흉내 내
+                보세요.
+              </Text>
+            </View>
           </Animated.View>
         </View>
         <ActionButton

@@ -26,24 +26,37 @@ try {
   await page.setViewportSize({ width: 320, height: 520 });
   await page.goto(base + '/preview');
   await heading(/매일의 육아를/).waitFor();
-  const reducedExamples = page.getByTestId(/^preview-example-/);
-  assert.equal(await reducedExamples.count(), 3);
+  const reducedChapters = page.getByTestId(/^preview-scene-/);
+  assert.equal(await reducedChapters.count(), 3);
+  for (const [scene, title, example] of [
+    ['schedule', '하루를 계획해요', '아침 그림책 읽기'],
+    ['diary', '함께한 순간을 남겨요', '오늘의 일기'],
+    ['chat', '궁금한 점을 물어봐요', /동물 소리를 따라 했어요/],
+  ]) {
+    const chapter = page.getByTestId(`preview-scene-${scene}`);
+    assert.equal(
+      await chapter.getByRole('heading', { name: title }).count(),
+      1,
+    );
+    assert.equal(await chapter.getByText(example).count(), 1);
+  }
+
   assert.deepEqual(
-    await reducedExamples.evaluateAll((nodes) =>
+    await reducedChapters.evaluateAll((nodes) =>
       nodes.map((node) => getComputedStyle(node).opacity),
     ),
     ['1', '1', '1'],
   );
 
   const scrolling = await browser.newPage({
-    viewport: { width: 320, height: 430 },
+    viewport: { width: 320, height: 360 },
     reducedMotion: 'no-preference',
   });
   try {
     await scrolling.goto(base + '/preview');
     await scrolling.getByRole('heading', { name: /매일의 육아를/ }).waitFor();
-    const examples = scrolling.getByTestId(/^preview-example-/);
-    const startedInView = await examples.evaluateAll((nodes) => {
+    const chapters = scrolling.getByTestId(/^preview-scene-/);
+    const startedInView = await chapters.evaluateAll((nodes) => {
       const viewport = document.querySelector('[data-testid="preview-scroll"]');
       const bounds = viewport.getBoundingClientRect();
       window.previewAnimated = new Set();
@@ -57,12 +70,13 @@ try {
         .filter((node) => node.getBoundingClientRect().top < bounds.bottom)
         .map((node) => node.dataset.testid);
     });
-    assert(startedInView.includes('preview-example-schedule'));
-    assert(!startedInView.includes('preview-example-chat'));
+    assert(startedInView.includes('preview-scene-schedule'));
+    assert(!startedInView.includes('preview-scene-diary'));
+    assert(!startedInView.includes('preview-scene-chat'));
 
-    for (const id of ['preview-example-diary', 'preview-example-chat']) {
-      const example = scrolling.getByTestId(id);
-      await example.scrollIntoViewIfNeeded();
+    for (const id of ['preview-scene-diary', 'preview-scene-chat']) {
+      const chapter = scrolling.getByTestId(id);
+      await chapter.scrollIntoViewIfNeeded();
       await scrolling.waitForFunction(
         (key) => window.previewAnimated.has(key),
         id,
@@ -76,16 +90,14 @@ try {
     }
     assert(
       !(await scrolling.evaluate(() =>
-        window.previewAnimated.has('preview-example-schedule'),
+        window.previewAnimated.has('preview-scene-schedule'),
       )),
     );
     await scrolling.evaluate(() => {
       window.previewAnimated.clear();
       document.querySelector('[data-testid="preview-scroll"]').scrollTop = 0;
     });
-    await scrolling
-      .getByTestId('preview-example-chat')
-      .scrollIntoViewIfNeeded();
+    await scrolling.getByTestId('preview-scene-chat').scrollIntoViewIfNeeded();
     await scrolling.evaluate(
       () =>
         new Promise((resolve) =>
