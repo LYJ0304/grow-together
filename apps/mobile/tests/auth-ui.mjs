@@ -83,8 +83,10 @@ try {
     await page.getByRole('button', { name: '로그인', exact: true }).click();
   };
 
-  // Direct links must redirect before protected content is shown.
+  // The guest page offers login without mounting the account page.
   await page.goto(`${siteUrl}/mypage`);
+  await heading('마이').waitFor();
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
   await heading('로그인').waitFor();
   assert.equal(
     await page.getByRole('button', { name: '인증 없이 미리보기 진입' }).count(),
@@ -153,16 +155,18 @@ try {
   await page.goto(`${siteUrl}/mypage`);
   await heading('마이페이지').waitFor();
   await page.getByRole('button', { name: '로그아웃', exact: true }).click();
-  await heading('로그인').waitFor();
+  await page.waitForURL('**/main');
+  await heading('같이 키우기').waitFor();
   assert.equal(
     await page.evaluate((key) => sessionStorage.getItem(key), sessionKey),
     null,
   );
-  await page.goBack();
-  await heading('로그인').waitFor();
+  await page.goto(`${siteUrl}/mypage`);
+  await heading('마이').waitFor();
   assert.equal(await heading('마이페이지').count(), 0);
 
-  // Startup network failure must preserve credentials and offer retry/logout.
+  // Startup network failure must preserve credentials and offer retry/browsing.
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
   await fillLogin();
   await page.waitForURL('**/main');
   const offline = async (route) => route.abort('connectionfailed');
@@ -179,8 +183,12 @@ try {
   await heading('마이페이지').waitFor();
   await page.route('**/api/v1/auth/logout', offline);
   await page.getByRole('button', { name: '로그아웃', exact: true }).click();
-  await heading('로그인').waitFor();
-  await page.getByText(/기기에서 로그아웃했어요/).waitFor();
+  await page.waitForURL('**/main');
+  await page
+    .getByText(/기기에서 로그아웃했어요/)
+    .filter({ visible: true })
+    .first()
+    .waitFor();
   assert.equal(
     await page.evaluate((key) => sessionStorage.getItem(key), sessionKey),
     null,

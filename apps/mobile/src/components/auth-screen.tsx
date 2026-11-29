@@ -1,3 +1,4 @@
+import { useGuestFlow } from '@/lib/guest-flow';
 import { SignupConsentFields } from './signup-consent-fields';
 import { signupDocuments } from '../lib/features/auth/signup-consent';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -118,11 +119,26 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           password: values.password,
         });
         router.replace({ pathname: '/login', params: { registered: 'true' } });
-      } else
+      } else {
+        const { intent, draft } = useGuestFlow.getState();
         await client.login({
           email: values.email.trim(),
           password: values.password,
         });
+        const { status, epoch } = client.getSnapshot();
+        if (status === 'authenticated') {
+          useGuestFlow.setState({
+            intent: null,
+            draft: null,
+            resume: intent ? { intent, epoch } : null,
+            transfer:
+              intent?.pathname === '/diary' &&
+              draft?.date === intent.params.date
+                ? { ...draft, epoch }
+                : null,
+          });
+        }
+      }
     } catch (error) {
       if (
         isSignup &&
@@ -202,9 +218,11 @@ export function AuthScreen({ mode }: AuthScreenProps) {
       >
         <AppHeader
           disabled={busy}
-          onBack={() =>
-            router.canGoBack() ? router.back() : router.replace('/welcome')
-          }
+          onBack={() => {
+            useGuestFlow.setState({ intent: null });
+            if (router.canGoBack()) router.back();
+            else router.replace('/main');
+          }}
           style={styles.header}
         />
         {/* Web on-drag also dismisses on programmatic scroll, clearing error focus. */}

@@ -30,10 +30,9 @@ update timeline expectations in tests when deliberately changing total duration.
 There are no canvas textures, masks, frame loops or per-frame React updates.
 
 The SVG remains mounted throughout drawing and completion; removing dash effects
-exposes exactly the same paths. Completion starts the existing 400ms hold and
-`/app-name` title transition. The real Jua title fades in late in the drawing.
+exposes exactly the same paths. Completion starts a 400ms hold before replacing the launch route with `/main`. The real Jua title fades in late in the drawing.
 Tap skip marks the intro played, cancels drawing and retains the completed emblem
-while navigating. The provider remembers completion across history return.
+while navigating. The launch route is replaced on completion or tap skip.
 Effects dispose animations, media listeners and the bounded safety timer on unmount.
 
 The initial reduced-motion CSS shows static art before hydration. A live preference

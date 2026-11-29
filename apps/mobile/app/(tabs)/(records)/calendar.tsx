@@ -1,3 +1,4 @@
+import { GuestCalendar } from '@/components/guest-screens';
 import { Skeleton, SkeletonGroup } from '../../../src/components/skeleton';
 import { isInitialLoading } from '../../../src/lib/loading-state';
 import { CalendarSectionHeader } from '@/components/calendar-section-header';
@@ -38,6 +39,15 @@ import { typography } from '../../../src/theme/typography';
 
 type RecordRow = { date: string };
 export default function CalendarScreen() {
+  const { status } = useAuth();
+  return status === 'authenticated' ? (
+    <AccountCalendarScreen />
+  ) : (
+    <GuestCalendar />
+  );
+}
+
+function AccountCalendarScreen() {
   const {
     date: dateParam,
     saved,

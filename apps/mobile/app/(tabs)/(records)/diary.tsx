@@ -1,3 +1,5 @@
+import { useGuestFlow } from '@/lib/guest-flow';
+import { GuestDiary } from '@/components/guest-screens';
 import { editorial } from '../../../src/theme/editorial';
 import { colors } from '../../../src/theme/colors';
 import { useChatKeyboard } from '../../../src/lib/use-chat-keyboard';
@@ -49,6 +51,11 @@ import { createTodoApi } from '../../../src/lib/features/todo/todoApi';
 import { createDiaryApi } from '../../../src/lib/features/diary/diaryApi';
 import { ApiError } from '../../../src/lib/api/errors';
 export default function DiaryScreen() {
+  const { status } = useAuth();
+  return status === 'authenticated' ? <AccountDiaryScreen /> : <GuestDiary />;
+}
+
+function AccountDiaryScreen() {
   const { date, mode, id, todoId } = useLocalSearchParams<{
     date?: string;
     mode?: string;
@@ -116,12 +123,23 @@ function DiaryEditor() {
     prefix + 'selected',
     hasEntryTodo ? [entryTodoId] : [],
   );
-  const [note] = useSessionValue(prefix + 'note', '');
+  const transfer = useGuestFlow((state) => state.transfer);
+  const guestDraft =
+    transfer?.epoch === epoch && transfer.date === dateKey ? transfer : null;
+  const [note, setNote] = useSessionValue(prefix + 'note', '');
   const [photos, setPhotos] = useSessionValue<string[]>(prefix + 'photos', []);
   const [uploadedPhotos, setUploadedPhotos] = useSessionValue<
     Record<string, string>
   >(prefix + 'uploaded', {});
   const [draft, setDraft] = useSessionValue(prefix + 'body', note);
+  useEffect(() => {
+    if (!guestDraft || viewing || dateLookup.data !== null) return;
+    if (!draft && !note) {
+      setDraft(guestDraft.body || guestDraft.note);
+      if (guestDraft.body && guestDraft.note) setNote(guestDraft.note);
+      useGuestFlow.setState({ transfer: null });
+    }
+  }, [guestDraft, viewing, dateLookup.data, draft, note, setDraft, setNote]);
   const [editing, setEditing] = useSessionValue<string | null>(
     prefix + 'editing',
     null,
@@ -548,6 +566,43 @@ function DiaryEditor() {
           <Text style={styles.meta}>
             {'저장 전 내용은 이 로그인 세션에서 유지돼요.'}
           </Text>
+          {!viewing && note ? (
+            <View style={styles.card}>
+              <Text style={styles.meta}>체험 중 작성한 메모</Text>
+              <Text selectable style={styles.body}>
+                {note}
+              </Text>
+              <ActionButton
+                label="체험 메모 지우기"
+                variant="tertiary"
+                onPress={() => setNote('')}
+              />
+            </View>
+          ) : null}
+          {guestDraft &&
+          (viewing || (dateLookup.data === null && !!(draft || note))) ? (
+            <View style={styles.card} testID="guest-draft-conflict">
+              <Text style={styles.body}>
+                이 날짜의 일기 또는 작성 중인 초안이 있어요. 아래 체험 초안을
+                확인할 수 있어요.
+              </Text>
+              {guestDraft.note ? (
+                <Text selectable style={styles.body}>
+                  {guestDraft.note}
+                </Text>
+              ) : null}
+              {guestDraft.body ? (
+                <Text selectable style={styles.body}>
+                  {guestDraft.body}
+                </Text>
+              ) : null}
+              <ActionButton
+                label="체험 초안 폐기"
+                variant="tertiary"
+                onPress={() => useGuestFlow.setState({ transfer: null })}
+              />
+            </View>
+          ) : null}
           {!params.id && (dateLookup.isPending || dateLookup.isError) ? (
             <View style={styles.card}>
               <Text style={styles.body}>

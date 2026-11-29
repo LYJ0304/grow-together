@@ -153,22 +153,9 @@ try {
     completed,
     'Final pixels must match the static vector',
   );
-  await page.waitForURL('**/app-name');
-  await page.goBack();
-  await page.waitForSelector('.launch-logo[data-drawing="done"]');
-  assert.equal(
-    await paths.evaluateAll(
-      (nodes) => nodes.flatMap((n) => n.getAnimations()).length,
-    ),
-    0,
-    'Returning cannot replay',
-  );
-  await page
-    .getByRole('button', { name: '앱 이름 화면으로 이동', exact: true })
-    .click();
-  await page.waitForURL('**/app-name');
+  await page.waitForURL('**/main');
   console.log(
-    'PASS ordered linear drawing, stable layout, final artwork, completion, history, navigation',
+    'PASS ordered linear drawing, stable layout, final artwork, completion and home navigation',
   );
 
   await navigate();
@@ -179,9 +166,9 @@ try {
     ].flatMap((n) => n.getAnimations());
   });
   await page
-    .getByRole('button', { name: '앱 이름 화면으로 이동', exact: true })
+    .getByRole('button', { name: '홈으로 이동', exact: true })
     .click({ clickCount: 2 });
-  await page.waitForURL('**/app-name');
+  await page.waitForURL('**/main');
   assert(
     await page.evaluate(() =>
       window.logoAnimations.every((a) => a.playState === 'idle'),
@@ -200,7 +187,7 @@ try {
     ),
     0,
   );
-  await page.waitForURL('**/app-name');
+  await page.waitForURL('**/main');
   console.log('PASS live reduced motion completes and navigates');
 
   // Extend only the reduced-motion screenshot hold; natural navigation was tested above.
@@ -223,7 +210,7 @@ try {
     await page.screenshot({
       path: join(artifacts, `reduced-${viewport.width}.png`),
     });
-    await page.waitForURL('**/app-name');
+    await page.waitForURL('**/main');
   }
   console.log(
     'PASS reduced motion at small iPhone, modern iPhone, Android-sized and desktop viewports',
@@ -237,7 +224,7 @@ try {
   await fallback.goto(site);
   await fallback.waitForSelector('.launch-logo[data-drawing="done"]');
   assert.equal(await fallback.locator('.launch-logo path').count(), 6);
-  await fallback.waitForURL('**/app-name');
+  await fallback.waitForURL('**/main');
   await fallback.close();
   const stalled = await browser.newPage();
   stalled.on('pageerror', (error) => errors.push(error.message));
@@ -250,7 +237,7 @@ try {
     };
   });
   await stalled.goto(site);
-  await stalled.waitForURL('**/app-name', { timeout: 10000 });
+  await stalled.waitForURL('**/main', { timeout: 10000 });
   await stalled.close();
   console.log('PASS watchdog completes a stalled animation');
   assert.deepEqual(errors, []);

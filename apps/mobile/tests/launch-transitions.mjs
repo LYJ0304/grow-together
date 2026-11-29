@@ -136,164 +136,36 @@ try {
   await call('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
   });
-  await call('Page.navigate', { url: siteUrl });
-  await waitFor(
-    'document.querySelector("[data-testid=launch-intro-playing]") && document.fonts.check("35px Jua")',
-  );
-  await evaluate('new Promise(resolve => setTimeout(resolve, 700))');
-  await testTransition('앱 이름 화면으로 이동', '/app-name');
-  await testTransition('로그인 및 가입 선택 화면으로 이동', '/welcome');
-
-  await evaluate('history.back()');
-  await waitFor('location.pathname === "/app-name"');
-  await evaluate('history.back()');
-  await waitFor('location.pathname === "/"');
-  await evaluate(
-    `document.querySelector('[aria-label="앱 이름 화면으로 이동"]').click()`,
-  );
-  await waitFor(
-    'location.pathname === "/app-name" && document.querySelector("[data-testid=launch-transition]")',
-  );
-  await evaluate('history.back()');
-  await waitFor(
-    'location.pathname === "/" && !document.querySelector("[data-testid=launch-transition]")',
-  );
-  console.log('PASS back navigation cancels an in-flight transition');
-
-  await testTransition('앱 이름 화면으로 이동', '/app-name');
-  await evaluate(
-    `document.querySelector('[aria-label="로그인 및 가입 선택 화면으로 이동"]').click()`,
-  );
-  await waitFor(
-    'location.pathname === "/welcome" && document.querySelector("[data-testid=launch-transition]")',
-  );
-  await call('Emulation.setDeviceMetricsOverride', {
-    width: 393,
-    height: 640,
-    deviceScaleFactor: 1,
-    mobile: true,
-  });
-  await waitFor('!document.querySelector("[data-testid=launch-transition]")');
-  assert.equal(await evaluate('location.pathname'), '/welcome');
-  console.log('PASS viewport resizing settles an in-flight transition');
-  await evaluate('history.back()');
-  await waitFor('location.pathname === "/app-name"');
-  await evaluate('history.back()');
-  await waitFor('location.pathname === "/"');
-
-  await call('Emulation.setDeviceMetricsOverride', {
-    width: 320,
-    height: 568,
-    deviceScaleFactor: 1,
-    mobile: true,
-  });
-  await call('Emulation.setSafeAreaInsetsOverride', {
-    insets: { top: 47, bottom: 34, left: 0, right: 0 },
-  });
-  await call('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-  });
-  await evaluate('new Promise(resolve => setTimeout(resolve, 200))');
-  for (const [label, destination] of [
-    ['앱 이름 화면으로 이동', '/app-name'],
-    ['로그인 및 가입 선택 화면으로 이동', '/welcome'],
-  ]) {
-    await evaluate(
-      `document.querySelector(${JSON.stringify(`[aria-label="${label}"]`)}).click()`,
-    );
-    await waitFor(`location.pathname === ${JSON.stringify(destination)}`);
+  for (const reduced of [false, true]) {
+    await call('Emulation.setEmulatedMedia', {
+      features: [
+        {
+          name: 'prefers-reduced-motion',
+          value: reduced ? 'reduce' : 'no-preference',
+        },
+      ],
+    });
+    await call('Page.navigate', { url: siteUrl });
+    await waitFor('location.pathname === "/main"');
     assert.equal(
       await evaluate(
         '!!document.querySelector("[data-testid=launch-transition]")',
       ),
       false,
     );
+    console.log(
+      `PASS launch reaches the guest home automatically, reduced motion=${reduced}`,
+    );
   }
-  assert.equal(
-    await evaluate(
-      `document.querySelectorAll('[role="button"]:not([aria-label])').length`,
-    ),
-    2,
-  );
-  console.log(
-    'PASS reduced motion skips both animations on a small safe-area viewport',
-  );
-
-  const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', {
-    source: `
-      window.launchFrames = [];
-      window.launchClicks = 0;
-      document.addEventListener('click', () => window.launchClicks++);
-      const started = performance.now();
-      function sampleLaunch() {
-        const overlay = document.querySelector('[data-testid="launch-transition-title"]');
-        window.launchFrames.push({
-          route: location.pathname,
-          y: overlay ? overlay.getBoundingClientRect().top : null,
-          time: performance.now() - started,
-        });
-        if (performance.now() - started < 6000) requestAnimationFrame(sampleLaunch);
-      }
-      requestAnimationFrame(sampleLaunch);
-    `,
+  await call('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
   });
-  try {
-    for (const reduced of [false, true]) {
-      await call('Emulation.setEmulatedMedia', {
-        features: [
-          {
-            name: 'prefers-reduced-motion',
-            value: reduced ? 'reduce' : 'no-preference',
-          },
-        ],
-      });
-      await call('Page.navigate', { url: siteUrl });
-      await waitFor(
-        'location.pathname === "/welcome" && !document.querySelector("[data-testid=launch-transition]")',
-      );
-      const { frames, clicks } = await evaluate(
-        '({frames: window.launchFrames, clicks: window.launchClicks})',
-      );
-      assert.equal(clicks, 0, 'Initial flow must not require clicks');
-      const routes = frames
-        .map((frame) => frame.route)
-        .filter((route, index, all) => index === 0 || route !== all[index - 1]);
-      assert.deepEqual(routes, ['/', '/app-name', '/welcome']);
-      for (const route of ['/app-name', '/welcome']) {
-        const motion = frames.filter(
-          (frame) => frame.route === route && frame.y !== null,
-        );
-        if (reduced) assert.equal(motion.length, 0);
-        else
-          assert(
-            motion.length >= 5,
-            `Automatic ${route} transition must animate`,
-          );
-      }
-      await evaluate('history.back()');
-      await waitFor('location.pathname === "/app-name"');
-      await evaluate('new Promise(resolve => setTimeout(resolve, 1500))');
-      assert.equal(
-        await evaluate('location.pathname'),
-        '/app-name',
-        'Back navigation must not restart automatic progression',
-      );
-      assert.equal(
-        await evaluate(
-          '!!document.querySelector("[data-testid=launch-transition]")',
-        ),
-        false,
-      );
-      console.log(
-        `PASS automatic flow without clicks, reduced motion=${reduced}, no replay on back`,
-      );
-    }
-  } finally {
-    await call('Page.removeScriptToEvaluateOnNewDocument', { identifier });
-  }
+  await call('Page.navigate', { url: `${siteUrl}/app-name` });
+  await waitFor(
+    `document.querySelector('[aria-label="로그인 및 가입 선택 화면으로 이동"]') && document.fonts.check("35px Jua")`,
+  );
+  await testTransition('로그인 및 가입 선택 화면으로 이동', '/welcome');
 
-  await evaluate('history.forward()');
-  await waitFor('location.pathname === "/welcome"');
   for (const label of ['로그인', '가입하기']) {
     await waitFor(`
       [...document.querySelectorAll('[role="button"]')]

@@ -38,6 +38,11 @@ current implementation.
 
 ## Key Features
 
+**Guest browsing**
+
+Explore the home and calendar tabs and try an in-memory diary draft before
+signing in. Sign in to access account records, save changes, or use AI features.
+
 **Daily planning**
 
 Browse a week, add or edit activities, switch between time and task views, and
