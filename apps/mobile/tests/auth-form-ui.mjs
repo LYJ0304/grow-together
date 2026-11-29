@@ -48,6 +48,39 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base + '/signup');
   await page.getByRole('button', { name: '가입하기', exact: true }).waitFor();
+  const terms = page.getByRole('checkbox', {
+    name: '[필수] 이용약관에 동의합니다',
+  });
+  const privacy = page.getByRole('checkbox', {
+    name: '[필수] 개인정보 수집·이용에 동의합니다',
+  });
+  assert.equal(await terms.getAttribute('aria-checked'), 'false');
+  assert.equal(await privacy.getAttribute('aria-checked'), 'false');
+  await terms.focus();
+  await terms.press('Space');
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('[role=checkbox]')
+        ?.getAttribute('aria-checked') === 'true',
+  );
+  await terms.uncheck();
+  await page.getByLabel('이름', { exact: true }).fill('문서 열람 테스트');
+  await page
+    .getByRole('button', { name: '이용약관 보기', exact: true })
+    .click();
+  await page.getByRole('dialog', { name: '이용약관', exact: true }).waitFor();
+  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: '이용약관', exact: true })
+    .waitFor({ state: 'hidden' });
+  assert.equal(
+    await page.getByLabel('이름', { exact: true }).inputValue(),
+    '문서 열람 테스트',
+  );
+  assert.equal(await terms.getAttribute('aria-checked'), 'false');
+  await page.getByLabel('이름', { exact: true }).fill('');
+
   if (process.env.AUTH_FORM_BASELINE)
     await page.screenshot({ path: '/tmp/auth-form-polish/before.png' });
   assert.equal(
@@ -134,6 +167,13 @@ try {
     ['비밀번호 확인', '12345678'],
   ])
     await page.getByLabel(label, { exact: true }).fill(value);
+  await page.getByRole('button', { name: '가입하기', exact: true }).click();
+  await page.getByText('이용약관에 동의해 주세요.', { exact: true }).waitFor();
+  await page
+    .getByText('개인정보 수집·이용에 동의해 주세요.', { exact: true })
+    .waitFor();
+  await terms.check();
+  await privacy.check();
   let release;
   const gate = new Promise((resolve) => {
     release = resolve;
@@ -143,6 +183,10 @@ try {
     requests++;
     const body = route.request().postDataJSON();
     assert.equal(body.password, '12345678');
+    assert.equal(body.termsAccepted, true);
+    assert.equal(body.privacyAccepted, true);
+    assert.equal(body.termsVersion, 'review-1');
+    assert.equal(body.privacyVersion, 'review-1');
     await gate;
     await route.fulfill({
       status: 409,

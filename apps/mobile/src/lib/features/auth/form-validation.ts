@@ -1,7 +1,11 @@
+import type { SignupConsent } from './signup-consent';
 export type AuthFieldName =
   'name' | 'email' | 'password' | 'passwordConfirmation';
-export type AuthFormValues = Record<AuthFieldName, string>;
-export type AuthFormErrors = Partial<Record<AuthFieldName, string>>;
+export type AuthFormValues = Record<AuthFieldName, string> &
+  Partial<SignupConsent>;
+export type AuthFormErrors = Partial<
+  Record<AuthFieldName | keyof SignupConsent, string>
+>;
 export const authFieldOrder: AuthFieldName[] = [
   'name',
   'email',
@@ -14,6 +18,10 @@ export function validateAuthForm(
 ): AuthFormErrors {
   const errors: AuthFormErrors = {};
   if (mode === 'signup') {
+    if (values.termsAccepted !== true)
+      errors.termsAccepted = '이용약관에 동의해 주세요.';
+    if (values.privacyAccepted !== true)
+      errors.privacyAccepted = '개인정보 수집·이용에 동의해 주세요.';
     if (!values.name.trim()) errors.name = '이름을 입력해 주세요.';
     else if (values.name.trim().length > 50)
       errors.name = '이름은 50자 이내로 입력해 주세요.';

@@ -270,7 +270,7 @@ paths:
     post:
       operationId: signup
       summary: Create an email/password account
-      description: Email is stored lowercased. Passwords are hashed with BCrypt; UTF-8 input must not exceed 72 bytes.
+      description: Email is stored lowercased. Passwords are hashed with BCrypt; UTF-8 input must not exceed 72 bytes. Both consents and current approved document versions are required. Missing or false consent fails validation; stale versions return CONSENT_VERSION_MISMATCH. Unconfigured approved versions disable signup with LEGAL_DOCUMENTS_UNAVAILABLE. Consent time is server-generated.
       security: []
       requestBody:
         required: true
@@ -291,6 +291,11 @@ paths:
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '409':
           description: Email already registered
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Approved signup document versions are not configured (LEGAL_DOCUMENTS_UNAVAILABLE)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -1140,7 +1145,7 @@ components:
         scheduledTime: { type: string, example: '09:00:00', description: Local time without a time zone }
     SignUpRequest:
       type: object
-      required: [name, email, password]
+      required: [name, email, password, termsAccepted, privacyAccepted, termsVersion, privacyVersion]
       properties:
         name: { type: string, minLength: 1, maxLength: 50, pattern: '\S' }
         email: { type: string, format: email, minLength: 1, maxLength: 254, pattern: '\S' }
@@ -1152,6 +1157,10 @@ components:
           maxLength: 72
           pattern: '\S'
           description: Must contain a non-whitespace character; also limited to 72 UTF-8 bytes. Whitespace is not trimmed.
+        termsAccepted: { type: boolean, enum: [true] }
+        privacyAccepted: { type: boolean, enum: [true] }
+        termsVersion: { type: string, minLength: 1, maxLength: 64, pattern: '\S', description: Must match the server-approved terms version. }
+        privacyVersion: { type: string, minLength: 1, maxLength: 64, pattern: '\S', description: Must match the server-approved privacy consent version. }
     LoginRequest:
       type: object
       required: [email, password]

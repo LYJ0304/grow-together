@@ -103,6 +103,12 @@ try {
       .fill(email);
     await page.getByLabel('비밀번호', { exact: true }).fill(password);
     await page.getByLabel('비밀번호 확인', { exact: true }).fill(password);
+    await page
+      .getByRole('checkbox', { name: '[필수] 이용약관에 동의합니다' })
+      .check();
+    await page
+      .getByRole('checkbox', { name: '[필수] 개인정보 수집·이용에 동의합니다' })
+      .check();
     await page.getByRole('button', { name: '가입하기', exact: true }).click();
   };
   await signup();

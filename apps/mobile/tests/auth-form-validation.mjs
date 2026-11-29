@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { validateAuthForm } from '../src/lib/features/auth/form-validation.ts';
 const valid = {
+  termsAccepted: true,
+  privacyAccepted: true,
   name: '보호자',
   email: 'parent@example.com',
   password: '12345678',
@@ -9,6 +11,8 @@ const valid = {
 assert.deepEqual(
   Object.keys(
     validateAuthForm('signup', {
+      termsAccepted: true,
+      privacyAccepted: true,
       name: '',
       email: '',
       password: '',
@@ -16,6 +20,13 @@ assert.deepEqual(
     }),
   ),
   ['name', 'email', 'password', 'passwordConfirmation'],
+);
+assert(
+  validateAuthForm('signup', {
+    ...valid,
+    termsAccepted: false,
+    privacyAccepted: false,
+  }).termsAccepted,
 );
 assert.deepEqual(validateAuthForm('signup', valid), {});
 assert.deepEqual(
@@ -29,6 +40,8 @@ for (const [field, value] of [
 ])
   assert(validateAuthForm('signup', { ...valid, [field]: value })[field]);
 const boundary = {
+  termsAccepted: true,
+  privacyAccepted: true,
   name: '가'.repeat(50),
   email: 'a'.repeat(242) + '@example.com',
   password: 'a'.repeat(72),
@@ -51,4 +64,22 @@ const spaced = {
 const snapshot = structuredClone(spaced);
 assert.deepEqual(validateAuthForm('signup', spaced), {});
 assert.deepEqual(spaced, snapshot);
+
+assert(
+  validateAuthForm('signup', { ...valid, privacyAccepted: false })
+    .privacyAccepted,
+);
+assert(
+  validateAuthForm('signup', { ...valid, termsAccepted: undefined })
+    .termsAccepted,
+);
+assert.deepEqual(
+  validateAuthForm('login', {
+    ...valid,
+    termsAccepted: false,
+    privacyAccepted: false,
+  }),
+  {},
+);
+
 console.log('auth form validation passed');

@@ -259,6 +259,10 @@ const login = (c) =>
   });
   await assert.rejects(
     s.client.signup({
+      termsAccepted: true,
+      privacyAccepted: true,
+      termsVersion: 'review-1',
+      privacyVersion: 'review-1',
       name: '테스트',
       email: 'user@example.com',
       password: 'password123',
@@ -336,9 +340,17 @@ const login = (c) =>
     assert.equal(init.headers.get('Accept'), 'application/json');
     assert.equal(init.headers.get('Content-Type'), 'application/json');
     assert.equal(JSON.parse(init.body).name, '테스트');
+    assert.equal(JSON.parse(init.body).termsAccepted, true);
+    assert.equal(JSON.parse(init.body).privacyAccepted, true);
+    assert.equal(JSON.parse(init.body).termsVersion, 'review-1');
+    assert.equal(JSON.parse(init.body).privacyVersion, 'review-1');
     return json({ message: 'Signup Successful' }, 201);
   });
   await s.client.signup({
+    termsAccepted: true,
+    privacyAccepted: true,
+    termsVersion: 'review-1',
+    privacyVersion: 'review-1',
     name: '테스트',
     email: 'user@example.com',
     password: 'password123',
@@ -367,6 +379,10 @@ const login = (c) =>
   const client = new AuthSession({}, () => {});
   await assert.rejects(
     client.signup({
+      termsAccepted: true,
+      privacyAccepted: true,
+      termsVersion: 'review-1',
+      privacyVersion: 'review-1',
       name: '테스트',
       email: 'user@example.com',
       password: 'password123',
@@ -414,6 +430,10 @@ for (const value of [null, {}, { message: 123 }, undefined]) {
   );
   await assert.rejects(
     s.client.signup({
+      termsAccepted: true,
+      privacyAccepted: true,
+      termsVersion: 'review-1',
+      privacyVersion: 'review-1',
       name: '테스트',
       email: 'user@example.com',
       password: 'password123',

@@ -1,6 +1,8 @@
 package com.growtogether.auth.dto;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -16,7 +18,12 @@ public record SignUpRequest(
 
     @NotBlank
     @Size(min = 8, max = 72)
-    String password
+    String password,
+
+    @NotNull @AssertTrue Boolean termsAccepted,
+    @NotNull @AssertTrue Boolean privacyAccepted,
+    @NotBlank @Size(max = 64) String termsVersion,
+    @NotBlank @Size(max = 64) String privacyVersion
 ) {
     @Override public String toString() { return "SignUpRequest[redacted]"; }
 }

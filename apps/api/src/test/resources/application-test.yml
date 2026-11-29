@@ -11,6 +11,9 @@ spring:
     enabled: false
 
 app:
+  signup:
+    terms-version: test-terms-v1
+    privacy-version: test-privacy-v1
   storage:
     deletion:
       enabled: false
