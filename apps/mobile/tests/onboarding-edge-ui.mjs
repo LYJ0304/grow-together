@@ -206,7 +206,7 @@ try {
     ),
   );
   await logout.click('이전 화면으로');
-  await logout.click('내 프로필 열기');
+  await logout.page.getByRole('tab', { name: '마이', exact: true }).click();
   await logout.click('로그아웃');
   await logout.page.waitForURL('**/main');
   await logout.page
