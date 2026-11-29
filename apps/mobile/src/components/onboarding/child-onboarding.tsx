@@ -36,7 +36,13 @@ import { styles } from './onboarding-styles';
 import { editorial } from '../../theme/editorial';
 import { colors } from '../../theme/colors';
 
-export function ChildOnboarding({ initial }: { initial: ChildProfile | null }) {
+export function ChildOnboarding({
+  initial,
+  recommendDate,
+}: {
+  initial: ChildProfile | null;
+  recommendDate?: string;
+}) {
   const { client, accountKey, epoch } = useAuth();
   const profileQuery = useChildProfile();
   const privateRoutesReady = useNavigationState((state) =>
@@ -84,8 +90,15 @@ export function ChildOnboarding({ initial }: { initial: ChildProfile | null }) {
   }, []);
   useEffect(() => {
     if (destination && profileQuery.data && privateRoutesReady && !busy)
-      router.dismissTo(destination);
-  }, [destination, profileQuery.data, privateRoutesReady, busy]);
+      router.dismissTo(
+        destination === '/main' && recommendDate
+          ? {
+              pathname: '/calendar',
+              params: { date: recommendDate, recommend: 'true' },
+            }
+          : destination,
+      );
+  }, [destination, profileQuery.data, privateRoutesReady, busy, recommendDate]);
   const current = () =>
     alive.current &&
     client.getSnapshot().epoch === epoch &&
@@ -314,7 +327,15 @@ export function ChildOnboarding({ initial }: { initial: ChildProfile | null }) {
       <AccountHeader
         title="같이 키우기"
         disabled={busy}
-        onBack={() => router.dismissTo(editing ? '/children' : '/main')}
+        onBack={() =>
+          router.dismissTo(
+            editing
+              ? '/children'
+              : recommendDate
+                ? { pathname: '/calendar', params: { date: recommendDate } }
+                : '/main',
+          )
+        }
       />
       <KeyboardAvoidingView
         style={{ flex: 1 }}

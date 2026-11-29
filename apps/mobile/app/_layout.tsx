@@ -1,4 +1,6 @@
 import { ChildRegistrationProvider } from '../src/components/child-registration';
+import { useState } from 'react';
+import { GuestResume } from '@/components/guest-resume';
 import { colors } from '../src/theme/colors';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReduceMotion } from '../src/theme/motion';
@@ -18,9 +20,10 @@ const queryClient = new QueryClient();
 function AuthenticatedStack() {
   const { client, status, notice, epoch } = useAuth();
   const reduced = useReduceMotion();
+  const [browseOffline, setBrowseOffline] = useState(false);
   if (
     status === 'restoring' ||
-    status === 'restoreError' ||
+    (status === 'restoreError' && !browseOffline) ||
     status === 'storageError'
   ) {
     return (
@@ -36,18 +39,30 @@ function AuthenticatedStack() {
             {status === 'restoreError' ? (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => void client.restore()}
+                onPress={() => {
+                  setBrowseOffline(false);
+                  void client.restore();
+                }}
                 style={styles.button}
               >
                 <Text>다시 시도</Text>
               </Pressable>
             ) : null}
+            {status === 'restoreError' && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setBrowseOffline(true)}
+                style={styles.button}
+              >
+                <Text>계속 둘러보기</Text>
+              </Pressable>
+            )}
             <Pressable
               accessibilityRole="button"
               onPress={() => void client.logout()}
               style={styles.button}
             >
-              <Text>로그아웃하고 로그인 화면으로</Text>
+              <Text>로그아웃</Text>
             </Pressable>
           </>
         )}
@@ -74,9 +89,9 @@ function AuthenticatedStack() {
             <Stack.Screen name="app-name" />
             <Stack.Screen name="welcome" />
           </Stack.Protected>
-          <Stack.Protected guard={hasAccess} redirectTo="/login">
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="todo" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="todo" />
+          <Stack.Protected guard={hasAccess} redirectTo="/mypage">
             <Stack.Screen name="report" />
             <Stack.Screen name="children" />
             <Stack.Screen name="spouse" />
@@ -87,13 +102,14 @@ function AuthenticatedStack() {
           </Stack.Protected>
           <Stack.Protected
             guard={status === 'authenticated'}
-            redirectTo={hasAccess ? '/main' : '/login'}
+            redirectTo={hasAccess ? '/main' : '/mypage'}
           >
             <Stack.Screen name="onboarding" />
             <Stack.Screen name="profile" />
             <Stack.Screen name="withdrawal" />
           </Stack.Protected>
         </Stack>
+        {hasAccess ? <GuestResume /> : null}
       </View>
     </ChildRegistrationProvider>
   );

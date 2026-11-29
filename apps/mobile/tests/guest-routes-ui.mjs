@@ -29,30 +29,35 @@ try {
     },
     { key: legacyKey, value: legacyValue },
   );
+  let guestApiCalls = 0;
+  await guest.route('**/api/**', (r) => {
+    guestApiCalls++;
+    return r.abort();
+  });
+  for (const [route, heading] of [
+    ['/main', '같이 키우기'],
+    ['/calendar', '캘린더'],
+    ['/diary', '일기 써보기'],
+    ['/chat', '상담'],
+    ['/mypage', '마이'],
+  ]) {
+    await guest.goto(base + route);
+    await guest.getByRole('heading', { name: heading, exact: true }).waitFor();
+    assert.equal(new URL(guest.url()).pathname, route);
+  }
   for (const route of [
-    '/main',
-    '/calendar',
-    '/diary',
     '/children',
-    '/mypage',
     '/help',
     '/contact',
     '/notification-settings',
     '/profile',
   ]) {
-    console.log('Checking guest route', route);
     await guest.goto(base + route);
-    await guest.waitForURL('**/login');
-    console.log('Redirected', route);
-    assert.equal(
-      await guest
-        .getByRole('button', { name: '인증 없이 미리보기 진입' })
-        .count(),
-      0,
-    );
+    await guest.waitForURL('**/mypage');
   }
   await guest.reload();
   await guest.getByRole('button', { name: '로그인', exact: true }).waitFor();
+  assert.equal(guestApiCalls, 0);
   assert.equal(
     await guest.evaluate((key) => localStorage.getItem(key), legacyKey),
     legacyValue,
@@ -127,13 +132,13 @@ try {
   );
   await user.getByRole('tab', { name: '마이', exact: true }).click();
   await user.getByRole('button', { name: '로그아웃', exact: true }).click();
-  await user.waitForURL('**/login');
+  await user.waitForURL('**/main');
   console.log('Checking authenticated main');
   user.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
   await user.goto(base + '/main');
-  await user.waitForURL('**/login');
+  await user.waitForURL('**/main');
   console.log(
-    'PASS login-only protected routes, reload, legacy data preservation/isolation, server profile, logout',
+    'PASS guest routes, protected redirects, no guest API, legacy isolation, server profile, logout',
   );
 } finally {
   await browser.close();

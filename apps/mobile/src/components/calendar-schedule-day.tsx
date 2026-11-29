@@ -182,7 +182,7 @@ export function CalendarScheduleDay({
     if (!action || status !== 'authenticated') return;
     onActionHandled();
     if (action === 'add') setForm({ date: parseDiaryDate(dateKey)! });
-    else void requestChild(() => setRecommendations(dateKey));
+    else void requestChild(() => setRecommendations(dateKey), dateKey);
   }, [action, dateKey, onActionHandled, requestChild, status]);
   const addSchedule = () => {
     setAddMenu(false);
@@ -190,7 +190,7 @@ export function CalendarScheduleDay({
   };
   const recommendActivities = () => {
     setAddMenu(false);
-    void requestChild(() => setRecommendations(dateKey));
+    void requestChild(() => setRecommendations(dateKey), dateKey);
   };
   const openDiary = (todo: TodoResponse) => {
     router.push({

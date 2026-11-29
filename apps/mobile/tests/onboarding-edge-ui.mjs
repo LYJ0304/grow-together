@@ -75,8 +75,9 @@ try {
   failure = false;
   await legacy.click('아이 정보 다시 시도');
   await legacy.page
-    .getByRole('dialog', { name: '우리 아이를 등록해주세요' })
+    .getByRole('button', { name: '아이 정보 등록하기' })
     .waitFor();
+  assert.equal(await legacy.page.getByRole('dialog').count(), 0);
   await legacy.click('아이 정보 등록하기');
   await intro(legacy.page);
   await legacy.page.getByRole('radio', { name: '네', exact: true }).click();
@@ -163,11 +164,10 @@ try {
     editProfile = { ...editProfile, ...r.request().postDataJSON() };
     return r.fulfill({ json: editProfile });
   });
-  await edit.page.goto(base + '/children', {
+  await edit.page.goto(base + '/onboarding?edit=true', {
     waitUntil: 'commit',
     timeout: 120000,
   });
-  await edit.click('수정');
   assert.equal(
     await edit.page
       .getByRole('textbox', { name: '아이 이름 또는 애칭', exact: true })
@@ -208,8 +208,9 @@ try {
   await logout.click('이전 화면으로');
   await logout.click('내 프로필 열기');
   await logout.click('로그아웃');
+  await logout.page.waitForURL('**/main');
   await logout.page
-    .getByRole('heading', { name: '로그인', exact: true })
+    .getByRole('heading', { name: '같이 키우기', exact: true })
     .waitFor();
   await logout.page.waitForFunction(
     () =>

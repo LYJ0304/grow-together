@@ -5,10 +5,15 @@ import { useAuth } from '../src/components/auth-provider';
 import { useChildProfile } from '../src/lib/use-child-profile';
 import type { ChildProfile } from '../src/lib/child-profile';
 import { ChildOnboarding } from '../src/components/onboarding/child-onboarding';
+import { parseDiaryDate } from '@/lib/diary-date';
 import { ActionButton } from '../src/components/action-button';
 export default function OnboardingScreen() {
   const { accountKey, epoch, status, client } = useAuth();
-  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const { edit, recommendDate } = useLocalSearchParams<{
+    edit?: string;
+    recommendDate?: string;
+  }>();
+  const resumeDate = parseDiaryDate(recommendDate) ? recommendDate : undefined;
   const profile = useChildProfile();
   // Freeze the initial intent. A POST response/background GET must not turn
   // an unfinished registration into an implicit PUT or hide a partial-save warning.
@@ -41,11 +46,23 @@ export default function OnboardingScreen() {
       </View>
     );
   if (initial.current.value && edit !== 'true')
-    return <Redirect href="/main" />;
+    return (
+      <Redirect
+        href={
+          resumeDate
+            ? {
+                pathname: '/calendar',
+                params: { date: resumeDate, recommend: 'true' },
+              }
+            : '/main'
+        }
+      />
+    );
   return (
     <ChildOnboarding
       key={`${accountKey}:${epoch}`}
       initial={initial.current.value}
+      recommendDate={resumeDate}
     />
   );
 }

@@ -48,7 +48,7 @@ export class AuthSession {
 
   constructor(
     private storage: TokenStorage,
-    private clearUserData: () => void,
+    private clearUserData: (reason: 'clear' | 'login') => void,
   ) {}
 
   getSnapshot = () => this.session;
@@ -83,7 +83,7 @@ export class AuthSession {
   private async clearSession(notice = '') {
     const epoch = ++this.epoch;
     this.tokens = null;
-    this.clearUserData();
+    this.clearUserData('clear');
     // Queue deletion before exposing the signed-out screen/new login.
     const cleared = this.persist(() => this.storage.clear());
     this.publish('signedOut', notice);
@@ -170,7 +170,7 @@ export class AuthSession {
   async login(input: { email: string; password: string }) {
     const epoch = ++this.epoch;
     this.tokens = null;
-    this.clearUserData();
+    this.clearUserData('login');
     this.publish('signedOut');
     await this.persist(() => this.storage.clear());
     this.checkEpoch(epoch);

@@ -1,3 +1,4 @@
+import { GuestMyPage } from '@/components/guest-screens';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -13,6 +14,11 @@ import { dateLabel } from '@/lib/onboarding';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 export default function MyPageScreen() {
+  const { status } = useAuth();
+  return status === 'authenticated' ? <AccountMyPageScreen /> : <GuestMyPage />;
+}
+
+function AccountMyPageScreen() {
   const { client } = useAuth();
   const user = useUserProfile();
   const child = useChildProfile();
@@ -162,7 +168,11 @@ export default function MyPageScreen() {
         <ActionButton
           label={'로그아웃'}
           variant="tertiary"
-          onPress={() => void client.logout()}
+          onPress={() => {
+            const logout = client.logout();
+            router.replace('/main');
+            void logout;
+          }}
         />
       </ScrollView>
     </SafeAreaView>
