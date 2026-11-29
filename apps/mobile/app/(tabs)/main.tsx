@@ -1,4 +1,3 @@
-import { GuestHome } from '@/components/guest-screens';
 import { spacing } from '../../src/theme/spacing';
 import {
   Skeleton,
@@ -52,11 +51,6 @@ const localDateKey = diaryDateKey;
 const QUICK_ADD_SIZE = 56;
 const QUICK_ADD_BOTTOM = 16;
 export default function MainScreen() {
-  const { status } = useAuth();
-  return status === 'authenticated' ? <AccountMainScreen /> : <GuestHome />;
-}
-
-function AccountMainScreen() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();

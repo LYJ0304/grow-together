@@ -163,7 +163,7 @@ try {
   const guest = await browser.newPage();
   guest.setDefaultNavigationTimeout(120000);
   await guest.goto(base + '/contact');
-  await guest.waitForURL('**/login');
+  await guest.waitForURL('**/welcome');
   await guest.close();
   console.log(
     'PASS support screens, interactions, responsive layout and signed-out guard',

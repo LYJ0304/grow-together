@@ -38,10 +38,10 @@ current implementation.
 
 ## Key Features
 
-**Guest browsing**
+**Welcome and service preview**
 
-Explore the home and calendar tabs and try an in-memory diary draft before
-signing in. Sign in to access account records, save changes, or use AI features.
+Explore static examples of schedules, diaries, and parenting chat before signing
+in. The app tabs and account features are available after sign-in.
 
 **Daily planning**
 

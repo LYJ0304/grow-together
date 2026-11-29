@@ -21,7 +21,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 
-type LaunchRoute = '/' | '/app-name' | '/welcome' | '/main';
+type LaunchRoute = '/' | '/app-name' | '/welcome';
 type Position = { x: number; y: number; width: number };
 type Transition = {
   source: string;
@@ -113,7 +113,7 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
       title: ComponentRef<typeof Text> | null,
     ) => {
       if (pending.current) return;
-      if (destination === '/main') {
+      if (pathname === '/' && destination === '/welcome') {
         router.replace(destination);
         return;
       }

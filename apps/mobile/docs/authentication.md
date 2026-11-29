@@ -8,23 +8,20 @@ contract. Avoid duplicating an authenticated tab: browsers may copy sessionStora
 and refresh-token reuse revokes the session.
 
 Startup validates saved sessions with refresh before showing account screens.
-Connectivity failures preserve credentials and offer retry or guest browsing. Refresh requests
+Connectivity failures preserve credentials and offer retry or public browsing. Refresh requests
 are serialized and never automatically retried. A response lost after server-side
 rotation may require login again. Logout clears local credentials and query caches
-immediately, then attempts server revocation. If unreachable, the guest screen warns
+immediately, then attempts server revocation. If unreachable, Welcome warns
 that the server session may remain until expiry. Storage deletion failure blocks
 access and offers another logout attempt. Device-local diaries remain preserved;
 their server migration/account ownership is tracked in [#71](https://github.com/LYJ0304/grow-together/issues/71)/[#72](https://github.com/LYJ0304/grow-together/issues/72).
 
-The launch logo leads to the home tab. Signed-out users can browse tabs and
-select dates, see labeled calendar examples, and try writing an entry. Guest
-drafts are held in memory and disappear on reload or app exit.
-
-Actions that need account data explain why and offer sign-in or continued browsing.
-After sign-in the app resumes an internal destination and checks for an existing
-entry before offering the draft. Saving remains a separate user action. A guest
-draft never overwrites an existing entry. Signing out clears account data and
-any pending guest handoff. Server endpoints continue to require authentication.
+The launch logo leads to Welcome for users without a valid session. Welcome,
+the static service Preview, legal drafts, and authentication forms are public.
+App tabs and all account routes require an authenticated session. The preview
+uses local examples without requests to the API or Worker. Session restoration
+and successful sign-in lead to Main, while logout returns to Welcome. Signup
+preserves the existing confirmation and sign-in flow.
 
 The authenticated home shows a child registration card when a profile is missing.
 Recommendations prompt for a child profile when needed and return to the selected

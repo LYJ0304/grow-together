@@ -16,17 +16,18 @@ try {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(base + path);
       const heading = page.getByRole('heading', {
-        name: path === '/login' ? '로그인' : '계정 만들기',
+        name: path === '/login' ? '다시 만나 반가워요' : '함께 시작해요',
         exact: true,
       });
       await heading.waitFor();
       const back = page.getByRole('button', { name: '이전 화면으로 돌아가기' });
       const target = await back.boundingBox();
       const title = await heading.boundingBox();
+      const emblem = await page.getByTestId('auth-emblem').boundingBox();
       assert(target.width >= 44 && target.height >= 44);
-      assert(title.y - (target.y + target.height) >= 12);
+      assert(emblem.y - (target.y + target.height) >= 12);
       assert(
-        title.y - (target.y + target.height) <= 16,
+        emblem.y - (target.y + target.height) <= 16,
         'back navigation should sit close to the page title',
       );
       // The 24px SVG chevron starts at x=8 inside its centered image.
@@ -124,7 +125,7 @@ try {
     () => document.activeElement?.getAttribute('aria-label') === '이름',
   );
   await page
-    .getByRole('heading', { name: '계정 만들기', exact: true })
+    .getByRole('heading', { name: '함께 시작해요', exact: true })
     .waitFor();
   await page.getByLabel('이름', { exact: true }).fill('보호자');
   await page.getByLabel('이름', { exact: true }).press('Enter');
@@ -247,7 +248,9 @@ try {
     '12345678',
   );
   await page.getByRole('link', { name: '로그인', exact: true }).click();
-  await page.getByRole('heading', { name: '로그인', exact: true }).waitFor();
+  await page
+    .getByRole('heading', { name: '다시 만나 반가워요', exact: true })
+    .waitFor();
   await page.goto(base + '/login?registered=true');
   const success = page.getByText('가입이 완료되었어요. 로그인해 주세요.', {
     exact: true,
@@ -257,7 +260,7 @@ try {
   await page.screenshot({ path: '/tmp/auth-form-polish/login.png' });
   await page.goto(base + '/signup');
   await page
-    .getByRole('heading', { name: '계정 만들기', exact: true })
+    .getByRole('heading', { name: '함께 시작해요', exact: true })
     .waitFor();
   await page.addStyleTag({
     content:

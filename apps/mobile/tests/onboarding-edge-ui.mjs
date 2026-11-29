@@ -208,9 +208,9 @@ try {
   await logout.click('이전 화면으로');
   await logout.page.getByRole('tab', { name: '마이', exact: true }).click();
   await logout.click('로그아웃');
-  await logout.page.waitForURL('**/main');
+  await logout.page.waitForURL('**/welcome');
   await logout.page
-    .getByRole('heading', { name: '같이 키우기', exact: true })
+    .getByRole('heading', { name: /아이와 함께 자라는/ })
     .waitFor();
   await logout.page.waitForFunction(
     () =>

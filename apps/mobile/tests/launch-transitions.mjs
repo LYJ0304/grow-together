@@ -62,7 +62,7 @@ async function testTransition(label, destination) {
     const button = document.querySelector(${JSON.stringify(`[aria-label="${label}"]`)});
     function sample() {
       const overlay = document.querySelector('[data-testid="launch-transition-title"]');
-      const heading = [...document.querySelectorAll('[role="heading"]')].find(node => node.getBoundingClientRect().width > 0);
+      const heading = document.querySelector('[data-testid="welcome-wordmark"]') ?? [...document.querySelectorAll('[role="heading"]')].find(node => node.getBoundingClientRect().width > 0);
       trace.push({
         time: performance.now() - start,
         route: location.pathname,
@@ -146,7 +146,7 @@ try {
       ],
     });
     await call('Page.navigate', { url: siteUrl });
-    await waitFor('location.pathname === "/main"');
+    await waitFor('location.pathname === "/welcome"');
     assert.equal(
       await evaluate(
         '!!document.querySelector("[data-testid=launch-transition]")',
@@ -154,7 +154,7 @@ try {
       false,
     );
     console.log(
-      `PASS launch reaches the guest home automatically, reduced motion=${reduced}`,
+      `PASS launch reaches the welcome automatically, reduced motion=${reduced}`,
     );
   }
   await call('Emulation.setEmulatedMedia', {
@@ -166,7 +166,7 @@ try {
   );
   await testTransition('로그인 및 가입 선택 화면으로 이동', '/welcome');
 
-  for (const label of ['로그인', '가입하기']) {
+  for (const label of ['로그인', '시작하기']) {
     await waitFor(`
       [...document.querySelectorAll('[role="button"]')]
         .some(node => node.getBoundingClientRect().width > 0 && node.textContent.trim() === ${JSON.stringify(label)})
@@ -178,7 +178,7 @@ try {
     await waitFor(
       `location.pathname === ${JSON.stringify(label === '로그인' ? '/login' : '/signup')}`,
     );
-    if (label === '가입하기') {
+    if (label === '시작하기') {
       await evaluate(`
         [...document.querySelectorAll('[role="button"]')]
           .find(node => node.textContent.trim() === '로그인').click();

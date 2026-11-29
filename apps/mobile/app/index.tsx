@@ -31,7 +31,7 @@ export default function HomeScreen() {
   );
   const motion = useLaunchTransition(
     '/',
-    '/main',
+    '/welcome',
     Platform.OS === 'web'
       ? introFinished
         ? logoDrawn
@@ -79,9 +79,9 @@ export default function HomeScreen() {
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="홈으로 이동"
+            accessibilityLabel="시작 화면으로 이동"
             disabled={motion.busy}
-            onPress={() => motion.navigate('/main')}
+            onPress={() => motion.navigate('/welcome')}
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>

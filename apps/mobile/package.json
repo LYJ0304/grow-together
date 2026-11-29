@@ -71,7 +71,7 @@
     "test:auth:form:ui": "node tests/auth-form-ui.mjs",
     "test:auth:required": "node tests/login-only-policy.mjs && node tests/guest-entry-policy.mjs && node tests/guest-routes-ui.mjs",
     "test:account:withdrawal": "node tests/withdrawal-session.mjs && node tests/withdrawal-ui.mjs",
-    "test:guest:ui": "node tests/guest-handoff-ui.mjs"
+    "test:guest:ui": "node tests/welcome-ui.mjs"
   },
   "dependencies": {
     "@expo/ui": "~58.0.29",
