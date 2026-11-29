@@ -17,7 +17,15 @@ try {
   assert.equal(
     (
       await context.request.post(api + '/api/v1/auth/signup', {
-        data: { name: '온보딩 연동 검증', email, password },
+        data: {
+          termsAccepted: true,
+          privacyAccepted: true,
+          termsVersion: 'review-1',
+          privacyVersion: 'review-1',
+          name: '온보딩 연동 검증',
+          email,
+          password,
+        },
       })
     ).status(),
     201,

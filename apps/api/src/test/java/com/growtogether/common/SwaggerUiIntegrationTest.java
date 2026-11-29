@@ -56,7 +56,7 @@ class SwaggerUiIntegrationTest {
                 """;
         mvc.perform(post("/api/v1/auth/signup").contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"name":"Swagger tester","email":"swagger@example.com","password":"swagger-test-password"}
+                        {"name":"Swagger tester","email":"swagger@example.com","password":"swagger-test-password","termsAccepted":true,"privacyAccepted":true,"termsVersion":"test-terms-v1","privacyVersion":"test-privacy-v1"}
                         """))
                 .andExpect(status().isCreated());
         String login = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)

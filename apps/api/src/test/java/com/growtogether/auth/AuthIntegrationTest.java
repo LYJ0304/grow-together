@@ -88,6 +88,9 @@ class AuthIntegrationTest {
         signup("TESTER@example.com", PASSWORD).andExpect(status().isCreated());
         var user = users.findByEmail(EMAIL).orElseThrow();
         assertThat(user.getName()).isEqualTo("Tester");
+        assertThat(user.getTermsVersion()).isEqualTo("test-terms-v1");
+        assertThat(user.getPrivacyVersion()).isEqualTo("test-privacy-v1");
+        assertThat(user.getConsentedAt()).isEqualTo(START);
         assertThat(user.getPasswordHash()).isNotEqualTo(PASSWORD);
         assertThat(passwordEncoder.matches(PASSWORD, user.getPasswordHash())).isTrue();
     }
@@ -113,7 +116,7 @@ class AuthIntegrationTest {
     @Test
     void validationErrorsAndMalformedJsonReturn400() throws Exception {
         mvc.perform(post("/api/v1/auth/signup").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"\",\"email\":\"bad\",\"password\":\"short\"}"))
+                .content("{\"name\":\"\",\"email\":\"bad\",\"password\":\"short\",\"termsAccepted\":true,\"privacyAccepted\":true,\"termsVersion\":\"test-terms-v1\",\"privacyVersion\":\"test-privacy-v1\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("{"))
                 .andExpect(status().isBadRequest());
@@ -234,7 +237,7 @@ class AuthIntegrationTest {
 
     @Test
     void dtoStringsDoNotExposeCredentials() {
-        assertThat(new SignUpRequest("name", EMAIL, PASSWORD).toString()).doesNotContain(PASSWORD);
+        assertThat(new SignUpRequest("name", EMAIL, PASSWORD, true, true, "test-terms-v1", "test-privacy-v1").toString()).doesNotContain(PASSWORD);
         assertThat(new LoginRequest(EMAIL, PASSWORD).toString()).doesNotContain(PASSWORD);
         assertThat(new TokenRequest("secret-token").toString()).doesNotContain("secret-token");
         assertThat(new LoginResponse("secret-access", "secret-refresh", "Bearer", 900).toString())
@@ -248,7 +251,7 @@ class AuthIntegrationTest {
 
     private org.springframework.test.web.servlet.ResultActions signup(String email, String password) throws Exception {
         return mvc.perform(post("/api/v1/auth/signup").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\" Tester \",\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"));
+                .content("{\"name\":\" Tester \",\"email\":\"" + email + "\",\"password\":\"" + password + "\",\"termsAccepted\":true,\"privacyAccepted\":true,\"termsVersion\":\"test-terms-v1\",\"privacyVersion\":\"test-privacy-v1\"}"));
     }
 
     private org.springframework.test.web.servlet.ResultActions login(String email, String password) throws Exception {

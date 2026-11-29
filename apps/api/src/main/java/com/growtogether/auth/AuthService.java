@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
     private final AuthRepository users;
+    private final SignupConsentPolicy consentPolicy;
     private final AuthSessionRepository sessions;
     private final RefreshTokenRepository refreshTokens;
     private final PasswordEncoder passwordEncoder;
@@ -37,11 +38,12 @@ public class AuthService {
     private final SecureRandom random = new SecureRandom();
     private final String dummyPasswordHash;
 
-    public AuthService(AuthRepository users, AuthSessionRepository sessions,
+    public AuthService(SignupConsentPolicy consentPolicy, AuthRepository users, AuthSessionRepository sessions,
             RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokens, Clock clock,
             @Value("${app.jwt.refresh-session-seconds}") long sessionSeconds) {
         if (sessionSeconds <= 0) throw new IllegalArgumentException("Refresh session lifetime must be positive");
+        this.consentPolicy = consentPolicy;
         this.users = users;
         this.sessions = sessions;
         this.refreshTokens = refreshTokens;
@@ -52,11 +54,14 @@ public class AuthService {
         this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
+    @Transactional
     public void signup(SignUpRequest request) {
+        consentPolicy.validate(request);
         validatePassword(request.password());
         String email = normalizeEmail(request.email());
         if (users.existsByEmail(email)) throw duplicateEmail();
         User user = new User(request.name().strip(), email, passwordEncoder.encode(request.password()));
+        user.recordSignupConsent(request.termsVersion(), request.privacyVersion(), clock.instant());
         try {
             users.saveAndFlush(user);
         } catch (DataIntegrityViolationException exception) {

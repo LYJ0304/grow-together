@@ -1,3 +1,5 @@
+import { SignupConsentFields } from './signup-consent-fields';
+import { signupDocuments } from '../lib/features/auth/signup-consent';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState, type ComponentRef, type RefObject } from 'react';
@@ -34,6 +36,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
   const { client, notice: sessionNotice } = useAuth();
   const { registered } = useLocalSearchParams<{ registered?: string }>();
   const pending = useRef(false);
+  const consentPosition = useRef(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<Partial<Record<AuthFieldName, number>>>({});
   const nameRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -48,6 +51,8 @@ export function AuthScreen({ mode }: AuthScreenProps) {
   };
   const [busy, setBusy] = useState(false);
   const [values, setValues] = useState<AuthFormValues>({
+    termsAccepted: false,
+    privacyAccepted: false,
     name: '',
     email: '',
     password: '',
@@ -94,12 +99,20 @@ export function AuthScreen({ mode }: AuthScreenProps) {
       focusField(first);
       return;
     }
+    if (validation.termsAccepted || validation.privacyAccepted) {
+      scroll.current?.scrollTo({ y: consentPosition.current, animated: false });
+      return;
+    }
     pending.current = true;
     setBusy(true);
     setNotice('');
     try {
       if (isSignup) {
         await client.signup({
+          termsAccepted: values.termsAccepted === true,
+          privacyAccepted: values.privacyAccepted === true,
+          termsVersion: signupDocuments.terms.version,
+          privacyVersion: signupDocuments.privacy.version,
           name: values.name.trim(),
           email: values.email.trim(),
           password: values.password,
@@ -194,11 +207,12 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           }
           style={styles.header}
         />
+        {/* Web on-drag also dismisses on programmatic scroll, clearing error focus. */}
         <ScrollView
           ref={scroll}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
         >
           <Text accessibilityRole="header" style={styles.title}>
             {isSignup ? '계정 만들기' : '로그인'}
@@ -209,7 +223,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
               : '아이와 함께한 기록을 이어가요.'}
           </Text>
           {isSignup
-            ? field('name', '이름', '이름을 입력해 주세요', {
+            ? field('name', '이름', '서비스에서 사용할 이름을 입력해 주세요', {
                 autoComplete: 'name',
                 returnKeyType: 'next',
                 onSubmitEditing: () => emailRef.current?.focus(),
@@ -254,6 +268,30 @@ export function AuthScreen({ mode }: AuthScreenProps) {
                 toggle(true),
               )
             : null}
+          {isSignup ? (
+            <View
+              onLayout={(event) => {
+                consentPosition.current = event.nativeEvent.layout.y;
+              }}
+            >
+              <SignupConsentFields
+                value={{
+                  termsAccepted: values.termsAccepted === true,
+                  privacyAccepted: values.privacyAccepted === true,
+                }}
+                errors={errors}
+                disabled={busy}
+                onChange={(key, accepted) => {
+                  setValues((current) => ({ ...current, [key]: accepted }));
+                  setErrors((current) => ({
+                    ...current,
+                    [key]: accepted ? undefined : current[key],
+                  }));
+                  setNotice('');
+                }}
+              />
+            </View>
+          ) : null}
           {notice ? (
             <Text
               accessibilityRole="alert"

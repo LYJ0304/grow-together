@@ -21,3 +21,19 @@ After authentication, the child profile gate distinguishes an existing profile,
 drafts are cleared on logout; see [child onboarding](child-onboarding.md).
 
 For API URL and authentication settings, see [mobile development](development.md).
+
+## Signup consent (review draft)
+
+Signup keeps the existing required name and adds explicit terms/privacy consent
+and document versions. Consent defaults to unchecked. Document views preserve the
+form and do not grant acceptance. Web checkboxes support Space; native uses the
+same React Native layout and accessibility state.
+
+The current documents in `src/lib/features/auth/signup-consent.ts` are review-only
+(`review-1`, no effective date). Do not publish them as approved policies. Server
+versions must be explicitly configured; missing approval configuration rejects
+new signup with `LEGAL_DOCUMENTS_UNAVAILABLE` while login remains available.
+
+See [the API rollout and document approval checklist](../../api/docs/signup-consent.md)
+for required operator information, version coordination, existing-client behavior,
+and test-only configuration. OAuth and existing-member reconsent are out of scope.

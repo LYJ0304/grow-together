@@ -1,3 +1,4 @@
+import type { SignupInput } from './signup-consent';
 import { ApiError, messages } from '../../api/errors';
 import { http, type HttpRequestInit } from '../../api/http';
 import { authApi } from './api';
@@ -162,7 +163,7 @@ export class AuthSession {
     return task;
   };
 
-  signup(input: { name: string; email: string; password: string }) {
+  signup(input: SignupInput) {
     return authApi.signup(input);
   }
 

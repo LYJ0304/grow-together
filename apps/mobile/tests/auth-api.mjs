@@ -26,7 +26,14 @@ const credentials = {
   email: `api-auth-${Date.now()}@example.com`,
   password: 'auth-test-password',
 };
-await client.signup({ name: '인증 API 테스트', ...credentials });
+await client.signup({
+  termsAccepted: true,
+  privacyAccepted: true,
+  termsVersion: 'review-1',
+  privacyVersion: 'review-1',
+  name: '인증 API 테스트',
+  ...credentials,
+});
 await client.login(credentials);
 const oldAccess = JSON.parse(saved).accessToken;
 await client.request('/api/v1/todos', {
