@@ -4,10 +4,10 @@ The signed-out launch completes to `/welcome`. The existing emblem, ActionButton
 AppHeader, SafeAreaView, and theme tokens form a shared mobile and web layout.
 Welcome uses one column on phones and at larger text scales, and two columns on
 wide screens. `/preview` follows an example day from a planned activity to
-a diary entry and a follow-up chat. The opening fills the scroll viewport with
-the headline. Each chapter’s heading, description, and example move into view
-with the scroll position and remain readable once revealed. Reduced motion
-renders the chapters statically.
+a diary entry and a follow-up chat. The opening and chapters use their content
+height. Titles, descriptions, examples, and individual chat messages reveal
+progressively as they enter the scroll viewport. Fully revealed elements stay
+readable when scrolling back. Reduced motion renders the same layout statically.
 It offers back navigation to Welcome and an action to open the existing signup
 form. It does not fetch account data or call AI.
 

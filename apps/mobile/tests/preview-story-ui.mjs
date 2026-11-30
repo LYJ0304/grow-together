@@ -14,152 +14,135 @@ const site = process.env.MOBILE_URL ?? 'http://localhost:8296';
 const artifacts = '/tmp/gt-preview-story';
 await mkdir(artifacts, { recursive: true });
 const page = await browser.newPage({
-  viewport: { width: 390, height: 700 },
+  viewport: { width: 390, height: 420 },
   reducedMotion: 'no-preference',
 });
-const cases = [
-  ['schedule', '하루를 계획해요', '아침 그림책 읽기'],
-  ['diary', '함께한 순간을 남겨요', '오늘의 일기'],
-  ['chat', '궁금한 점을 물어봐요', '다음에는 어떤 놀이를'],
-];
+page.setDefaultTimeout(10000);
 const scroll = page.getByTestId('preview-scroll');
+const opening = page.getByTestId('preview-opening');
 const schedule = page.getByTestId('preview-scene-schedule');
-const opacity = (scene) =>
-  scene.evaluate((node) => Number(getComputedStyle(node).opacity));
-const expectInitial = async () => {
-  await page.getByRole('heading', { name: /매일의 육아를/ }).waitFor();
-  await page.waitForFunction(
-    () => {
-      const viewport = document.querySelector('[data-testid="preview-scroll"]');
-      const firstScene = document.querySelector(
-        '[data-testid="preview-scene-schedule"]',
+const part = (name) => page.getByTestId(`preview-part-${name}`);
+const signup = page.getByRole('button', { name: '같이 키우기 시작하기' });
+const opacity = (element) =>
+  element.evaluate((node) => Number(getComputedStyle(node).opacity));
+const toDepth = (element, depth) =>
+  element.evaluate((node, depth) => {
+    const viewport = document.querySelector('[data-testid="preview-scroll"]');
+    viewport.scrollTop +=
+      node.parentElement.getBoundingClientRect().top -
+      viewport.getBoundingClientRect().bottom +
+      depth;
+  }, depth);
+const waitForOpacity = (key, min, max) =>
+  page.waitForFunction(
+    ([key, min, max]) => {
+      const node = document.querySelector(
+        `[data-testid="preview-part-${key}"]`,
       );
-      return (
-        firstScene.parentElement.getBoundingClientRect().top >=
-        viewport.getBoundingClientRect().bottom - 1
-      );
+      const value = Number(getComputedStyle(node).opacity);
+      return value >= min && value <= max;
     },
-    { timeout: 5000 },
+    [key, min, max],
   );
-  assert.equal(
-    await page.getByRole('heading', { name: '하루를 계획해요' }).count(),
-    1,
-  );
-};
+const capture = (name) =>
+  page.screenshot({ path: `${artifacts}/${engine}-continuous-${name}.png` });
+
 try {
   await page.goto(site + '/preview');
-  await expectInitial();
-  await page.waitForFunction(() => {
-    const node = document.querySelector(
-      '[data-testid="preview-scene-schedule"]',
-    );
-    return getComputedStyle(node).opacity === '0';
-  });
-  await page.screenshot({ path: `${artifacts}/${engine}-opening.png` });
+  await opening.waitFor();
+  const openingBox = await opening.boundingBox();
+  const viewport = await scroll.boundingBox();
+  const firstScene = await schedule.boundingBox();
+  assert(
+    openingBox.height < viewport.height / 2,
+    'the opening uses content height',
+  );
+  assert(
+    firstScene.y < viewport.y + viewport.height,
+    'the schedule begins in the opening viewport',
+  );
+  assert(firstScene.y - (openingBox.y + openingBox.height) < 4);
+  await waitForOpacity('chat-title', 0, 0);
+  await capture('opening');
 
-  for (const [key, title, example] of cases) {
-    const scene = page.getByTestId(`preview-scene-${key}`);
-    assert.equal(await scene.getByRole('heading', { name: title }).count(), 1);
-    assert.equal(await scene.getByText(example).count(), 1);
-    const move = async (depth) =>
-      scene.evaluate((node, depth) => {
-        const viewport = document.querySelector(
-          '[data-testid="preview-scroll"]',
-        );
-        const bounds = viewport.getBoundingClientRect();
-        viewport.scrollTop +=
-          node.parentElement.getBoundingClientRect().top -
-          bounds.bottom +
-          depth;
-      }, depth);
-    await move(32);
-    await page.waitForFunction((key) => {
-      const value = Number(
-        getComputedStyle(
-          document.querySelector(`[data-testid="preview-scene-${key}"]`),
-        ).opacity,
-      );
-      return value > 0 && value < 0.5;
-    }, key);
-    const partial = await opacity(scene);
-    await page.evaluate(
-      () =>
-        new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve)),
-        ),
-    );
-    assert.equal(
-      await opacity(scene),
-      partial,
-      'the motion stays at the current scroll position',
-    );
-    if (key === 'schedule')
-      await page.screenshot({ path: `${artifacts}/${engine}-entering.png` });
-    await move(96);
-    await page.waitForFunction(
-      ([key, partial]) => {
-        const value = Number(
-          getComputedStyle(
-            document.querySelector(`[data-testid="preview-scene-${key}"]`),
-          ).opacity,
-        );
-        return value > partial && value < 1;
-      },
-      [key, partial],
-    );
-    await move(156);
-    await page.waitForFunction(
-      (key) =>
-        getComputedStyle(
-          document.querySelector(`[data-testid="preview-scene-${key}"]`),
-        ).opacity === '1',
-      key,
-    );
-    if (key === 'schedule') {
-      await move(300);
-      await page.screenshot({ path: `${artifacts}/${engine}-complete.png` });
-    }
-  }
+  const title = part('chat-title');
+  const description = part('chat-description');
+  const question = part('chat-question');
+  const answer = part('chat-answer');
+  await toDepth(title, 18);
+  await waitForOpacity('chat-title', 0.1, 0.25);
+  assert.equal(await opacity(description), 0);
+  assert.equal(await opacity(question), 0);
+  const partial = await opacity(title);
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const start = performance.now();
+        const sample = (time) => {
+          if (time - start >= 100) resolve();
+          else requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      }),
+  );
+  assert.equal(
+    await opacity(title),
+    partial,
+    'the reveal pauses with the scroll position',
+  );
+  await capture('title');
+
+  await toDepth(description, 40);
+  await waitForOpacity('chat-description', 0.25, 0.5);
+  assert((await opacity(title)) > (await opacity(description)));
+  assert.equal(await opacity(question), 0);
+
+  await toDepth(question, 36);
+  await waitForOpacity('chat-question', 0.2, 0.45);
+  assert.equal(await opacity(answer), 0);
+  await capture('question');
+
+  await scroll.evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  await waitForOpacity('chat-answer', 1, 1);
+  await capture('complete');
   await scroll.evaluate((node) => {
     node.scrollTop = 0;
   });
   assert.equal(
-    await opacity(schedule),
+    await opacity(title),
     1,
-    'completed scenes stay readable when scrolling back',
+    'fully revealed elements stay readable on reverse scroll',
   );
-  await page.getByRole('button', { name: '같이 키우기 시작하기' }).focus();
+  await signup.focus();
   await page.keyboard.press('Enter');
   await page.waitForURL('**/signup');
 
   await page.goto(site + '/preview');
-  await expectInitial();
+  await opening.waitFor();
   await scroll.evaluate((node) => {
     node.scrollTop = node.scrollHeight;
   });
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('[data-testid^="preview-scene-"]')].every(
-      (node) => getComputedStyle(node).opacity === '1',
-    ),
-  );
-  await page.getByRole('button', { name: '같이 키우기 시작하기' }).click();
+  await waitForOpacity('chat-answer', 1, 1);
+  await signup.click();
   await page.waitForURL('**/signup');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(site + '/preview');
-  await expectInitial();
+  await opening.waitFor();
   assert.equal(
-    await opacity(schedule),
+    await opacity(answer),
     1,
-    'reduced motion displays all scenes statically',
+    'reduced motion keeps even below-fold content static',
   );
-  await scroll.evaluate((node) => {
-    node.scrollTop = node.scrollHeight;
-  });
-  await page.getByRole('button', { name: '같이 키우기 시작하기' }).click();
+  const desktopOpening = await opening.boundingBox();
+  assert(desktopOpening.height < 220);
+  await signup.click();
   await page.waitForURL('**/signup');
   console.log(
-    `PASS ${engine}: title-only opening, scroll-linked scenes, settled content, reduced motion and signup`,
+    `PASS ${engine}: continuous layout, staged reveal, scroll pause, reverse scroll, reduced motion and signup`,
   );
 } finally {
   await browser.close();

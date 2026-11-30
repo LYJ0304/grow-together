@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -25,96 +24,132 @@ const schedule = [
   { time: '14:00', activity: '감각 놀이' },
 ];
 
-const scenes = ['schedule', 'diary', 'chat'] as const;
-type Scene = (typeof scenes)[number];
+const parts = {
+  schedule: ['title', 'description', 'example'],
+  diary: ['title', 'description', 'example'],
+  chat: ['title', 'description', 'question', 'answer'],
+} as const;
 
-const revealDistance = 144;
+type Scene = keyof typeof parts;
+type Part = (typeof parts)[Scene][number];
+type RevealNode = { value: Animated.Value; offset?: number; settled: boolean };
 
-function useSceneReveal() {
+const revealDistance = 112;
+
+function usePreviewReveal() {
   const reduced = useReduceMotion();
-  const [progress] = useState(() => ({
-    schedule: new Animated.Value(0),
-    diary: new Animated.Value(0),
-    chat: new Animated.Value(0),
-  }));
-  const [viewportHeight, setViewportHeight] = useState(0);
-  const layouts = useRef<Partial<Record<Scene, number>>>({});
-  const viewport = useRef({ top: 0, height: 0 });
-  const complete = useRef(new Set<Scene>());
+  const [measured, setMeasured] = useState(false);
+  const [nodes] = useState(
+    () =>
+      Object.entries(parts).flatMap(([scene, names]) =>
+        names.map((part) => ({
+          key: `${scene}-${part}`,
+          scene: scene as Scene,
+          value: new Animated.Value(0),
+          settled: false,
+        })),
+      ) as (RevealNode & { key: string; scene: Scene })[],
+  );
+  const positions = useRef<Partial<Record<Scene, number>>>({});
+  const viewport = useRef({ top: 0, height: 0, contentHeight: 0 });
 
-  const updateProgress = (fromScroll: boolean) => {
-    const { top, height } = viewport.current;
+  const update = (fromScroll = false) => {
+    const { top, height, contentHeight } = viewport.current;
     if (height <= 0) return;
-    for (const scene of scenes) {
-      const y = layouts.current[scene];
-      if (y === undefined || complete.current.has(scene)) continue;
-      const value = Math.min(
-        1,
-        Math.max(0, (top + height - y) / revealDistance),
-      );
-      progress[scene].setValue(value);
-      if (fromScroll && value === 1) complete.current.add(scene);
+    const bottom = top + height;
+    const fits = contentHeight > 0 && contentHeight <= height;
+    const reachedEnd =
+      fromScroll && contentHeight > height && bottom >= contentHeight - 1;
+    for (const node of nodes) {
+      const sectionTop = positions.current[node.scene];
+      if (node.settled || sectionTop === undefined || node.offset === undefined)
+        continue;
+      const progress =
+        fits || reachedEnd
+          ? 1
+          : Math.min(
+              1,
+              Math.max(0, (bottom - sectionTop - node.offset) / revealDistance),
+            );
+      node.value.setValue(progress);
+      if (fromScroll && progress === 1) node.settled = true;
     }
   };
 
-  const showMotion = !reduced && viewportHeight > 0;
-  const stagger = (start: number, end: number) =>
-    showMotion
-      ? {
-          opacity: progress.chat.interpolate({
-            inputRange: [start, end],
-            outputRange: [0, 1],
-            extrapolate: 'clamp',
-          }),
-        }
-      : undefined;
-
   return {
-    viewportHeight,
     onViewportLayout(event: LayoutChangeEvent) {
-      const { height } = event.nativeEvent.layout;
-      viewport.current.height = height;
-      setViewportHeight(height);
-      updateProgress(false);
+      viewport.current.height = event.nativeEvent.layout.height;
+      update();
+      setMeasured(viewport.current.height > 0);
+    },
+    onContentSizeChange(_width: number, height: number) {
+      viewport.current.contentHeight = height;
+      update();
     },
     onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
       viewport.current.top = event.nativeEvent.contentOffset.y;
-      updateProgress(true);
+      update(true);
     },
-    chapter(scene: Scene) {
-      return {
-        measure(event: LayoutChangeEvent) {
-          layouts.current[scene] = event.nativeEvent.layout.y;
-          updateProgress(false);
-        },
-        style: showMotion
-          ? {
-              opacity: progress[scene],
-              transform: [
-                {
-                  translateY: progress[scene].interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [36, 0],
-                  }),
-                },
-              ],
-            }
-          : undefined,
+    scene(scene: Scene) {
+      return (event: LayoutChangeEvent) => {
+        positions.current[scene] = event.nativeEvent.layout.y;
+        update();
       };
     },
-    questionStyle: stagger(0.12, 0.72),
-    answerStyle: stagger(0.36, 1),
+    part(scene: Scene, part: Part) {
+      const key = `${scene}-${part}`;
+      const node = nodes.find((candidate) => candidate.key === key)!;
+      return {
+        testID: `preview-part-${key}`,
+        value: !reduced && measured ? node.value : undefined,
+        onLayout(event: LayoutChangeEvent) {
+          node.offset = event.nativeEvent.layout.y;
+          update();
+        },
+      };
+    },
   };
 }
 
+function Reveal({
+  children,
+  testID,
+  value,
+  onLayout,
+}: {
+  children: ReactNode;
+  testID: string;
+  value?: Animated.Value;
+  onLayout: (event: LayoutChangeEvent) => void;
+}) {
+  return (
+    <View onLayout={onLayout}>
+      <Animated.View
+        testID={testID}
+        style={
+          value
+            ? {
+                opacity: value,
+                transform: [
+                  {
+                    translateY: value.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [24, 0],
+                    }),
+                  },
+                ],
+              }
+            : undefined
+        }
+      >
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
+
 export default function ServicePreview() {
-  const reveal = useSceneReveal();
-  const { height: windowHeight } = useWindowDimensions();
-  const viewportHeight = reveal.viewportHeight || windowHeight;
-  const chapterSize = { minHeight: viewportHeight * 0.56 };
-  const scheduleChapter = reveal.chapter('schedule');
-  const diaryChapter = reveal.chapter('diary');
-  const chatChapter = reveal.chapter('chat');
+  const reveal = usePreviewReveal();
   return (
     <SafeAreaView style={styles.screen}>
       <AppHeader
@@ -125,32 +160,32 @@ export default function ServicePreview() {
         testID="preview-scroll"
         contentContainerStyle={styles.content}
         onLayout={reveal.onViewportLayout}
+        onContentSizeChange={reveal.onContentSizeChange}
         onScroll={reveal.onScroll}
         scrollEventThrottle={16}
       >
-        <View
-          style={[styles.opening, { minHeight: viewportHeight }]}
-          testID="preview-opening"
-        >
+        <View style={styles.opening} testID="preview-opening">
           <Text accessibilityRole="header" style={styles.heading}>
             매일의 육아를{'\n'}조금 더 가볍게.
           </Text>
         </View>
         <View
-          style={[styles.chapter, chapterSize]}
-          onLayout={scheduleChapter.measure}
+          style={styles.chapter}
+          testID="preview-scene-schedule"
+          onLayout={reveal.scene('schedule')}
         >
-          <Animated.View
-            testID="preview-scene-schedule"
-            style={[styles.section, scheduleChapter.style]}
-          >
+          <Reveal {...reveal.part('schedule', 'title')}>
             <Text accessibilityRole="header" style={styles.title}>
               하루를 계획해요
             </Text>
+          </Reveal>
+          <Reveal {...reveal.part('schedule', 'description')}>
             <Text style={styles.body}>
               아이의 성장에 맞춰 오늘 함께할 활동을 골라요. 아래 내용은
               예시예요.
             </Text>
+          </Reveal>
+          <Reveal {...reveal.part('schedule', 'example')}>
             <View style={styles.sample}>
               {schedule.map(({ time, activity }) => (
                 <View key={time} style={styles.scheduleRow}>
@@ -159,22 +194,24 @@ export default function ServicePreview() {
                 </View>
               ))}
             </View>
-          </Animated.View>
+          </Reveal>
         </View>
         <View
-          style={[styles.chapter, chapterSize]}
-          onLayout={diaryChapter.measure}
+          style={styles.chapter}
+          testID="preview-scene-diary"
+          onLayout={reveal.scene('diary')}
         >
-          <Animated.View
-            testID="preview-scene-diary"
-            style={[styles.section, diaryChapter.style]}
-          >
+          <Reveal {...reveal.part('diary', 'title')}>
             <Text accessibilityRole="header" style={styles.title}>
               함께한 순간을 남겨요
             </Text>
+          </Reveal>
+          <Reveal {...reveal.part('diary', 'description')}>
             <Text style={styles.body}>
               아침에 읽은 그림책 이야기를 사진과 짧은 메모로 남겨요.
             </Text>
+          </Reveal>
+          <Reveal {...reveal.part('diary', 'example')}>
             <View style={styles.sample}>
               <Text style={styles.time}>오늘의 일기</Text>
               <Text style={styles.body}>
@@ -182,37 +219,35 @@ export default function ServicePreview() {
                 웃었다.
               </Text>
             </View>
-          </Animated.View>
+          </Reveal>
         </View>
         <View
-          style={[styles.chapter, chapterSize]}
-          onLayout={chatChapter.measure}
+          style={styles.chapter}
+          testID="preview-scene-chat"
+          onLayout={reveal.scene('chat')}
         >
-          <Animated.View
-            testID="preview-scene-chat"
-            style={[styles.section, chatChapter.style]}
-          >
+          <Reveal {...reveal.part('chat', 'title')}>
             <Text accessibilityRole="header" style={styles.title}>
               궁금한 점을 물어봐요
             </Text>
+          </Reveal>
+          <Reveal {...reveal.part('chat', 'description')}>
             <Text style={styles.body}>
               오늘 아이가 좋아한 놀이를 바탕으로 다음에 해볼 일을 AI에게 물어요.
             </Text>
-            <View style={styles.section}>
-              <Animated.Text
-                style={[styles.body, styles.bubble, reveal.questionStyle]}
-              >
-                아이가 그림책 속 동물 소리를 따라 했어요. 다음에는 어떤 놀이를
-                해볼까요?
-              </Animated.Text>
-              <Animated.Text
-                style={[styles.body, styles.sample, reveal.answerStyle]}
-              >
-                그림책을 다시 펼치고, 아이가 고른 동물의 소리를 번갈아 흉내 내
-                보세요.
-              </Animated.Text>
-            </View>
-          </Animated.View>
+          </Reveal>
+          <Reveal {...reveal.part('chat', 'question')}>
+            <Text style={[styles.body, styles.bubble]}>
+              아이가 그림책 속 동물 소리를 따라 했어요. 다음에는 어떤 놀이를
+              해볼까요?
+            </Text>
+          </Reveal>
+          <Reveal {...reveal.part('chat', 'answer')}>
+            <Text style={[styles.body, styles.sample]}>
+              그림책을 다시 펼치고, 아이가 고른 동물의 소리를 번갈아 흉내 내
+              보세요.
+            </Text>
+          </Reveal>
         </View>
         <ActionButton
           label="같이 키우기 시작하기"
@@ -233,9 +268,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg + spacing.sm,
     paddingBottom: spacing.section,
   },
-  section: { gap: spacing.sm },
-  opening: { justifyContent: 'center', paddingVertical: spacing.section },
-  chapter: { paddingBottom: spacing.section },
+  opening: { paddingTop: spacing.xl, paddingBottom: spacing.section },
+  chapter: { gap: spacing.md, paddingBottom: spacing.section + spacing.lg },
   heading: {
     ...typography.section,
     color: colors.heading,
