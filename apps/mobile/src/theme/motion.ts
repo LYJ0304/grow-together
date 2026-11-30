@@ -27,7 +27,7 @@ export const motion = {
 };
 
 // Conservative until known; live changes settle existing animations immediately.
-function useMotionPreference() {
+export function useMotionPreference() {
   const [preference, setPreference] = useState({ reduced: true, ready: false });
   useEffect(() => {
     let active = true;
