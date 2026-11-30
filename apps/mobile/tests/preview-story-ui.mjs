@@ -11,7 +11,7 @@ const browser =
         args: ['--no-sandbox'],
       });
 const site = process.env.MOBILE_URL ?? 'http://localhost:8296';
-const artifacts = '/tmp/gt-preview-scenes';
+const artifacts = '/tmp/gt-preview-finale';
 await mkdir(artifacts, { recursive: true });
 
 try {
@@ -20,6 +20,34 @@ try {
       viewport: { width, height: width === 320 ? 568 : 780 },
     });
     page.setDefaultTimeout(8000);
+    await page.addInitScript(() => {
+      const samples = [];
+      const capture = () => {
+        const opening = document.querySelector(
+          '[data-testid="preview-opening"]',
+        );
+        const heading = opening?.firstElementChild;
+        if (!heading) return;
+        samples.push({
+          y: heading.getBoundingClientRect().top,
+          opacity: Number(getComputedStyle(opening).opacity),
+          offset: document.querySelector('[data-testid="preview-scroll"]')
+            .scrollTop,
+        });
+      };
+      const observer = new MutationObserver(capture);
+      observer.observe(document, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'style'],
+      });
+      window.finishOpeningAudit = () => {
+        capture();
+        observer.disconnect();
+        return samples;
+      };
+    });
     const scroll = page.getByTestId('preview-scroll');
     const signup = page.getByRole('button', { name: '같이 키우기 시작하기' });
     const snapshot = () =>
@@ -46,11 +74,30 @@ try {
               'diary-body',
               'chat-question',
               'chat-answer',
+              'finale-title',
+              'finale-description',
+              'finale-action',
             ].map((part) => [part, `preview-part-${part}`]),
           ].map(([key, id]) => [key, read(id)]),
         );
       });
     const move = async (progress, visible, min, max = min) => {
+      await page.waitForFunction(() => {
+        const viewport = document.querySelector(
+          '[data-testid="preview-scroll"]',
+        );
+        const stage = document.querySelector(
+          '[data-testid="preview-opening"]',
+        )?.parentElement;
+        return (
+          viewport &&
+          stage &&
+          viewport.scrollHeight > viewport.clientHeight &&
+          Math.abs(
+            stage.getBoundingClientRect().height - viewport.clientHeight,
+          ) <= 1
+        );
+      });
       await scroll.evaluate((node, fraction) => {
         node.scrollTop = (node.scrollHeight - node.clientHeight) * fraction;
       }, progress);
@@ -75,6 +122,22 @@ try {
       () =>
         document.querySelector('[data-testid="preview-scroll"]').scrollHeight >
         100,
+    );
+    const openingFrames = await page.evaluate(() =>
+      window.finishOpeningAudit(),
+    );
+    assert(
+      openingFrames.length >= 2,
+      'sample the opening before and after layout',
+    );
+    assert(
+      openingFrames.every(
+        ({ y, opacity, offset }) =>
+          Math.abs(y - openingFrames[0].y) <= 1 &&
+          opacity === 1 &&
+          offset === 0,
+      ),
+      `the opening stays in place before any scroll: ${JSON.stringify(openingFrames)}`,
     );
     const first = await snapshot();
     assert.equal(first.opening[0], 1);
@@ -125,7 +188,10 @@ try {
     assert.equal((await snapshot())['chat-answer'][0], 0);
     await move(0.76, 'preview-part-chat-answer', 0.1, 0.9);
     const partial = await snapshot();
+    const pausedOffset = await scroll.evaluate((node) => node.scrollTop);
     await capture('chat-mid');
+    await page.waitForTimeout(250);
+    assert.equal(await scroll.evaluate((node) => node.scrollTop), pausedOffset);
     assert.deepEqual(
       await snapshot(),
       partial,
@@ -133,8 +199,22 @@ try {
     );
     await move(0.8, 'preview-part-chat-answer', 1);
     await capture('chat');
-    await move(1, 'preview-signup', 1);
-    assert.equal((await snapshot()).chat[0], 0);
+    const finaleHeading = page.getByRole('heading', {
+      name: '오늘의 놀이가 내일의 추억이 돼요.',
+    });
+    await move(0.902, 'preview-part-finale-title', 1);
+    current = await snapshot();
+    assert.equal(current.chat[0], 0);
+    assert.equal(current['finale-description'][0], 0);
+    assert.equal(current['finale-action'][0], 0);
+    await move(0.937, 'preview-part-finale-description', 1);
+    assert.equal((await snapshot())['finale-action'][0], 0);
+    await move(1, 'preview-part-finale-action', 1);
+    await finaleHeading.waitFor();
+    await signup.waitFor();
+    await capture('finale');
+    await move(0.937, 'preview-part-finale-action', 0);
+    assert.equal((await snapshot())['finale-title'][0], 1);
     await move(0.76, 'preview-part-chat-answer', 0.1, 0.9);
     assert.deepEqual(
       await snapshot(),
@@ -190,13 +270,15 @@ try {
       });
       assert.equal((await snapshot()).schedule[0], 1);
       assert.equal((await snapshot()).chat[0], 1);
+      await finaleHeading.waitFor();
+      assert.equal((await snapshot())['finale-description'][0], 1);
       await signup.click();
       await page.waitForURL('**/signup');
     }
     await page.close();
   }
   console.log(
-    `PASS ${engine}: title-only entry, ordered reveal and exit, reversible scroll, resize, signup and reduced motion (320/390/1440px)`,
+    `PASS ${engine}: still title-only entry, ordered reveal and closing scene, reversible scroll, resize, signup and reduced motion (320/390/1440px)`,
   );
 } finally {
   await browser.close();
