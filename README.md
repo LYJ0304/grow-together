@@ -41,7 +41,9 @@ current implementation.
 **Welcome and service preview**
 
 Explore static examples of schedules, diaries, and parenting chat before signing
-in. The app tabs and account features are available after sign-in.
+in. From Welcome, pick a sample activity and time, then sign in to confirm and
+add it to your calendar. The trial keeps the selection in memory until sign-in.
+The app tabs and account features are available after sign-in.
 
 **Daily planning**
 

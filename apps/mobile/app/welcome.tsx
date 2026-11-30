@@ -14,6 +14,7 @@ import { ActionButton } from '@/components/action-button';
 import { useAuth } from '@/components/auth-provider';
 import { useLaunchTransition } from '@/components/launch-transition';
 import { SafeAreaView } from '@/components/safe-area-view';
+import { trialActivities } from '@/lib/schedule-trial';
 import { colors } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
@@ -76,10 +77,20 @@ export default function WelcomeScreen() {
                   />
                 </View>
                 <View style={styles.activityText}>
-                  <Text style={styles.activityTitle}>함께 그림책 읽기</Text>
-                  <Text style={styles.sample}>10분 · 언어 놀이</Text>
+                  <Text style={styles.activityTitle}>
+                    {trialActivities.book.title}
+                  </Text>
+                  <Text style={styles.sample}>
+                    {trialActivities.book.durationMinutes}분 ·{' '}
+                    {trialActivities.book.category}
+                  </Text>
                 </View>
               </View>
+              <ActionButton
+                label="오늘 일정 만들어보기"
+                disabled={motion.busy}
+                onPress={() => router.push('/schedule-trial')}
+              />
             </View>
             {notice ? (
               <Text accessibilityRole="alert" style={styles.description}>
