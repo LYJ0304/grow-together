@@ -37,7 +37,7 @@ function pickerTime(time: string) {
   return new Date(2000, 0, 1, hours, minutes);
 }
 
-type PlanInput = {
+export type PlanInput = {
   title: string;
   time: string;
   description: string;
@@ -49,11 +49,13 @@ export function AddPlanModal({
   onClose,
   onAdd,
   initialValues,
+  editing = false,
 }: {
   date: Date;
   onClose: () => void;
   onAdd: (plan: PlanInput) => void | Promise<void>;
   initialValues?: PlanInput;
+  editing?: boolean;
 }) {
   const [title, setTitle] = useState(initialValues?.title ?? '');
   const [time, setTime] = useState(initialValues?.time ?? '');
@@ -198,7 +200,7 @@ export function AddPlanModal({
                 </Text>
               </Pressable>
               <Text accessibilityRole="header" style={styles.heading}>
-                {initialValues ? '계획 수정' : '계획 추가'}
+                {editing ? '계획 수정' : '계획 추가'}
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -219,11 +221,7 @@ export function AddPlanModal({
                     (pending || confirmClose) && styles.disabledText,
                   ]}
                 >
-                  {pending
-                    ? '저장 중…'
-                    : initialValues
-                      ? '수정하기'
-                      : '추가하기'}
+                  {pending ? '저장 중…' : editing ? '수정하기' : '추가하기'}
                 </Text>
               </Pressable>
             </View>

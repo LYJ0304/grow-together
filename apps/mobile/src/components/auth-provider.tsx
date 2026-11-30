@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AuthSession } from '../lib/features/auth';
+import { useScheduleTrial } from '../lib/schedule-trial';
 import { tokenStorage } from '../lib/auth-storage';
 
 const AuthContext = createContext<AuthSession | null>(null);
@@ -25,7 +26,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState('');
   const [client] = useState<AuthSession>(
     () =>
-      new AuthSession(tokenStorage, () => {
+      new AuthSession(tokenStorage, (reason) => {
+        if (reason === 'clear')
+          useScheduleTrial.setState({ draft: null, continuation: null });
+        else useScheduleTrial.setState({ continuation: null });
         void onboardingDrafts
           .clearAll(client.getSnapshot().accountKey ?? undefined)
           .then(() => setDraftNotice(''))

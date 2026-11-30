@@ -1,11 +1,16 @@
 import { ChildRegistrationProvider } from '../src/components/child-registration';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { colors } from '../src/theme/colors';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReduceMotion } from '../src/theme/motion';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import {
+  router,
+  Stack,
+  usePathname,
+  useRootNavigationState,
+} from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,7 +20,36 @@ import {
 } from 'react-native';
 import { AuthProvider, useAuth } from '../src/components/auth-provider';
 import { LaunchTransitionProvider } from '../src/components/launch-transition';
+import { useScheduleTrial } from '../src/lib/schedule-trial';
 const queryClient = new QueryClient();
+
+function ScheduleTrialContinuation({ epoch }: { epoch: number }) {
+  const continuation = useScheduleTrial((state) => state.continuation);
+  const pathname = usePathname();
+  const navigationReady = useRootNavigationState()?.key;
+  useEffect(() => {
+    if (
+      !navigationReady ||
+      !continuation ||
+      continuation.routed ||
+      continuation.epoch !== epoch ||
+      pathname === '/login' ||
+      pathname === '/signup' ||
+      pathname === '/schedule-trial' ||
+      useScheduleTrial.getState().continuation !== continuation
+    )
+      return;
+
+    useScheduleTrial.setState({
+      continuation: { ...continuation, routed: true },
+    });
+    router.replace({
+      pathname: '/calendar',
+      params: { date: continuation.draft.date },
+    });
+  }, [continuation, epoch, navigationReady, pathname]);
+  return null;
+}
 function AuthenticatedStack() {
   const { client, status, notice, epoch } = useAuth();
   const reduced = useReduceMotion();
@@ -88,6 +122,7 @@ function AuthenticatedStack() {
             <Stack.Screen name="app-name" />
             <Stack.Screen name="welcome" />
             <Stack.Screen name="preview" />
+            <Stack.Screen name="schedule-trial" />
             <Stack.Screen name="legal" />
           </Stack.Protected>
           <Stack.Protected guard={hasAccess} redirectTo="/welcome">
@@ -105,6 +140,7 @@ function AuthenticatedStack() {
             <Stack.Screen name="withdrawal" />
           </Stack.Protected>
         </Stack>
+        {hasAccess && <ScheduleTrialContinuation epoch={epoch} />}
       </View>
     </ChildRegistrationProvider>
   );

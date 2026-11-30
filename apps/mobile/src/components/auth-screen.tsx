@@ -22,6 +22,7 @@ import { typography } from '../theme/typography';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { radius } from '../theme/radius';
+import { useScheduleTrial } from '../lib/schedule-trial';
 import { ApiError } from '../lib/api/errors';
 import {
   authFieldOrder,
@@ -35,7 +36,11 @@ type AuthScreenProps = { mode: 'login' | 'signup' };
 export function AuthScreen({ mode }: AuthScreenProps) {
   const isSignup = mode === 'signup';
   const { client, notice: sessionNotice } = useAuth();
-  const { registered } = useLocalSearchParams<{ registered?: string }>();
+  const { registered, trial } = useLocalSearchParams<{
+    registered?: string;
+    trial?: string;
+  }>();
+  const trialParams = trial === 'true' ? { trial } : {};
   const pending = useRef(false);
   const consentPosition = useRef(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -118,12 +123,34 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           email: values.email.trim(),
           password: values.password,
         });
-        router.replace({ pathname: '/login', params: { registered: 'true' } });
+        router.replace({
+          pathname: '/login',
+          params: { registered: 'true', ...trialParams },
+        });
       } else {
+        const draft =
+          trial === 'true' ? useScheduleTrial.getState().draft : null;
+        const expectedEpoch = client.getSnapshot().epoch + 1;
         await client.login({
           email: values.email.trim(),
           password: values.password,
         });
+        const session = client.getSnapshot();
+        if (
+          session.status === 'authenticated' &&
+          session.epoch === expectedEpoch
+        ) {
+          useScheduleTrial.setState({
+            draft: null,
+            continuation: draft?.time
+              ? {
+                  draft: { ...draft, time: draft.time },
+                  epoch: session.epoch,
+                  routed: false,
+                }
+              : null,
+          });
+        }
       }
     } catch (error) {
       if (
@@ -205,7 +232,8 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         <AppHeader
           disabled={busy}
           onBack={() => {
-            if (router.canGoBack()) router.back();
+            if (trial === 'true') router.dismissTo('/schedule-trial');
+            else if (router.canGoBack()) router.back();
             else router.replace('/welcome');
           }}
           style={styles.header}
@@ -328,7 +356,12 @@ export function AuthScreen({ mode }: AuthScreenProps) {
             <Pressable
               accessibilityRole="link"
               disabled={busy}
-              onPress={() => router.replace(isSignup ? '/login' : '/signup')}
+              onPress={() =>
+                router.replace({
+                  pathname: isSignup ? '/login' : '/signup',
+                  params: trialParams,
+                })
+              }
               style={({ pressed }) => [
                 styles.switchTarget,
                 pressed && styles.pressed,
