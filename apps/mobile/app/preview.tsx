@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Animated,
-  Easing,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -16,7 +15,7 @@ import { ActionButton } from '@/components/action-button';
 import { AppHeader } from '@/components/app-header';
 import { SafeAreaView } from '@/components/safe-area-view';
 import { colors } from '@/theme/colors';
-import { motion, useReduceMotion } from '@/theme/motion';
+import { useReduceMotion } from '@/theme/motion';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
@@ -29,87 +28,90 @@ const schedule = [
 const scenes = ['schedule', 'diary', 'chat'] as const;
 type Scene = (typeof scenes)[number];
 
+const revealDistance = 144;
+
 function useSceneReveal() {
   const reduced = useReduceMotion();
   const [progress] = useState(() => ({
-    schedule: new Animated.Value(1),
-    diary: new Animated.Value(1),
-    chat: new Animated.Value(1),
+    schedule: new Animated.Value(0),
+    diary: new Animated.Value(0),
+    chat: new Animated.Value(0),
   }));
-  const layouts = useRef<Partial<Record<Scene, { y: number; height: number }>>>(
-    {},
-  );
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const layouts = useRef<Partial<Record<Scene, number>>>({});
   const viewport = useRef({ top: 0, height: 0 });
-  const seen = useRef(new Set<Scene>());
+  const complete = useRef(new Set<Scene>());
 
-  useEffect(() => {
-    if (reduced) scenes.forEach((scene) => progress[scene].setValue(1));
-    return () => scenes.forEach((scene) => progress[scene].stopAnimation());
-  }, [progress, reduced]);
-
-  const revealVisible = (animate: boolean) => {
+  const updateProgress = (fromScroll: boolean) => {
     const { top, height } = viewport.current;
     if (height <= 0) return;
     for (const scene of scenes) {
-      const layout = layouts.current[scene];
-      if (!layout || seen.current.has(scene)) continue;
-      if (layout.y >= top + height || layout.y + layout.height <= top) continue;
-      seen.current.add(scene);
-      if (animate && !reduced) {
-        progress[scene].setValue(0);
-        Animated.timing(progress[scene], {
-          toValue: 1,
-          duration: motion.entrance,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: Platform.OS !== 'web',
-          isInteraction: false,
-        }).start();
-      }
+      const y = layouts.current[scene];
+      if (y === undefined || complete.current.has(scene)) continue;
+      const value = Math.min(
+        1,
+        Math.max(0, (top + height - y) / revealDistance),
+      );
+      progress[scene].setValue(value);
+      if (fromScroll && value === 1) complete.current.add(scene);
     }
   };
 
+  const showMotion = !reduced && viewportHeight > 0;
+  const stagger = (start: number, end: number) =>
+    showMotion
+      ? {
+          opacity: progress.chat.interpolate({
+            inputRange: [start, end],
+            outputRange: [0, 1],
+            extrapolate: 'clamp',
+          }),
+        }
+      : undefined;
+
   return {
+    viewportHeight,
     onViewportLayout(event: LayoutChangeEvent) {
-      viewport.current.height = event.nativeEvent.layout.height;
-      revealVisible(false);
+      const { height } = event.nativeEvent.layout;
+      viewport.current.height = height;
+      setViewportHeight(height);
+      updateProgress(false);
     },
     onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-      const { contentOffset, layoutMeasurement } = event.nativeEvent;
-      const moved = contentOffset.y !== viewport.current.top;
-      viewport.current = {
-        top: contentOffset.y,
-        height: layoutMeasurement.height,
-      };
-      revealVisible(moved);
+      viewport.current.top = event.nativeEvent.contentOffset.y;
+      updateProgress(true);
     },
     chapter(scene: Scene) {
       return {
         measure(event: LayoutChangeEvent) {
-          const { y, height } = event.nativeEvent.layout;
-          layouts.current[scene] = { y, height };
-          revealVisible(false);
+          layouts.current[scene] = event.nativeEvent.layout.y;
+          updateProgress(false);
         },
-        style: {
-          opacity: progress[scene].interpolate({
-            inputRange: [0, 1],
-            outputRange: [0.45, 1],
-          }),
-          transform: [
-            {
-              translateY: progress[scene].interpolate({
-                inputRange: [0, 1],
-                outputRange: [8, 0],
-              }),
-            },
-          ],
-        },
+        style: showMotion
+          ? {
+              opacity: progress[scene],
+              transform: [
+                {
+                  translateY: progress[scene].interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [36, 0],
+                  }),
+                },
+              ],
+            }
+          : undefined,
       };
     },
+    questionStyle: stagger(0.12, 0.72),
+    answerStyle: stagger(0.36, 1),
   };
 }
 
 export default function ServicePreview() {
   const reveal = useSceneReveal();
+  const { height: windowHeight } = useWindowDimensions();
+  const viewportHeight = reveal.viewportHeight || windowHeight;
+  const chapterSize = { minHeight: viewportHeight * 0.56 };
   const scheduleChapter = reveal.chapter('schedule');
   const diaryChapter = reveal.chapter('diary');
   const chatChapter = reveal.chapter('chat');
@@ -126,16 +128,18 @@ export default function ServicePreview() {
         onScroll={reveal.onScroll}
         scrollEventThrottle={16}
       >
-        <View style={[styles.section, styles.chapterEnd]}>
+        <View
+          style={[styles.opening, { minHeight: viewportHeight }]}
+          testID="preview-opening"
+        >
           <Text accessibilityRole="header" style={styles.heading}>
             매일의 육아를{'\n'}조금 더 가볍게.
           </Text>
-          <Text style={styles.body}>
-            아이와 함께하는 하루를 계획하고, 기억하고, 다음 놀이를 찾아보세요.
-            아래 내용은 모두 예시예요.
-          </Text>
         </View>
-        <View style={styles.chapterEnd} onLayout={scheduleChapter.measure}>
+        <View
+          style={[styles.chapter, chapterSize]}
+          onLayout={scheduleChapter.measure}
+        >
           <Animated.View
             testID="preview-scene-schedule"
             style={[styles.section, scheduleChapter.style]}
@@ -144,7 +148,8 @@ export default function ServicePreview() {
               하루를 계획해요
             </Text>
             <Text style={styles.body}>
-              아이의 성장에 맞춰 오늘 함께할 활동을 골라요.
+              아이의 성장에 맞춰 오늘 함께할 활동을 골라요. 아래 내용은
+              예시예요.
             </Text>
             <View style={styles.sample}>
               {schedule.map(({ time, activity }) => (
@@ -156,7 +161,10 @@ export default function ServicePreview() {
             </View>
           </Animated.View>
         </View>
-        <View style={styles.chapterEnd} onLayout={diaryChapter.measure}>
+        <View
+          style={[styles.chapter, chapterSize]}
+          onLayout={diaryChapter.measure}
+        >
           <Animated.View
             testID="preview-scene-diary"
             style={[styles.section, diaryChapter.style]}
@@ -176,7 +184,10 @@ export default function ServicePreview() {
             </View>
           </Animated.View>
         </View>
-        <View style={styles.chapterEnd} onLayout={chatChapter.measure}>
+        <View
+          style={[styles.chapter, chapterSize]}
+          onLayout={chatChapter.measure}
+        >
           <Animated.View
             testID="preview-scene-chat"
             style={[styles.section, chatChapter.style]}
@@ -188,14 +199,18 @@ export default function ServicePreview() {
               오늘 아이가 좋아한 놀이를 바탕으로 다음에 해볼 일을 AI에게 물어요.
             </Text>
             <View style={styles.section}>
-              <Text style={[styles.body, styles.bubble]}>
+              <Animated.Text
+                style={[styles.body, styles.bubble, reveal.questionStyle]}
+              >
                 아이가 그림책 속 동물 소리를 따라 했어요. 다음에는 어떤 놀이를
                 해볼까요?
-              </Text>
-              <Text style={[styles.body, styles.sample]}>
+              </Animated.Text>
+              <Animated.Text
+                style={[styles.body, styles.sample, reveal.answerStyle]}
+              >
                 그림책을 다시 펼치고, 아이가 고른 동물의 소리를 번갈아 흉내 내
                 보세요.
-              </Text>
+              </Animated.Text>
             </View>
           </Animated.View>
         </View>
@@ -217,10 +232,10 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: spacing.lg + spacing.sm,
     paddingBottom: spacing.section,
-    gap: spacing.sm,
   },
   section: { gap: spacing.sm },
-  chapterEnd: { marginBottom: spacing.xl },
+  opening: { justifyContent: 'center', paddingVertical: spacing.section },
+  chapter: { paddingBottom: spacing.section },
   heading: {
     ...typography.section,
     color: colors.heading,
