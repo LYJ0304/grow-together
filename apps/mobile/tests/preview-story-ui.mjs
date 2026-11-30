@@ -82,6 +82,22 @@ try {
         );
       });
     const move = async (progress, visible, min, max = min) => {
+      await page.waitForFunction(() => {
+        const viewport = document.querySelector(
+          '[data-testid="preview-scroll"]',
+        );
+        const stage = document.querySelector(
+          '[data-testid="preview-opening"]',
+        )?.parentElement;
+        return (
+          viewport &&
+          stage &&
+          viewport.scrollHeight > viewport.clientHeight &&
+          Math.abs(
+            stage.getBoundingClientRect().height - viewport.clientHeight,
+          ) <= 1
+        );
+      });
       await scroll.evaluate((node, fraction) => {
         node.scrollTop = (node.scrollHeight - node.clientHeight) * fraction;
       }, progress);
