@@ -35,14 +35,14 @@ const schedule = [
   },
 ];
 
-const signupStart = 0.87;
+const finaleStart = 0.87;
 const signupReady = 0.96;
 const scrollDistance = (height: number) =>
   Math.max(900, Math.round(height * 2.5));
 const chapterTimeline = {
   schedule: [0.12, 0.36],
   diary: [0.36, 0.6],
-  chat: [0.6, signupStart],
+  chat: [0.6, finaleStart],
 } as const;
 type Progress = Animated.AnimatedInterpolation<number> | undefined;
 type Cue = readonly [number, number];
@@ -194,7 +194,7 @@ export default function ServicePreview() {
             pointerEvents={story ? 'none' : 'auto'}
             style={[
               styles.opening,
-              story && styles.layer,
+              // The opening keeps its flow position when the sticky stage mounts.
               progress && {
                 opacity: interpolate(progress, [0.055, 0.12], [1, 0]),
               },
@@ -296,28 +296,59 @@ export default function ServicePreview() {
               </Chapter>
               <Animated.View
                 testID="preview-signup"
-                aria-hidden={!signupAccessible}
-                importantForAccessibility={
-                  signupAccessible ? 'auto' : 'no-hide-descendants'
-                }
-                pointerEvents={signupAccessible ? 'box-none' : 'none'}
+                pointerEvents="box-none"
                 style={[
+                  styles.finale,
                   story && styles.layer,
                   progress && {
                     opacity: interpolate(
                       progress,
-                      [signupStart, signupReady],
+                      [finaleStart - 0.001, finaleStart],
                       [0, 1],
                     ),
                   },
                 ]}
               >
-                <ActionButton
-                  label="같이 키우기 시작하기"
-                  variant="primary"
-                  disabled={!signupAccessible}
-                  onPress={() => router.push('/signup')}
-                />
+                <Reveal
+                  name="finale-title"
+                  progress={progress}
+                  cue={[finaleStart, 0.9]}
+                >
+                  <Text accessibilityRole="header" style={styles.heading}>
+                    오늘의 놀이가{'\n'}내일의 추억이 돼요.
+                  </Text>
+                </Reveal>
+                <Reveal
+                  name="finale-description"
+                  progress={progress}
+                  cue={[0.905, 0.933]}
+                >
+                  <Text style={styles.body}>
+                    아이와 함께할 하루를 계획하고, 기억하고 싶은 순간을 남겨
+                    보세요.
+                  </Text>
+                </Reveal>
+                <View
+                  aria-hidden={!signupAccessible}
+                  importantForAccessibility={
+                    signupAccessible ? 'auto' : 'no-hide-descendants'
+                  }
+                  pointerEvents={signupAccessible ? 'auto' : 'none'}
+                >
+                  <Reveal
+                    name="finale-action"
+                    progress={progress}
+                    cue={[0.94, signupReady]}
+                    style={styles.finaleAction}
+                  >
+                    <ActionButton
+                      label="같이 키우기 시작하기"
+                      variant="primary"
+                      disabled={!signupAccessible}
+                      onPress={() => router.push('/signup')}
+                    />
+                  </Reveal>
+                </View>
               </Animated.View>
             </>
           )}
@@ -355,6 +386,8 @@ const styles = StyleSheet.create({
     lineHeight: 42,
   },
   title: { ...typography.section, color: colors.heading },
+  finale: { gap: spacing.md },
+  finaleAction: { marginTop: spacing.sm },
   body: { ...typography.body, color: colors.text },
   sample: {
     padding: spacing.md,
