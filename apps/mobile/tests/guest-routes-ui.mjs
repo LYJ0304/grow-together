@@ -176,8 +176,14 @@ try {
     await user.evaluate((key) => localStorage.getItem(key), legacyKey),
     legacyValue,
   );
-  await user.goto(base + '/explore');
-  await user.waitForURL('**/main');
+  for (const publicRoute of [
+    '/explore',
+    '/activities',
+    '/activities/block-house',
+  ]) {
+    await user.goto(base + publicRoute);
+    await user.waitForURL('**/main');
+  }
   assert.equal(
     await user.getByRole('heading', { name: /작은 놀이로 채우는/ }).count(),
     0,
