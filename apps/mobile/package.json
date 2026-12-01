@@ -74,7 +74,9 @@
     "test:account:withdrawal": "node tests/withdrawal-session.mjs && node tests/withdrawal-ui.mjs",
     "test:guest:ui": "node tests/welcome-ui.mjs",
     "test:schedule-trial:ui": "node tests/schedule-trial-ui.mjs",
-    "test:guest-home:ui": "node tests/guest-home-ui.mjs"
+    "test:guest-home:ui": "node tests/guest-home-ui.mjs",
+    "test:activity:ui": "node tests/activity-explorer-ui.mjs",
+    "test:activity:catalog": "node tests/activity-catalog.mjs"
   },
   "dependencies": {
     "@expo/ui": "~58.0.29",
