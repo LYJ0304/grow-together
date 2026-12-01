@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
 const base = process.env.MOBILE_URL ?? 'http://localhost:8291';
-const artifacts = '/tmp/gt-welcome-redesign-screens';
+const artifacts = '/tmp/gt-welcome-type-screens';
 await mkdir(artifacts, { recursive: true });
 const browser = await chromium.launch({
   executablePath: '/usr/bin/chromium',
@@ -64,22 +64,24 @@ try {
     await headline.waitFor();
     const trial = button('로그인 없이 체험하기');
     const primary = await trial.boundingBox();
-    const hero = await page.getByTestId('welcome-hero').boundingBox();
+    assert.equal(
+      await page.getByTestId('welcome-frame').locator('img').count(),
+      1,
+      'only the brand emblem is used',
+    );
     const title = await headline.boundingBox();
     const brand = await page.getByTestId('welcome-wordmark').boundingBox();
     const login = await link('로그인').boundingBox();
-    assert(primary.width >= 44 && primary.width <= 400 && primary.height >= 52);
+    assert(primary.width >= 44 && primary.width <= 440 && primary.height >= 52);
     assert(
       primary.y + primary.height <= height,
       'primary CTA is visible without scrolling',
     );
-    assert(Math.abs(hero.width / hero.height - 1.4) < 0.02);
-    assert(brand.x < login.x && brand.y < hero.y);
+    assert(brand.x < login.x && brand.y + brand.height < title.y);
     assert(
-      width >= 1024
-        ? hero.x + hero.width <= title.x
-        : hero.y + hero.height <= title.y,
+      Math.abs(primary.x - title.x) < 1 && primary.y > title.y + title.height,
     );
+    assert(title.width <= 440, 'the copy stays in one narrow column');
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

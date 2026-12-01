@@ -32,12 +32,10 @@ export default function WelcomeScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      <ScrollView
-        contentContainerStyle={[styles.scroll, wide && styles.scrollWide]}
-      >
+      <ScrollView contentContainerStyle={styles.scroll}>
         <Animated.View
           testID="welcome-frame"
-          style={[styles.frame, wide && styles.frameWide, motion.fadeStyle]}
+          style={[styles.frame, motion.fadeStyle]}
         >
           <View style={styles.header}>
             <View style={styles.brand}>
@@ -59,51 +57,40 @@ export default function WelcomeScreen() {
             <WelcomeLink label="로그인" disabled={motion.busy} href="/login" />
           </View>
 
-          <View style={[styles.editorial, wide && styles.editorialWide]}>
-            <View style={[styles.visual, wide && styles.visualWide]}>
-              <Image
-                testID="welcome-hero"
-                source={require('../assets/images/brand/welcome-reading.svg')}
-                style={styles.hero}
-                contentFit="contain"
-                accessible={false}
+          <View style={styles.intro}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.headline, wide && styles.headlineWide]}
+            >
+              오늘은 아이와{'\n'}무엇을 해볼까요?
+            </Text>
+            <Text style={styles.description}>
+              우리 아이에게 맞는 작은 놀이부터{'\n'}소중한 하루의 기록까지.
+            </Text>
+            {notice ? (
+              <Text accessibilityRole="alert" style={styles.description}>
+                {notice}
+              </Text>
+            ) : null}
+            {status === 'restoreError' ? (
+              <ActionButton
+                label="세션 다시 확인"
+                disabled={motion.busy}
+                onPress={() => void client.restore()}
               />
-            </View>
-            <View style={[styles.intro, wide && styles.introWide]}>
-              <Text
-                accessibilityRole="header"
-                style={[styles.headline, wide && styles.headlineWide]}
-              >
-                오늘은 아이와{'\n'}무엇을 해볼까요?
-              </Text>
-              <Text style={styles.description}>
-                우리 아이에게 맞는 작은 놀이부터{'\n'}소중한 하루의 기록까지.
-              </Text>
-              {notice ? (
-                <Text accessibilityRole="alert" style={styles.description}>
-                  {notice}
-                </Text>
-              ) : null}
-              {status === 'restoreError' ? (
-                <ActionButton
-                  label="세션 다시 확인"
-                  disabled={motion.busy}
-                  onPress={() => void client.restore()}
-                />
-              ) : null}
-              <View style={styles.actions}>
-                <ActionButton
-                  label="로그인 없이 체험하기"
-                  variant="primary"
-                  disabled={motion.busy}
-                  onPress={() => router.push(guestEntry)}
-                />
-                <WelcomeLink
-                  label="회원가입"
-                  disabled={motion.busy}
-                  href="/signup"
-                />
-              </View>
+            ) : null}
+            <View style={styles.actions}>
+              <ActionButton
+                label="로그인 없이 체험하기"
+                variant="primary"
+                disabled={motion.busy}
+                onPress={() => router.push(guestEntry)}
+              />
+              <WelcomeLink
+                label="회원가입"
+                disabled={motion.busy}
+                href="/signup"
+              />
             </View>
           </View>
 
@@ -165,21 +152,19 @@ const styles = StyleSheet.create({
   scroll: {
     flexGrow: 1,
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
   },
-  scrollWide: {
-    paddingHorizontal: spacing.section,
-    paddingVertical: spacing.lg,
-  },
-  frame: { width: '100%', flexGrow: 1, maxWidth: 510, gap: spacing.md },
-  frameWide: { maxWidth: 1120, gap: spacing.section },
+  frame: { width: '100%', flexGrow: 1, maxWidth: 440 },
   header: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
     gap: spacing.xs,
   },
   brand: {
@@ -198,28 +183,28 @@ const styles = StyleSheet.create({
     color: colors.brand,
   },
   hidden: { opacity: 0 },
-  editorial: { gap: spacing.md, flexGrow: 1 },
-  editorialWide: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.section * 2,
+  intro: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingVertical: spacing.section,
+    gap: spacing.md,
   },
-  visual: { width: '100%' },
-  visualWide: { flex: 1 },
-  hero: { width: '100%', aspectRatio: 560 / 400 },
-  intro: { gap: spacing.sm },
-  introWide: { width: '42%', gap: spacing.lg },
   headline: {
     ...typography.section,
     color: colors.heading,
-    fontSize: 34,
-    lineHeight: 42,
+    fontSize: 36,
+    lineHeight: 45,
     letterSpacing: -1.25,
   },
-  headlineWide: { fontSize: 54, lineHeight: 68, letterSpacing: -2 },
+  headlineWide: { fontSize: 50, lineHeight: 62, letterSpacing: -2 },
   description: { ...typography.body, color: colors.muted },
-  actions: { gap: spacing.xs, marginTop: spacing.sm, maxWidth: 380 },
-  legal: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -spacing.sm },
+  actions: { gap: spacing.xs, marginTop: spacing.md },
+  legal: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
   linkTarget: {
     minHeight: 44,
     minWidth: 44,
