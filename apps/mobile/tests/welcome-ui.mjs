@@ -105,10 +105,10 @@ try {
       );
     }
     await trial.click();
-    await page.waitForURL('**/schedule-trial');
-    await heading('오늘 일정 만들어보기').waitFor();
+    await page.waitForURL('**/explore');
+    await heading(/작은 놀이로 채우는/).waitFor();
     assert.equal(await page.getByRole('tablist').count(), 0);
-    await back();
+    await page.goBack();
     await page.waitForURL('**/welcome');
   }
 

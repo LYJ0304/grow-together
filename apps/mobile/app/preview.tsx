@@ -171,7 +171,10 @@ export default function ServicePreview() {
     <SafeAreaView style={styles.screen}>
       <AppHeader
         title="같이 키우기 둘러보기"
-        onBack={() => router.dismissTo('/welcome')}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo('/welcome');
+        }}
       />
       <Animated.ScrollView
         testID="preview-scroll"
