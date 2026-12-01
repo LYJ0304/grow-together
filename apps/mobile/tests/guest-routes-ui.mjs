@@ -49,12 +49,12 @@ try {
     await guest.goto(base + route);
     await guest.waitForURL('**/welcome');
     await guest
-      .getByRole('button', { name: '시작하기', exact: true })
+      .getByRole('button', { name: '로그인 없이 체험하기', exact: true })
       .waitFor();
     assert.equal(await guest.getByRole('tablist').count(), 0);
   }
   await guest.reload();
-  await guest.getByRole('button', { name: '로그인', exact: true }).waitFor();
+  await guest.getByRole('link', { name: '로그인', exact: true }).waitFor();
   assert.equal(guestApiCalls, 0);
   assert.equal(
     await guest.evaluate((key) => localStorage.getItem(key), legacyKey),
@@ -90,7 +90,7 @@ try {
   assert.equal(await expired.getByRole('tablist').count(), 0);
   assert.equal(
     await expired
-      .getByRole('button', { name: '시작하기', exact: true })
+      .getByRole('button', { name: '로그인 없이 체험하기', exact: true })
       .count(),
     0,
   );

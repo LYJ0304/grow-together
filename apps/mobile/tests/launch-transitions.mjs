@@ -68,7 +68,7 @@ async function testTransition(label, destination) {
         route: location.pathname,
         y: overlay ? overlay.getBoundingClientRect().top : null,
         titleY: heading?.getBoundingClientRect().top,
-        opacity: heading ? Number(getComputedStyle(heading.parentElement.parentElement).opacity) : 1,
+        opacity: heading ? Number(getComputedStyle(heading.closest('[data-testid="welcome-frame"]') ?? heading.parentElement.parentElement).opacity) : 1,
       });
       // Keep observing until completion when a busy browser delays React's cleanup.
       const elapsed = performance.now() - start;
@@ -166,21 +166,21 @@ try {
   );
   await testTransition('로그인 및 가입 선택 화면으로 이동', '/welcome');
 
-  for (const label of ['로그인', '시작하기']) {
+  for (const label of ['로그인', '회원가입']) {
     await waitFor(`
-      [...document.querySelectorAll('[role="button"]')]
+      [...document.querySelectorAll('[role="link"]')]
         .some(node => node.getBoundingClientRect().width > 0 && node.textContent.trim() === ${JSON.stringify(label)})
     `);
     await evaluate(`
-      [...document.querySelectorAll('[role="button"]')]
+      [...document.querySelectorAll('[role="link"]')]
         .find(node => node.getBoundingClientRect().width > 0 && node.textContent.trim() === ${JSON.stringify(label)}).click();
     `);
     await waitFor(
       `location.pathname === ${JSON.stringify(label === '로그인' ? '/login' : '/signup')}`,
     );
-    if (label === '시작하기') {
+    if (label === '회원가입') {
       await evaluate(`
-        [...document.querySelectorAll('[role="button"]')]
+        [...document.querySelectorAll('[role="link"]')]
           .find(node => node.textContent.trim() === '로그인').click();
       `);
       await waitFor('location.pathname === "/login"');

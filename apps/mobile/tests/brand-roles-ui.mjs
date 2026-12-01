@@ -48,17 +48,17 @@ const buttonColors = (button) =>
   }));
 try {
   await page.goto(base + '/welcome', { timeout: 120000 });
-  const welcomeLogin = page.getByRole('button', {
-    name: '로그인',
-    exact: true,
-  });
+  const welcomeLogin = page.getByRole('link', { name: '로그인', exact: true });
   await welcomeLogin.waitFor();
-  assert.equal((await buttonColors(welcomeLogin)).bg, rgb(colors.primary));
+  const trial = await buttonColors(
+    page.getByRole('button', { name: '로그인 없이 체험하기', exact: true }),
+  );
+  assert.equal(trial.bg, rgb(colors.primary));
+  assert(ratio(trial.bg, trial.fg) >= 4.5);
   const signup = await buttonColors(
-    page.getByRole('button', { name: '가입하기', exact: true }),
+    page.getByRole('link', { name: '회원가입', exact: true }),
   );
   assert.equal(signup.bg, 'rgba(0, 0, 0, 0)');
-  assert.equal(signup.fg, rgb(colors.onTint));
   assert(ratio(rgb(colors.background), signup.fg) >= 4.5);
   await page.screenshot({ path: `${artifacts}/welcome.png` });
   await welcomeLogin.click();
@@ -109,7 +109,7 @@ try {
   await home.mouse.move(0, 0);
   await home.mouse.up();
   await home.getByTestId('home-day-heading').scrollIntoViewIfNeeded();
-  const active = home.getByRole('tab', { name: '오늘', exact: true });
+  const active = home.getByRole('tab', { name: '홈', exact: true });
   await active.locator('img').first().waitFor();
   assert.equal(await active.getAttribute('aria-selected'), 'true');
   const headerIcon = home

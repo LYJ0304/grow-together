@@ -23,11 +23,16 @@ try {
           '[data-testid="welcome-wordmark"]',
         );
         const buttons = [
-          ...document.querySelectorAll('[role="button"]'),
-        ].filter((n) => ['로그인', '시작하기'].includes(n.textContent.trim()));
+          ...document.querySelectorAll('[role="button"], [role="link"]'),
+        ].filter((n) =>
+          ['로그인', '로그인 없이 체험하기', '회원가입'].includes(
+            n.textContent.trim(),
+          ),
+        );
         window.welcomeFrames.push({
           route: location.pathname,
           overlayY: overlay?.getBoundingClientRect().y ?? null,
+          overlayWidth: overlay?.getBoundingClientRect().width ?? null,
           titleY: heading?.getBoundingClientRect().y ?? null,
           visible: heading
             ? Number(getComputedStyle(heading).opacity) > 0
@@ -42,7 +47,7 @@ try {
     });
     await page.goto(base + '/app-name');
     await page.waitForURL('**/welcome', { timeout: 30000 });
-    await page.getByRole('button', { name: '로그인', exact: true }).waitFor();
+    await page.getByRole('link', { name: '로그인', exact: true }).waitFor();
     await page.waitForFunction(
       () => !document.querySelector('[data-testid="launch-transition"]'),
     );
@@ -65,6 +70,13 @@ try {
         motion.some((f) => f.disabled),
         'welcome actions remain blocked during the transition',
       );
+      assert(
+        motion.some(
+          (frame, index) =>
+            index > 0 && frame.overlayWidth < motion[0].overlayWidth,
+        ),
+        'the wordmark scales to fit the header',
+      );
       const target = await page.getByTestId('welcome-wordmark').boundingBox();
       assert(
         Math.abs(motion.at(-1).overlayY - target.y) < 4,
@@ -73,7 +85,7 @@ try {
     }
     assert.equal(
       await page
-        .getByRole('button', { name: '로그인', exact: true })
+        .getByRole('link', { name: '로그인', exact: true })
         .isDisabled(),
       false,
     );
