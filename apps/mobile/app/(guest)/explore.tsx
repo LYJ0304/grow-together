@@ -62,12 +62,19 @@ export default function GuestHome() {
             >
               작은 놀이로 채우는{'\n'}소중한 하루.
             </Text>
-            <View style={styles.ageRow}>
-              <Text style={styles.body}>
-                {age
-                  ? `선택한 연령 · ${ageLabel(age)}`
-                  : '연령을 아직 선택하지 않았어요.'}
-              </Text>
+          </View>
+          <View style={styles.content}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionIntro}>
+                <Text accessibilityRole="header" style={styles.section}>
+                  함께할 놀이
+                </Text>
+                <Text style={styles.filterStatus}>
+                  {age
+                    ? `선택한 연령 · ${ageLabel(age)}`
+                    : '연령을 아직 선택하지 않았어요.'}
+                </Text>
+              </View>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="아이 연령 선택"
@@ -81,45 +88,68 @@ export default function GuestHome() {
                 <Text style={styles.accentText}>
                   {age ? '연령 변경' : '아이 연령 선택'}
                 </Text>
+                <Text
+                  accessible={false}
+                  importantForAccessibility="no"
+                  style={styles.accentText}
+                >
+                  ⌄
+                </Text>
               </Pressable>
             </View>
-          </View>
-          <View style={[styles.content, wide && styles.columns]}>
-            <View style={styles.featured}>
-              <Text accessibilityRole="header" style={styles.section}>
-                함께할 놀이
-              </Text>
+            <View style={[styles.featured, wide && styles.featuredWide]}>
               <View style={styles.featureBody}>
-                <View style={styles.graphic}>
-                  <Image
-                    source={require('../../assets/images/diary-book.svg')}
-                    style={styles.book}
-                    contentFit="contain"
-                    accessible={false}
-                  />
-                  <Text style={styles.meta}>
-                    {categories[activity.category]} · {activity.durationMinutes}
-                    분
-                  </Text>
-                </View>
-                <Text accessibilityRole="header" style={styles.activityTitle}>
+                <Text style={[styles.meta, !wide && styles.metaMobile]}>
+                  {categories[activity.category]} · {activity.durationMinutes}분
+                </Text>
+                <Text
+                  accessibilityRole="header"
+                  style={[
+                    styles.activityTitle,
+                    wide && styles.activityTitleWide,
+                  ]}
+                >
                   {activity.title}
                 </Text>
                 <Text accessibilityLiveRegion="polite" style={styles.body}>
                   {activity.summary}
                 </Text>
-                <Text style={styles.note}>
-                  개발용 놀이 예시 · 연령 적합성 및 안전성 검토 전
-                </Text>
               </View>
+              {fontScale <= 1.2 && (
+                <View
+                  style={[styles.graphic, wide && styles.graphicWide]}
+                  accessible={false}
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  <View style={styles.graphicPlate}>
+                    <Image
+                      source={
+                        activity.id === 'picture-book'
+                          ? require('../../assets/images/diary-book.svg')
+                          : require('../../assets/images/brand/emblem.svg')
+                      }
+                      style={styles.book}
+                      contentFit="contain"
+                      accessible={false}
+                    />
+                  </View>
+                </View>
+              )}
             </View>
-            <View style={[styles.planner, wide && styles.plannerWide]}>
+            <Text style={styles.note}>
+              개발용 놀이 예시 · 연령 적합성 및 안전성 검토 전
+            </Text>
+          </View>
+          <View style={[styles.planner, wide && styles.plannerWide]}>
+            <View style={styles.plannerCopy}>
               <Text accessibilityRole="header" style={styles.section}>
                 오늘의 하루를 만들어 볼까요?
               </Text>
               <Text style={styles.body}>
-                예시 활동과 시간을 골라 간단한 일정을 만들어 보세요.
+                예시 활동과 시간을 골라 일정을 만들어요.
               </Text>
+            </View>
+            <View style={wide && styles.plannerActionWide}>
               <ActionButton
                 variant="primary"
                 label="일정 체험하기"
@@ -215,12 +245,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
   },
-  frame: { width: '100%', maxWidth: 940, gap: spacing.section },
+  frame: { width: '100%', maxWidth: 840, gap: spacing.section },
   header: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+    paddingBottom: spacing.sm,
   },
   brand: {
     flexDirection: 'row',
@@ -235,66 +268,101 @@ const styles = StyleSheet.create({
     color: colors.brand,
     flexShrink: 1,
   },
-  intro: { gap: spacing.md, paddingTop: spacing.sm },
+  intro: { paddingTop: spacing.sm },
   headline: {
     ...typography.section,
     color: colors.heading,
-    fontSize: 34,
-    lineHeight: 43,
+    fontSize: 32,
+    lineHeight: 40,
     letterSpacing: -1,
   },
-  wideHeadline: { fontSize: 50, lineHeight: 61 },
+  wideHeadline: { fontSize: 48, lineHeight: 58 },
   body: { ...typography.body, color: colors.text },
-  ageRow: {
+  sectionHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
     flexWrap: 'wrap',
-    columnGap: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
+  sectionIntro: { flexShrink: 1, gap: spacing.xs },
+  filterStatus: { ...typography.caption, color: colors.muted },
   ageButton: {
     minHeight: 44,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderColor: colors.controlBorder,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
   },
   pressed: { backgroundColor: colors.tint },
   accentText: { ...typography.label, color: colors.primary, fontWeight: '700' },
-  content: { gap: spacing.section },
-  columns: {
+  content: { gap: spacing.md },
+  featured: {
+    backgroundColor: colors.tint,
+    borderRadius: radius.sheet,
+    padding: spacing.xl,
+    gap: spacing.lg,
+    position: 'relative',
+  },
+  featuredWide: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    padding: spacing.section * 1.5,
     gap: spacing.section * 2,
   },
-  featured: { flex: 1, minWidth: 0, gap: spacing.md },
   section: { ...typography.section, color: colors.heading },
-  featureBody: { gap: spacing.sm },
+  featureBody: { gap: spacing.sm, flex: 1, minWidth: 0 },
   graphic: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    backgroundColor: colors.tint,
-    borderRadius: radius.md,
+    position: 'absolute',
+    top: spacing.lg,
+    right: spacing.xl,
+    width: 42,
+    height: 42,
   },
-  book: { width: 40, height: 40 },
-  meta: { ...typography.label, color: colors.onTint, flexShrink: 1 },
+  graphicWide: {
+    position: 'relative',
+    top: 0,
+    right: 0,
+    width: '24%',
+    maxWidth: 176,
+    height: 'auto',
+    aspectRatio: 1,
+  },
+  graphicPlate: {
+    flex: 1,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  book: { width: '56%', height: '56%' },
+  meta: { ...typography.caption, color: colors.onTint, fontWeight: '700' },
+  metaMobile: { minHeight: 30, paddingRight: 54 },
   activityTitle: {
     ...typography.section,
     color: colors.heading,
     fontSize: 24,
     lineHeight: 32,
   },
+  activityTitleWide: { fontSize: 36, lineHeight: 45 },
   note: { ...typography.caption, color: colors.muted },
   planner: {
     gap: spacing.md,
-    paddingTop: spacing.lg,
+    paddingVertical: spacing.lg,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
-  plannerWide: { width: '37%' },
+  plannerWide: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  plannerCopy: { gap: spacing.xs, flexShrink: 1 },
+  plannerActionWide: { minWidth: 168 },
   footer: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg },
   link: {
     ...typography.label,
