@@ -176,6 +176,12 @@ try {
     await user.evaluate((key) => localStorage.getItem(key), legacyKey),
     legacyValue,
   );
+  await user.goto(base + '/explore');
+  await user.waitForURL('**/main');
+  assert.equal(
+    await user.getByRole('heading', { name: /작은 놀이로 채우는/ }).count(),
+    0,
+  );
   await user.getByRole('tab', { name: '마이', exact: true }).click();
   await user.getByRole('button', { name: '로그아웃', exact: true }).click();
   await user.waitForURL('**/welcome');
@@ -183,6 +189,9 @@ try {
   user.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
   await user.goto(base + '/main');
   await user.waitForURL('**/welcome');
+  await user.goto(base + '/explore');
+  await user.getByText('연령을 아직 선택하지 않았어요.').waitFor();
+  assert.equal(await user.getByText('서버 아이', { exact: true }).count(), 0);
   console.log(
     'PASS guest routes, protected redirects, no guest API, legacy isolation, server profile, logout',
   );

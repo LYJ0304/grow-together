@@ -121,6 +121,7 @@ function AuthenticatedStack() {
             <Stack.Screen name="index" />
             <Stack.Screen name="app-name" />
             <Stack.Screen name="welcome" />
+            <Stack.Screen name="(guest)" />
             <Stack.Screen name="preview" />
             <Stack.Screen name="schedule-trial" />
             <Stack.Screen name="legal" />

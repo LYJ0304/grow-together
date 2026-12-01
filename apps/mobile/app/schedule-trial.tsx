@@ -38,7 +38,10 @@ export default function ScheduleTrialScreen() {
     <SafeAreaView style={styles.screen}>
       <AppHeader
         title="일정 체험"
-        onBack={() => router.dismissTo('/welcome')}
+        onBack={() => {
+          if (router.canGoBack()) router.back();
+          else router.dismissTo('/welcome');
+        }}
       />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.content}>

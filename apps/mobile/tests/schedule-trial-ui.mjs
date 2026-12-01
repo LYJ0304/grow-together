@@ -59,6 +59,8 @@ try {
     const button = (name) => page.getByRole('button', { name, exact: true });
     await page.goto(site + '/welcome');
     await button('로그인 없이 체험하기').click();
+    await page.waitForURL('**/explore');
+    await button('일정 체험하기').click();
     await page.waitForURL('**/schedule-trial');
     await page.getByRole('radio', { name: /블록 쌓기/ }).click();
     await page.getByRole('radio', { name: '16:00', exact: true }).click();

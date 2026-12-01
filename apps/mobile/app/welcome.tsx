@@ -20,8 +20,7 @@ import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-// Phase 2 switches this destination to Guest Home.
-const guestEntry = '/schedule-trial';
+const guestEntry = '/explore';
 
 export default function WelcomeScreen() {
   const { width, fontScale } = useWindowDimensions();
