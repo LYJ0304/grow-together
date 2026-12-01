@@ -51,15 +51,14 @@ try {
   const welcomeLogin = page.getByRole('link', { name: '로그인', exact: true });
   await welcomeLogin.waitFor();
   const trial = await buttonColors(
-    page.getByRole('button', { name: '로그인 없이 체험하기', exact: true }),
+    page.getByRole('button', { name: '놀이 둘러보기', exact: true }),
   );
   assert.equal(trial.bg, rgb(colors.primary));
   assert(ratio(trial.bg, trial.fg) >= 4.5);
-  const signup = await buttonColors(
-    page.getByRole('link', { name: '회원가입', exact: true }),
+  assert.equal(
+    await page.getByRole('link', { name: '회원가입', exact: true }).count(),
+    0,
   );
-  assert.equal(signup.bg, 'rgba(0, 0, 0, 0)');
-  assert(ratio(rgb(colors.background), signup.fg) >= 4.5);
   await page.screenshot({ path: `${artifacts}/welcome.png` });
   await welcomeLogin.click();
   const login = page.getByRole('button', { name: '로그인', exact: true });

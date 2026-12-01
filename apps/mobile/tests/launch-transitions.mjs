@@ -166,28 +166,20 @@ try {
   );
   await testTransition('로그인 및 가입 선택 화면으로 이동', '/welcome');
 
-  for (const label of ['로그인', '회원가입']) {
-    await waitFor(`
-      [...document.querySelectorAll('[role="link"]')]
-        .some(node => node.getBoundingClientRect().width > 0 && node.textContent.trim() === ${JSON.stringify(label)})
-    `);
-    await evaluate(`
-      [...document.querySelectorAll('[role="link"]')]
-        .find(node => node.getBoundingClientRect().width > 0 && node.textContent.trim() === ${JSON.stringify(label)}).click();
-    `);
-    await waitFor(
-      `location.pathname === ${JSON.stringify(label === '로그인' ? '/login' : '/signup')}`,
-    );
-    if (label === '회원가입') {
-      await evaluate(`
-        [...document.querySelectorAll('[role="link"]')]
-          .find(node => node.textContent.trim() === '로그인').click();
-      `);
-      await waitFor('location.pathname === "/login"');
-    }
-    await call('Page.navigate', { url: `${siteUrl}/welcome` });
-    await waitFor('location.pathname === "/welcome"');
-  }
+  await waitFor(
+    `[...document.querySelectorAll('[role="link"]')].some(node => node.textContent.trim() === '로그인')`,
+  );
+  await evaluate(
+    `[...document.querySelectorAll('[role="link"]')].find(node => node.textContent.trim() === '로그인').click()`,
+  );
+  await waitFor('location.pathname === "/login"');
+  await waitFor(
+    `[...document.querySelectorAll('[role="link"]')].some(node => node.textContent.trim() === '회원가입')`,
+  );
+  await evaluate(
+    `[...document.querySelectorAll('[role="link"]')].find(node => node.textContent.trim() === '회원가입').click()`,
+  );
+  await waitFor('location.pathname === "/signup"');
 } finally {
   socket.close();
 }

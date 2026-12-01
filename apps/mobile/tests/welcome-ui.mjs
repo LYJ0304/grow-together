@@ -62,7 +62,7 @@ try {
     await page.goto(base + '/welcome');
     const headline = heading(/오늘은 아이와/);
     await headline.waitFor();
-    const trial = button('로그인 없이 체험하기');
+    const trial = button('놀이 둘러보기');
     const primary = await trial.boundingBox();
     assert.equal(
       await page.getByTestId('welcome-frame').locator('img').count(),
@@ -100,13 +100,16 @@ try {
       );
       await page.keyboard.press('Tab');
       assert.equal(
-        await link('회원가입').evaluate((el) => el === document.activeElement),
+        await link('이용약관 초안').evaluate(
+          (el) => el === document.activeElement,
+        ),
         true,
       );
     }
     await trial.click();
-    await page.waitForURL('**/explore');
-    await heading(/작은 놀이로 채우는/).waitFor();
+    await page.waitForURL('**/activities');
+    await heading('놀이 탐색').waitFor();
+    await page.getByTestId('activity-card').first().waitFor();
     assert.equal(await page.getByRole('tablist').count(), 0);
     await page.goBack();
     await page.waitForURL('**/welcome');
@@ -125,7 +128,11 @@ try {
   await link('개인정보 처리방침 초안').click();
   await heading('개인정보 처리방침').waitFor();
   await back();
-  await link('회원가입').click();
+  assert.equal(await link('회원가입').count(), 0);
+  await link('로그인').click();
+  await page.waitForURL('**/login');
+  await link('회원가입').focus();
+  await page.keyboard.press('Enter');
   await page.waitForURL('**/signup');
   await page.reload();
   await heading('함께 시작해요').waitFor();

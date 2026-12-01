@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { SignupConsentFields } from './signup-consent-fields';
 import { signupDocuments } from '../lib/features/auth/signup-consent';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState, type ComponentRef, type RefObject } from 'react';
 import {
@@ -351,26 +351,28 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           </View>
           <View style={styles.switchRow}>
             <Text style={styles.switchText}>
-              {isSignup ? '이미 계정이 있나요?' : '아직 계정이 없으신가요?'}
+              {isSignup ? '이미 계정이 있나요?' : '처음이신가요?'}
             </Text>
-            <Pressable
-              accessibilityRole="link"
-              disabled={busy}
-              onPress={() =>
-                router.replace({
-                  pathname: isSignup ? '/login' : '/signup',
-                  params: trialParams,
-                })
-              }
-              style={({ pressed }) => [
-                styles.switchTarget,
-                pressed && styles.pressed,
-              ]}
-            >
+            {busy ? (
               <Text style={styles.switchLink}>
                 {isSignup ? '로그인' : '회원가입'}
               </Text>
-            </Pressable>
+            ) : (
+              <Link
+                replace
+                href={{
+                  pathname: isSignup ? '/login' : '/signup',
+                  params: trialParams,
+                }}
+                asChild
+              >
+                <Pressable accessibilityRole="link" style={styles.switchTarget}>
+                  <Text style={styles.switchLink}>
+                    {isSignup ? '로그인' : '회원가입'}
+                  </Text>
+                </Pressable>
+              </Link>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

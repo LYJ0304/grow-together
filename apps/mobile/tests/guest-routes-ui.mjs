@@ -49,7 +49,7 @@ try {
     await guest.goto(base + route);
     await guest.waitForURL('**/welcome');
     await guest
-      .getByRole('button', { name: '로그인 없이 체험하기', exact: true })
+      .getByRole('button', { name: '놀이 둘러보기', exact: true })
       .waitFor();
     assert.equal(await guest.getByRole('tablist').count(), 0);
   }
@@ -90,7 +90,7 @@ try {
   assert.equal(await expired.getByRole('tablist').count(), 0);
   assert.equal(
     await expired
-      .getByRole('button', { name: '로그인 없이 체험하기', exact: true })
+      .getByRole('button', { name: '놀이 둘러보기', exact: true })
       .count(),
     0,
   );

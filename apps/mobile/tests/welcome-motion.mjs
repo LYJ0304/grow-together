@@ -25,7 +25,7 @@ try {
         const buttons = [
           ...document.querySelectorAll('[role="button"], [role="link"]'),
         ].filter((n) =>
-          ['로그인', '로그인 없이 체험하기', '회원가입'].includes(
+          ['로그인', '놀이 둘러보기', '회원가입'].includes(
             n.textContent.trim(),
           ),
         );
