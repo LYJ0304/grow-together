@@ -119,9 +119,6 @@ export default function GuestHome() {
             <Link href="/preview" push style={styles.link}>
               서비스 미리보기
             </Link>
-            <Link href="/signup" push style={styles.link}>
-              회원가입
-            </Link>
           </View>
         </View>
       </ScrollView>

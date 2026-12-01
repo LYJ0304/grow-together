@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/action-button';
 import { AppHeader } from '@/components/app-header';
+import { ScheduleSaveGate } from '@/components/schedule-save-gate';
 import { SafeAreaView } from '@/components/safe-area-view';
 import { diaryDateKey } from '@/lib/diary-date';
 import {
@@ -115,40 +116,23 @@ export default function ScheduleTrialScreen() {
               </Text>
             )}
           </View>
-          {showGate ? (
-            <View style={[styles.group, styles.choice]}>
-              <Text accessibilityRole="header" style={styles.label}>
-                이 일정을 내 캘린더에 담아볼까요?
-              </Text>
-              <Text style={styles.body}>
-                로그인하면 선택한 활동과 시간이 이어져요. 캘린더에서 내용을
-                확인하고 추가할 수 있어요.
-              </Text>
-              <ActionButton
-                label="로그인하고 이어서"
-                variant="primary"
-                onPress={() => openAuth('/login')}
-              />
-              <ActionButton
-                label="회원가입"
-                onPress={() => openAuth('/signup')}
-              />
-              <ActionButton
-                label="계속 체험하기"
-                variant="tertiary"
-                onPress={() => setShowGate(false)}
-              />
-            </View>
-          ) : (
-            <ActionButton
-              label="내 일정에 저장"
-              variant="primary"
-              disabled={!draft.time}
-              onPress={() => setShowGate(true)}
-            />
-          )}
+          <ActionButton
+            label="내 일정에 저장"
+            variant="primary"
+            disabled={!draft.time}
+            onPress={() => setShowGate(true)}
+          />
         </View>
       </ScrollView>
+      {showGate && draft.time && (
+        <ScheduleSaveGate
+          activity={activity.title}
+          time={`${draft.time}–${trialEndTime(draft.time, activity.durationMinutes)}`}
+          onLogin={() => openAuth('/login')}
+          onSignup={() => openAuth('/signup')}
+          onClose={() => setShowGate(false)}
+        />
+      )}
     </SafeAreaView>
   );
 }

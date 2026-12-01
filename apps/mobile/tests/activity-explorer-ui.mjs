@@ -44,6 +44,12 @@ try {
     assert.equal(await cards.count(), 3);
     await button('6분 이상').click();
     assert.equal(await cards.count(), 1);
+    await page.getByRole('link', { name: '로그인', exact: true }).click();
+    await page.waitForURL('**/login');
+    await button('이전 화면으로 돌아가기').click();
+    await page.waitForURL('**/activities');
+    await page.getByText('선택한 연령 · 24~35개월').waitFor();
+    assert.equal(await cards.count(), 1);
     await cards.first().click();
     await page.waitForURL('**/activities/block-house');
     await detail('블록으로 작은 집 만들기').waitFor();

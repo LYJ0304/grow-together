@@ -20,7 +20,7 @@ import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-const guestEntry = '/explore';
+const guestEntry = '/activities';
 
 export default function WelcomeScreen() {
   const { width, fontScale } = useWindowDimensions();
@@ -80,15 +80,10 @@ export default function WelcomeScreen() {
             ) : null}
             <View style={styles.actions}>
               <ActionButton
-                label="로그인 없이 체험하기"
+                label="놀이 둘러보기"
                 variant="primary"
                 disabled={motion.busy}
                 onPress={() => router.push(guestEntry)}
-              />
-              <WelcomeLink
-                label="회원가입"
-                disabled={motion.busy}
-                href="/signup"
               />
             </View>
           </View>

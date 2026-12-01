@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
 import { Buffer } from 'node:buffer';
 import { chromium } from 'playwright-core';
 
 const site = process.env.MOBILE_URL ?? 'http://localhost:8298';
+const artifacts = process.env.SAVE_GATE_SCREENSHOTS;
+if (artifacts) await mkdir(artifacts, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH ?? '/usr/bin/chromium',
   args: ['--no-sandbox'],
@@ -58,7 +61,9 @@ try {
     });
     const button = (name) => page.getByRole('button', { name, exact: true });
     await page.goto(site + '/welcome');
-    await button('로그인 없이 체험하기').click();
+    await button('놀이 둘러보기').click();
+    await page.waitForURL('**/activities');
+    await page.getByRole('link', { name: '오늘', exact: true }).click();
     await page.waitForURL('**/explore');
     await button('일정 체험하기').click();
     await page.waitForURL('**/schedule-trial');
@@ -72,7 +77,14 @@ try {
       ),
     );
     await button('내 일정에 저장').click();
-    await button('계속 체험하기').click();
+    const gate = page.getByRole('dialog', {
+      name: '이 일정을 내 캘린더에 저장할까요?',
+    });
+    await gate.getByText('16:00–16:15', { exact: true }).waitFor();
+    if (artifacts)
+      await page.screenshot({ path: `${artifacts}/save-gate-${width}.png` });
+    await gate.getByRole('button', { name: '계속 체험하기' }).click();
+    await gate.waitFor({ state: 'hidden' });
     await page.getByText('16:00–16:15', { exact: true }).waitFor();
 
     await button('내 일정에 저장').click();
@@ -84,7 +96,9 @@ try {
     await button('내 일정에 저장').click();
 
     if (width === 1024) {
-      await button('회원가입').click();
+      await button('로그인하고 이어서').click();
+      await page.waitForURL(/\/login\?trial=true/);
+      await page.getByRole('link', { name: '회원가입', exact: true }).click();
       await page.waitForURL(/\/signup\?trial=true/);
       await page
         .getByRole('textbox', { name: '이름', exact: true })
