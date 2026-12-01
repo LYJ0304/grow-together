@@ -205,6 +205,7 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
                 {
                   position: 'absolute',
                   width: transition.from.width + 2,
+                  transformOrigin: 'top left',
                   transform: [
                     {
                       translateX: progress.interpolate({
@@ -221,6 +222,16 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
                         outputRange: [
                           transition.from.y,
                           transition.to?.y ?? transition.from.y,
+                        ],
+                      }),
+                    },
+                    {
+                      scale: progress.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [
+                          1,
+                          (transition.to?.width ?? transition.from.width) /
+                            transition.from.width,
                         ],
                       }),
                     },

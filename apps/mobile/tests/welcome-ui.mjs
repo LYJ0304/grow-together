@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
 const base = process.env.MOBILE_URL ?? 'http://localhost:8291';
-const artifacts = '/tmp/gt-welcome-screens';
+const artifacts = '/tmp/gt-welcome-redesign-screens';
 await mkdir(artifacts, { recursive: true });
 const browser = await chromium.launch({
   executablePath: '/usr/bin/chromium',
@@ -19,6 +19,7 @@ await page.route('**/api/**', (route) => {
   return route.abort();
 });
 const button = (name) => page.getByRole('button', { name, exact: true });
+const link = (name) => page.getByRole('link', { name, exact: true });
 const heading = (name) => page.getByRole('heading', { name });
 const back = () => button('이전 화면으로 돌아가기').click();
 
@@ -50,39 +51,61 @@ try {
 
   await page.goto(base);
   await page.waitForURL('**/welcome');
-  for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: width <= 430 ? 680 : 900 });
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [768, 1024],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
     await page.goto(base + '/welcome');
-    await heading(/아이와 함께 자라는/).waitFor();
-    const primary = await button('시작하기').boundingBox();
-    assert(primary.width >= 44 && primary.width <= 460 && primary.height >= 52);
+    const headline = heading(/오늘은 아이와/);
+    await headline.waitFor();
+    const trial = button('로그인 없이 체험하기');
+    const primary = await trial.boundingBox();
+    const hero = await page.getByTestId('welcome-hero').boundingBox();
+    const title = await headline.boundingBox();
     const brand = await page.getByTestId('welcome-wordmark').boundingBox();
-    if (width >= 1024) assert(brand.x < primary.x);
-    else assert(brand.y < primary.y);
+    const login = await link('로그인').boundingBox();
+    assert(primary.width >= 44 && primary.width <= 400 && primary.height >= 52);
+    assert(
+      primary.y + primary.height <= height,
+      'primary CTA is visible without scrolling',
+    );
+    assert(Math.abs(hero.width / hero.height - 1.4) < 0.02);
+    assert(brand.x < login.x && brand.y < hero.y);
+    assert(
+      width >= 1024
+        ? hero.x + hero.width <= title.x
+        : hero.y + hero.height <= title.y,
+    );
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
     assert.equal(await page.getByRole('tablist').count(), 0);
-    if ([320, 390, 1440].includes(width))
-      await page.screenshot({
-        path: `${artifacts}/welcome-${width}.png`,
-        fullPage: true,
-      });
-    await button('서비스 미리보기 →').click();
-    await page.waitForURL('**/preview');
-    await heading(/매일의 육아를/).waitFor();
-    assert.equal(await page.getByRole('textbox').count(), 0);
+    assert.equal(await button('서비스 미리보기 →').count(), 0);
+    assert.equal(await page.getByText('오늘의 추천 활동').count(), 0);
+    await page.screenshot({ path: `${artifacts}/welcome-${width}.png` });
+    if (width === 390) {
+      await link('로그인').focus();
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await trial.evaluate((el) => el === document.activeElement),
+        true,
+      );
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await link('회원가입').evaluate((el) => el === document.activeElement),
+        true,
+      );
+    }
+    await trial.click();
+    await page.waitForURL('**/schedule-trial');
+    await heading('오늘 일정 만들어보기').waitFor();
     assert.equal(await page.getByRole('tablist').count(), 0);
-    await button('같이 키우기 시작하기').scrollIntoViewIfNeeded();
-    assert(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    );
-    if (width === 390)
-      await page.screenshot({ path: `${artifacts}/preview-390.png` });
     await back();
     await page.waitForURL('**/welcome');
   }
@@ -92,28 +115,28 @@ try {
   await heading(/매일의 육아를/).waitFor();
   await back();
   await page.waitForURL('**/welcome');
-  await button('이용약관 초안').click();
+  await link('이용약관 초안').click();
   await heading('이용약관').waitFor();
   await page.getByText(/검토용 초안 · review-1/).waitFor();
   await back();
   await page.waitForURL('**/welcome');
-  await button('개인정보 처리방침 초안').click();
+  await link('개인정보 처리방침 초안').click();
   await heading('개인정보 처리방침').waitFor();
   await back();
-  await button('시작하기').click();
+  await link('회원가입').click();
   await page.waitForURL('**/signup');
   await page.reload();
   await heading('함께 시작해요').waitFor();
   await back();
   await page.waitForURL('**/welcome');
-  await button('로그인').focus();
+  await link('로그인').focus();
   await page.keyboard.press('Enter');
   await page.waitForURL('**/login');
   await page.reload();
   await heading('다시 만나 반가워요').waitFor();
   await back();
   await page.waitForURL('**/welcome');
-  await button('서비스 미리보기 →').click();
+  await page.goto(base + '/preview');
   await button('같이 키우기 시작하기').click();
   await page.waitForURL('**/signup');
   await page.goBack();
@@ -123,7 +146,7 @@ try {
   assert.equal(apiCalls, 0);
   assert.deepEqual(errors, []);
   console.log(
-    'PASS 7 responsive widths, public reloads/history, CTAs, legal drafts and no protected API calls',
+    'PASS 5 requested viewports, public reloads/history, CTAs, legal drafts and no protected API calls',
   );
 } finally {
   await browser.close();

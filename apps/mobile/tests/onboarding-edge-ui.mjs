@@ -209,9 +209,7 @@ try {
   await logout.page.getByRole('tab', { name: '마이', exact: true }).click();
   await logout.click('로그아웃');
   await logout.page.waitForURL('**/welcome');
-  await logout.page
-    .getByRole('heading', { name: /아이와 함께 자라는/ })
-    .waitFor();
+  await logout.page.getByRole('heading', { name: /오늘은 아이와/ }).waitFor();
   await logout.page.waitForFunction(
     () =>
       !Object.keys(sessionStorage).some((k) =>

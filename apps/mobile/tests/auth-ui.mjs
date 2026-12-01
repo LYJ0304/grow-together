@@ -85,8 +85,8 @@ try {
 
   // The guest page offers login without mounting the account page.
   await page.goto(`${siteUrl}/mypage`);
-  await heading('아이와 함께 자라는 우리의 매일').waitFor();
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await heading('오늘은 아이와 무엇을 해볼까요?').waitFor();
+  await page.getByRole('link', { name: '로그인', exact: true }).click();
   await heading('다시 만나 반가워요').waitFor();
   assert.equal(
     await page.getByRole('button', { name: '인증 없이 미리보기 진입' }).count(),
@@ -156,17 +156,17 @@ try {
   await heading('마이페이지').waitFor();
   await page.getByRole('button', { name: '로그아웃', exact: true }).click();
   await page.waitForURL('**/welcome');
-  await heading('아이와 함께 자라는 우리의 매일').waitFor();
+  await heading('오늘은 아이와 무엇을 해볼까요?').waitFor();
   assert.equal(
     await page.evaluate((key) => sessionStorage.getItem(key), sessionKey),
     null,
   );
   await page.goto(`${siteUrl}/mypage`);
-  await heading('아이와 함께 자라는 우리의 매일').waitFor();
+  await heading('오늘은 아이와 무엇을 해볼까요?').waitFor();
   assert.equal(await heading('마이페이지').count(), 0);
 
   // Startup network failure must preserve credentials and offer retry/browsing.
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await page.getByRole('link', { name: '로그인', exact: true }).click();
   await fillLogin();
   await page.waitForURL('**/main');
   const offline = async (route) => route.abort('connectionfailed');
