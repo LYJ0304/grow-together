@@ -12,6 +12,7 @@ import { colors } from '../theme/colors';
 import { motion, useEntranceOnce, useReduceMotion } from '../theme/motion';
 import { typography } from './typography';
 import { MotionPressable } from './motion-pressable';
+import { homeActivityStyles } from './home-activity-styles';
 import { ScheduleCheck } from './schedule-check';
 import type { TodoResponse } from '../lib/features/todo/types';
 
@@ -49,7 +50,10 @@ export function HomeScheduleRow({
     ),
   }));
   return (
-    <Animated.View testID="home-schedule-row" style={[styles.row, entry]}>
+    <Animated.View
+      testID="home-schedule-row"
+      style={[homeActivityStyles.row, entry]}
+    >
       <MotionPressable
         accessibilityRole="checkbox"
         aria-checked={todo.completed}
@@ -66,13 +70,17 @@ export function HomeScheduleRow({
       >
         <ScheduleCheck completed={todo.completed} />
       </MotionPressable>
-      <View style={styles.copy}>
+      <View style={homeActivityStyles.copy}>
         <Animated.Text
-          style={[styles.name, text, todo.completed && styles.completed]}
+          style={[
+            homeActivityStyles.name,
+            text,
+            todo.completed && styles.completed,
+          ]}
         >
           {todo.planName}
         </Animated.Text>
-        <Text style={styles.meta}>
+        <Text style={homeActivityStyles.meta}>
           {todo.scheduledTime.slice(0, 5)} ·{' '}
           {todo.completed
             ? '완료'
@@ -101,15 +109,6 @@ export function HomeScheduleRow({
   );
 }
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 12,
-  },
-  copy: { flex: 1, minWidth: 0, gap: 3 },
-  name: { ...typography.body, fontWeight: '500', flexShrink: 1 },
-  meta: { ...typography.caption, color: colors.muted, flexShrink: 1 },
   checkTarget: {
     minWidth: 44,
     minHeight: 48,

@@ -25,11 +25,9 @@ try {
     });
 
     await page.goto(site + '/welcome');
-    await page.getByRole('button', { name: '놀이 둘러보기' }).click();
-    await page.waitForURL('**/activities');
-    await page.getByRole('link', { name: '오늘', exact: true }).click();
+    await page.getByRole('button', { name: '오늘 둘러보기' }).click();
     await page.waitForURL('**/explore');
-    await page.getByRole('heading', { name: /작은 놀이로 채우는/ }).waitFor();
+    await page.getByRole('heading', { name: '오늘의 활동' }).waitFor();
     await page.getByRole('heading', { name: '함께 그림책 보기' }).waitFor();
     await page.getByText('연령을 아직 선택하지 않았어요.').waitFor();
     assert.equal(await page.getByRole('tablist').count(), 0);
@@ -63,7 +61,7 @@ try {
       await page.getByRole('link', { name: '회원가입', exact: true }).count(),
       0,
     );
-    await page.getByRole('button', { name: '일정 체험하기' }).click();
+    await page.getByRole('button', { name: '일정 만들어보기' }).click();
     await page.waitForURL('**/schedule-trial');
     await page.getByRole('button', { name: '이전 화면으로 돌아가기' }).click();
     await page.waitForURL('**/explore');

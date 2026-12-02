@@ -20,7 +20,7 @@ import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-const guestEntry = '/activities';
+const guestEntry = '/explore';
 
 export default function WelcomeScreen() {
   const { width, fontScale } = useWindowDimensions();
@@ -80,7 +80,7 @@ export default function WelcomeScreen() {
             ) : null}
             <View style={styles.actions}>
               <ActionButton
-                label="놀이 둘러보기"
+                label="오늘 둘러보기"
                 variant="primary"
                 disabled={motion.busy}
                 onPress={() => router.push(guestEntry)}

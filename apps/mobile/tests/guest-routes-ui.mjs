@@ -49,7 +49,7 @@ try {
     await guest.goto(base + route);
     await guest.waitForURL('**/welcome');
     await guest
-      .getByRole('button', { name: '놀이 둘러보기', exact: true })
+      .getByRole('button', { name: '오늘 둘러보기', exact: true })
       .waitFor();
     assert.equal(await guest.getByRole('tablist').count(), 0);
   }
@@ -90,7 +90,7 @@ try {
   assert.equal(await expired.getByRole('tablist').count(), 0);
   assert.equal(
     await expired
-      .getByRole('button', { name: '놀이 둘러보기', exact: true })
+      .getByRole('button', { name: '오늘 둘러보기', exact: true })
       .count(),
     0,
   );
@@ -185,7 +185,7 @@ try {
     await user.waitForURL('**/main');
   }
   assert.equal(
-    await user.getByRole('heading', { name: /작은 놀이로 채우는/ }).count(),
+    await user.getByRole('heading', { name: '하루 예시' }).count(),
     0,
   );
   await user.getByRole('tab', { name: '마이', exact: true }).click();

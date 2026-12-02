@@ -51,7 +51,7 @@ try {
   const welcomeLogin = page.getByRole('link', { name: '로그인', exact: true });
   await welcomeLogin.waitFor();
   const trial = await buttonColors(
-    page.getByRole('button', { name: '놀이 둘러보기', exact: true }),
+    page.getByRole('button', { name: '오늘 둘러보기', exact: true }),
   );
   assert.equal(trial.bg, rgb(colors.primary));
   assert(ratio(trial.bg, trial.fg) >= 4.5);
