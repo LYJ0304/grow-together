@@ -36,7 +36,7 @@ export default function GuestHome() {
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.frame}>
-          <GuestHeader current="today" />
+          <GuestHeader />
           <View style={styles.intro}>
             <HomeDayHeader date={diaryDateKey(new Date())} />
             <Text accessibilityRole="header" style={styles.example}>
@@ -48,9 +48,14 @@ export default function GuestHome() {
             </Text>
           </View>
           <View style={styles.daySection}>
-            <Text accessibilityRole="header" style={styles.section}>
-              오늘의 활동
-            </Text>
+            <View style={styles.sectionHeader} testID="guest-activity-header">
+              <Text accessibilityRole="header" style={styles.section}>
+                오늘의 활동
+              </Text>
+              <Link href="/activities" push style={styles.link}>
+                놀이 찾아보기
+              </Link>
+            </View>
             <View style={styles.schedule}>
               {[
                 { time: '09:00', activity: trialActivities.book },

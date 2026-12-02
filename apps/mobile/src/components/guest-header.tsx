@@ -5,7 +5,7 @@ import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-export function GuestHeader({ current }: { current: 'today' | 'activities' }) {
+export function GuestHeader() {
   return (
     <View style={styles.header}>
       <View style={styles.row}>
@@ -20,27 +20,6 @@ export function GuestHeader({ current }: { current: 'today' | 'activities' }) {
         </View>
         <Link href="/login" push style={styles.login}>
           로그인
-        </Link>
-      </View>
-      <View style={styles.navigation}>
-        <Link
-          href="/explore"
-          replace
-          aria-current={current === 'today' ? 'page' : undefined}
-          style={[styles.destination, current === 'today' && styles.current]}
-        >
-          오늘
-        </Link>
-        <Link
-          href="/activities"
-          replace
-          aria-current={current === 'activities' ? 'page' : undefined}
-          style={[
-            styles.destination,
-            current === 'activities' && styles.current,
-          ]}
-        >
-          놀이 탐색
         </Link>
       </View>
     </View>
@@ -76,19 +55,5 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primary,
     paddingVertical: spacing.md,
-  },
-  navigation: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xl },
-  destination: {
-    ...typography.label,
-    color: colors.muted,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  current: {
-    color: colors.primary,
-    fontWeight: '700',
-    borderBottomColor: colors.primary,
   },
 });

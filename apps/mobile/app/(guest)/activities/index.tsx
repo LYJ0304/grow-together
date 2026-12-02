@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
@@ -49,8 +49,15 @@ export default function ActivityExplorer() {
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.frame}>
-          <GuestHeader current="activities" />
+          <GuestHeader />
           <View style={styles.intro}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.dismissTo('/explore')}
+              style={styles.back}
+            >
+              <Text style={styles.backLabel}>오늘로 돌아가기</Text>
+            </Pressable>
             <Text
               accessibilityRole="header"
               style={[styles.heading, grid && styles.headingWide]}
@@ -213,6 +220,8 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
     color: colors.heading,
   },
+  back: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
+  backLabel: { ...typography.label, color: colors.primary, fontWeight: '700' },
   headingWide: { fontSize: 46, lineHeight: 56 },
   body: { ...typography.body, color: colors.text },
   caption: { ...typography.caption, color: colors.muted },
