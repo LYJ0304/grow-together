@@ -178,6 +178,7 @@ try {
   );
   for (const publicRoute of [
     '/explore',
+    '/guest-guide',
     '/activities',
     '/activities/block-house',
   ]) {

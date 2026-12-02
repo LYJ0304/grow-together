@@ -62,6 +62,7 @@ try {
     const button = (name) => page.getByRole('button', { name, exact: true });
     await page.goto(site + '/welcome');
     await button('오늘 둘러보기').click();
+    await button('바로 오늘 보기').click();
     await page.waitForURL('**/explore');
     await button('일정 만들어보기').click();
     await page.waitForURL('**/schedule-trial');

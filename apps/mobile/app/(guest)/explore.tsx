@@ -30,6 +30,7 @@ export default function GuestHome() {
   const wide = width >= 900 && fontScale <= 1.2;
   const age = useGuestStore((state) => state.age);
   const activity = featuredActivity(age);
+  const preview = useGuestStore((state) => state.preview);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -40,11 +41,12 @@ export default function GuestHome() {
           <View style={styles.intro}>
             <HomeDayHeader date={diaryDateKey(new Date())} />
             <Text accessibilityRole="header" style={styles.example}>
-              하루 예시
+              {preview ? '체험한 하루' : '하루 예시'}
             </Text>
             <Text style={styles.body}>
-              놀이 시간을 정하고, 함께한 순간을 남기고, 궁금한 점을 물어볼 수
-              있어요.
+              {preview
+                ? '체험에서 담은 놀이와 한 줄 일기를 여기서 다시 볼 수 있어요.'
+                : '놀이 시간을 정하고, 함께한 순간을 남기고, 궁금한 점을 물어볼 수 있어요.'}
             </Text>
           </View>
           <View style={styles.daySection}>
@@ -57,25 +59,45 @@ export default function GuestHome() {
               </Link>
             </View>
             <View style={styles.schedule}>
-              {[
-                { time: '09:00', activity: trialActivities.book },
-                { time: '14:00', activity: trialActivities.sounds },
-              ].map(({ time, activity: example }) => (
-                <View
-                  key={time}
-                  style={[homeActivityStyles.row, styles.sampleRow]}
-                >
-                  <Text style={styles.sampleTime}>{time}</Text>
+              {preview && !preview.activity && (
+                <Text style={styles.filterStatus}>일정 예시</Text>
+              )}
+              {preview?.activity ? (
+                <View style={[homeActivityStyles.row, styles.sampleRow]}>
                   <View style={homeActivityStyles.copy}>
+                    <Text style={styles.sampleTime}>체험 일정</Text>
                     <Text style={[homeActivityStyles.name, styles.sampleName]}>
-                      {example.title}
+                      {preview.activity.title}
                     </Text>
                     <Text style={homeActivityStyles.meta}>
-                      {example.durationMinutes}분 · {example.category}
+                      {preview.activity.durationMinutes}분 ·{' '}
+                      {categories[preview.activity.category]}
                     </Text>
                   </View>
                 </View>
-              ))}
+              ) : (
+                [
+                  { time: '09:00', activity: trialActivities.book },
+                  { time: '14:00', activity: trialActivities.sounds },
+                ].map(({ time, activity: example }) => (
+                  <View
+                    key={time}
+                    style={[homeActivityStyles.row, styles.sampleRow]}
+                  >
+                    <Text style={styles.sampleTime}>{time}</Text>
+                    <View style={homeActivityStyles.copy}>
+                      <Text
+                        style={[homeActivityStyles.name, styles.sampleName]}
+                      >
+                        {example.title}
+                      </Text>
+                      <Text style={homeActivityStyles.meta}>
+                        {example.durationMinutes}분 · {example.category}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              )}
             </View>
             <ActionButton
               variant="primary"
@@ -87,6 +109,9 @@ export default function GuestHome() {
             <Text accessibilityRole="header" style={styles.section}>
               오늘의 순간
             </Text>
+            {preview && !preview.diary && (
+              <Text style={styles.filterStatus}>일기 예시</Text>
+            )}
             <View style={styles.moment}>
               <Image
                 source={require('../../assets/images/diary-book.svg')}
@@ -95,8 +120,8 @@ export default function GuestHome() {
                 accessible={false}
               />
               <Text style={[styles.body, styles.momentCopy]}>
-                그림책을 읽다가 고양이 소리를 따라 했다. 같이 웃으며 책장을 한
-                장 더 넘겼다.
+                {preview?.diary ||
+                  '그림책을 읽다가 고양이 소리를 따라 했다. 같이 웃으며 책장을 한 장 더 넘겼다.'}
               </Text>
             </View>
           </View>

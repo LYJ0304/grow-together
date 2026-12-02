@@ -25,8 +25,7 @@ try {
     calls.push(route.request().url());
     return route.abort();
   });
-  await guest.goto(base + '/welcome');
-  await guest.getByRole('button', { name: '오늘 둘러보기' }).click();
+  await guest.goto(base + '/explore');
   await guest.waitForURL('**/explore');
   const heading = (name) => guest.getByRole('heading', { name, exact: true });
   await heading('하루 예시').waitFor();
