@@ -62,7 +62,7 @@ try {
     await page.goto(base + '/welcome');
     const headline = heading(/오늘은 아이와/);
     await headline.waitFor();
-    const trial = button('놀이 둘러보기');
+    const trial = button('오늘 둘러보기');
     const primary = await trial.boundingBox();
     assert.equal(
       await page.getByTestId('welcome-frame').locator('img').count(),
@@ -107,9 +107,8 @@ try {
       );
     }
     await trial.click();
-    await page.waitForURL('**/activities');
-    await heading('놀이 탐색').waitFor();
-    await page.getByTestId('activity-card').first().waitFor();
+    await page.waitForURL('**/explore');
+    await heading('오늘의 활동').waitFor();
     assert.equal(await page.getByRole('tablist').count(), 0);
     await page.goBack();
     await page.waitForURL('**/welcome');

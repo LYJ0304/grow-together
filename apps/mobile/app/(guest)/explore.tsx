@@ -8,6 +8,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { diaryDateKey } from '@/lib/diary-date';
+import { trialActivities } from '@/lib/schedule-trial';
+import { HomeDayHeader } from '@/components/home-day-header';
+import { homeActivityStyles } from '@/components/home-activity-styles';
 import { ActionButton } from '@/components/action-button';
 import { SafeAreaView } from '@/components/safe-area-view';
 import { categories, featuredActivity } from '@/lib/guest/catalog';
@@ -32,14 +36,80 @@ export default function GuestHome() {
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.frame}>
-          <GuestHeader current="today" />
+          <GuestHeader />
           <View style={styles.intro}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.headline, wide && styles.wideHeadline]}
-            >
-              작은 놀이로 채우는{'\n'}소중한 하루.
+            <HomeDayHeader date={diaryDateKey(new Date())} />
+            <Text accessibilityRole="header" style={styles.example}>
+              하루 예시
             </Text>
+            <Text style={styles.body}>
+              놀이 시간을 정하고, 함께한 순간을 남기고, 궁금한 점을 물어볼 수
+              있어요.
+            </Text>
+          </View>
+          <View style={styles.daySection}>
+            <View style={styles.sectionHeader} testID="guest-activity-header">
+              <Text accessibilityRole="header" style={styles.section}>
+                오늘의 활동
+              </Text>
+              <Link href="/activities" push style={styles.link}>
+                놀이 찾아보기
+              </Link>
+            </View>
+            <View style={styles.schedule}>
+              {[
+                { time: '09:00', activity: trialActivities.book },
+                { time: '14:00', activity: trialActivities.sounds },
+              ].map(({ time, activity: example }) => (
+                <View
+                  key={time}
+                  style={[homeActivityStyles.row, styles.sampleRow]}
+                >
+                  <Text style={styles.sampleTime}>{time}</Text>
+                  <View style={homeActivityStyles.copy}>
+                    <Text style={[homeActivityStyles.name, styles.sampleName]}>
+                      {example.title}
+                    </Text>
+                    <Text style={homeActivityStyles.meta}>
+                      {example.durationMinutes}분 · {example.category}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+            <ActionButton
+              variant="primary"
+              label="일정 만들어보기"
+              onPress={() => router.push(plannerEntry)}
+            />
+          </View>
+          <View style={styles.daySection}>
+            <Text accessibilityRole="header" style={styles.section}>
+              오늘의 순간
+            </Text>
+            <View style={styles.moment}>
+              <Image
+                source={require('../../assets/images/diary-book.svg')}
+                style={styles.momentIcon}
+                contentFit="contain"
+                accessible={false}
+              />
+              <Text style={[styles.body, styles.momentCopy]}>
+                그림책을 읽다가 고양이 소리를 따라 했다. 같이 웃으며 책장을 한
+                장 더 넘겼다.
+              </Text>
+            </View>
+          </View>
+          <View style={styles.daySection}>
+            <Text accessibilityRole="header" style={styles.section}>
+              하루 대화
+            </Text>
+            <Text style={styles.body}>
+              “아이가 동물 소리를 따라 해요. 다음에는 어떤 놀이를 더 해볼까요?”
+            </Text>
+            <Link href="/login" push style={styles.link}>
+              로그인하고 질문하기
+            </Link>
           </View>
           <View style={styles.content}>
             <View style={styles.sectionHeader}>
@@ -98,23 +168,6 @@ export default function GuestHome() {
               개발용 놀이 예시 · 연령 적합성 및 안전성 검토 전
             </Text>
           </View>
-          <View style={[styles.planner, wide && styles.plannerWide]}>
-            <View style={styles.plannerCopy}>
-              <Text accessibilityRole="header" style={styles.section}>
-                오늘의 하루를 만들어 볼까요?
-              </Text>
-              <Text style={styles.body}>
-                예시 활동과 시간을 골라 일정을 만들어요.
-              </Text>
-            </View>
-            <View style={wide && styles.plannerActionWide}>
-              <ActionButton
-                variant="primary"
-                label="일정 체험하기"
-                onPress={() => router.push(plannerEntry)}
-              />
-            </View>
-          </View>
           <View style={styles.footer}>
             <Link href="/preview" push style={styles.link}>
               서비스 미리보기
@@ -133,16 +186,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
   },
-  frame: { width: '100%', maxWidth: 840, gap: spacing.section },
-  intro: { paddingTop: spacing.sm },
-  headline: {
-    ...typography.section,
-    color: colors.heading,
-    fontSize: 32,
-    lineHeight: 40,
-    letterSpacing: -1,
+  frame: { width: '100%', maxWidth: 560, gap: spacing.xl },
+  intro: { gap: spacing.xs, paddingTop: spacing.sm },
+  example: { ...typography.caption, color: colors.primary, fontWeight: '700' },
+  daySection: { gap: spacing.sm },
+  schedule: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
   },
-  wideHeadline: { fontSize: 48, lineHeight: 58 },
+  sampleRow: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  sampleTime: {
+    ...typography.label,
+    color: colors.primary,
+    minWidth: 44,
+    textAlign: 'center',
+  },
+  sampleName: { color: colors.heading },
+  moment: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.tint,
+  },
+  momentIcon: { width: 24, height: 24 },
+  momentCopy: { flex: 1 },
   body: { ...typography.body, color: colors.text },
   sectionHeader: {
     flexDirection: 'row',
@@ -203,20 +278,6 @@ const styles = StyleSheet.create({
   },
   activityTitleWide: { fontSize: 36, lineHeight: 45 },
   note: { ...typography.caption, color: colors.muted },
-  planner: {
-    gap: spacing.md,
-    paddingVertical: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  plannerWide: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  plannerCopy: { gap: spacing.xs, flexShrink: 1 },
-  plannerActionWide: { minWidth: 168 },
   footer: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg },
   link: {
     ...typography.label,

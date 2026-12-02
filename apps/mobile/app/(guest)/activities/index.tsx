@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
@@ -42,6 +42,10 @@ export default function ActivityExplorer() {
   const age = useGuestStore((state) => state.age);
   const [category, setCategory] = useState<Activity['category'] | null>(null);
   const [duration, setDuration] = useState<ActivityFilters['duration']>(null);
+  const [showDuration, setShowDuration] = useState(false);
+  const durationLabel = durationOptions.find(
+    ([value]) => value === duration,
+  )?.[1];
   const results = filterActivities({ age, category, duration });
 
   return (
@@ -49,25 +53,70 @@ export default function ActivityExplorer() {
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.frame}>
-          <GuestHeader current="activities" />
+          <GuestHeader />
           <View style={styles.intro}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.dismissTo('/explore')}
+              style={styles.back}
+            >
+              <Text style={styles.backLabel}>오늘로 돌아가기</Text>
+            </Pressable>
             <Text
               accessibilityRole="header"
               style={[styles.heading, grid && styles.headingWide]}
             >
               놀이 탐색
             </Text>
-            <View style={styles.ageRow}>
-              <Text style={styles.body}>
-                {age
-                  ? `선택한 연령 · ${ageLabel(age)}`
-                  : '전체 연령의 놀이를 둘러보고 있어요.'}
-              </Text>
-              <GuestAgeButton />
-            </View>
           </View>
           <View style={styles.filters}>
-            <View style={styles.options} aria-label="활동 카테고리">
+            <View style={styles.filterBar}>
+              <Text style={styles.caption}>
+                {age ? `선택한 연령 · ${ageLabel(age)}` : '전체 연령'}
+              </Text>
+              <View style={styles.filterControls}>
+                <GuestAgeButton />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    duration ? `소요 시간 · ${durationLabel}` : '소요 시간'
+                  }
+                  accessibilityState={{ expanded: showDuration }}
+                  onPress={() => setShowDuration(!showDuration)}
+                  style={({ pressed }) => [
+                    styles.durationToggle,
+                    (duration || pressed) && styles.durationSelected,
+                  ]}
+                >
+                  <Text style={styles.durationText}>
+                    {duration ? durationLabel : '소요 시간'}
+                  </Text>
+                  <Text
+                    accessible={false}
+                    importantForAccessibility="no"
+                    style={styles.durationText}
+                  >
+                    {showDuration ? '⌃' : '⌄'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+            {showDuration && (
+              <View style={styles.durationOptions} aria-label="소요 시간 선택">
+                {durationOptions.map(([value, label]) => (
+                  <FilterOption
+                    key={label}
+                    label={label}
+                    selected={duration === value}
+                    onPress={() => {
+                      setDuration(value);
+                      setShowDuration(false);
+                    }}
+                  />
+                ))}
+              </View>
+            )}
+            <View style={styles.categories} aria-label="활동 카테고리">
               <FilterOption
                 label="전체"
                 selected={category === null}
@@ -79,16 +128,6 @@ export default function ActivityExplorer() {
                   label={label}
                   selected={category === value}
                   onPress={() => setCategory(value)}
-                />
-              ))}
-            </View>
-            <View style={styles.options} aria-label="소요 시간">
-              {durationOptions.map(([value, label]) => (
-                <FilterOption
-                  key={label}
-                  label={label}
-                  selected={duration === value}
-                  onPress={() => setDuration(value)}
                 />
               ))}
             </View>
@@ -121,6 +160,7 @@ export default function ActivityExplorer() {
                   onPress={() => {
                     setCategory(null);
                     setDuration(null);
+                    setShowDuration(false);
                   }}
                 />
               </View>
@@ -176,11 +216,19 @@ function ActivityCard({
         testID="activity-card"
         style={grid ? styles.cardWide : styles.card}
       >
-        <Text style={styles.category}>{categories[activity.category]}</Text>
-        <Text style={styles.title}>{activity.title}</Text>
+        <View style={styles.cardMeta}>
+          <Text style={styles.category}>{categories[activity.category]}</Text>
+          <Text style={styles.durationBadge}>{activity.durationMinutes}분</Text>
+        </View>
+        <View style={styles.cardTitle}>
+          <Text style={styles.title}>{activity.title}</Text>
+          <Text aria-hidden importantForAccessibility="no" style={styles.arrow}>
+            ›
+          </Text>
+        </View>
         <Text style={styles.body}>{activity.summary}</Text>
         <Text style={styles.caption}>
-          {activityAgeLabel(activity)} · {activity.durationMinutes}분
+          {activityAgeLabel(activity)}
           {activity.reviewedAt ? '' : ' · 검토 전 예시'}
         </Text>
       </Pressable>
@@ -190,11 +238,9 @@ function ActivityCard({
 
 const card = {
   gap: spacing.sm,
-  padding: spacing.lg,
-  backgroundColor: colors.surface,
-  borderRadius: radius.md,
-  borderColor: colors.border,
-  borderWidth: 1,
+  paddingVertical: spacing.lg,
+  borderBottomColor: colors.border,
+  borderBottomWidth: 1,
 } as const;
 
 const styles = StyleSheet.create({
@@ -204,8 +250,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
   },
-  frame: { width: '100%', maxWidth: 840, gap: spacing.section },
-  intro: { gap: spacing.md, paddingTop: spacing.sm },
+  frame: { width: '100%', maxWidth: 840, gap: spacing.lg },
+  intro: { gap: spacing.xs },
   heading: {
     ...typography.section,
     fontSize: 32,
@@ -213,39 +259,104 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
     color: colors.heading,
   },
+  back: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
+  backLabel: { ...typography.label, color: colors.primary, fontWeight: '700' },
   headingWide: { fontSize: 46, lineHeight: 56 },
   body: { ...typography.body, color: colors.text },
   caption: { ...typography.caption, color: colors.muted },
-  ageRow: {
+  filterBar: {
     flexDirection: 'row',
-    alignItems: 'center',
     flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  filters: { gap: spacing.sm },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  filter: {
+  filterControls: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  durationToggle: {
     minHeight: 44,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.controlBorder,
   },
-  filterSelected: { backgroundColor: colors.tint, borderColor: colors.primary },
+  durationSelected: {
+    backgroundColor: colors.tint,
+    borderColor: colors.primary,
+  },
+  durationText: {
+    ...typography.label,
+    color: colors.onTint,
+    fontWeight: '700',
+  },
+  filters: { gap: spacing.md },
+  durationOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
+  },
+  categories: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+  },
+  filter: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  filterSelected: { borderBottomColor: colors.primary },
   filterLabel: { ...typography.label, color: colors.text },
   selectedLabel: { color: colors.onTint, fontWeight: '700' },
   results: { gap: spacing.sm },
-  cards: { gap: spacing.md },
+  cards: { gap: 0 },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    rowGap: spacing.md,
   },
   card,
-  cardWide: { ...card, width: '49%' },
+  cardWide: {
+    ...card,
+    width: '49%',
+    paddingHorizontal: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  cardMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  durationBadge: {
+    ...typography.caption,
+    color: colors.onTint,
+    backgroundColor: colors.tint,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
+  },
+  cardTitle: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  arrow: { ...typography.section, color: colors.primary },
   category: { ...typography.caption, fontWeight: '700', color: colors.primary },
-  title: { ...typography.section, color: colors.heading },
+  title: { ...typography.section, color: colors.heading, flexShrink: 1 },
   empty: {
     gap: spacing.md,
     paddingVertical: spacing.xl,

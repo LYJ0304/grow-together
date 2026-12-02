@@ -25,7 +25,14 @@ try {
     const cards = page.getByTestId('activity-card');
     const filter = page.getByRole('dialog', { name: '아이 연령 선택' });
     await page.goto(base + '/explore');
-    await page.getByRole('link', { name: '놀이 탐색', exact: true }).click();
+    assert.equal(
+      await page.getByRole('link', { name: '오늘', exact: true }).count(),
+      0,
+    );
+    await page
+      .getByTestId('guest-activity-header')
+      .getByRole('link', { name: '놀이 찾아보기', exact: true })
+      .click();
     await page.waitForURL('**/activities');
     await detail('놀이 탐색').waitFor();
     assert.equal(await cards.count(), 13);
@@ -42,13 +49,19 @@ try {
     await detail('조건에 맞는 놀이가 없어요').waitFor();
     await button('필터 초기화').click();
     assert.equal(await cards.count(), 3);
+    assert.equal(await button('6분 이상').count(), 0);
+    await button('소요 시간').click();
     await button('6분 이상').click();
+    assert.equal(await button('소요 시간 · 6분 이상').count(), 1);
     assert.equal(await cards.count(), 1);
     await page.getByRole('link', { name: '로그인', exact: true }).click();
     await page.waitForURL('**/login');
     await button('이전 화면으로 돌아가기').click();
     await page.waitForURL('**/activities');
-    await page.getByText('선택한 연령 · 24~35개월').waitFor();
+    await page
+      .getByText('선택한 연령 · 24~35개월')
+      .filter({ visible: true })
+      .waitFor();
     assert.equal(await cards.count(), 1);
     await cards.first().click();
     await page.waitForURL('**/activities/block-house');
@@ -64,9 +77,14 @@ try {
     await button('이전 화면으로 돌아가기').click();
     await page.waitForURL('**/activities');
     assert.equal(await cards.count(), 1);
-    await page.getByRole('link', { name: '오늘', exact: true }).click();
+    await page
+      .getByRole('button', { name: '오늘로 돌아가기', exact: true })
+      .click();
     await page.waitForURL('**/explore');
-    await page.getByText('선택한 연령 · 24~35개월').waitFor();
+    await page
+      .getByText('선택한 연령 · 24~35개월')
+      .filter({ visible: true })
+      .waitFor();
     await page.screenshot({ path: `${artifacts}/home-${width}.png` });
     await page.goto(base + '/activities/block-house');
     await detail('블록으로 작은 집 만들기').waitFor();
@@ -76,6 +94,9 @@ try {
     await detail('놀이를 찾을 수 없어요').waitFor();
     await page.getByRole('link', { name: '놀이 탐색으로 돌아가기' }).click();
     await page.waitForURL('**/activities');
+    await page.goto(base + '/activities');
+    await button('오늘로 돌아가기').click();
+    await page.waitForURL('**/explore');
     assert.deepEqual(calls, []);
     await page.close();
   }
