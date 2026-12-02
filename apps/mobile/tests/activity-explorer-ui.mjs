@@ -49,7 +49,10 @@ try {
     await detail('조건에 맞는 놀이가 없어요').waitFor();
     await button('필터 초기화').click();
     assert.equal(await cards.count(), 3);
+    assert.equal(await button('6분 이상').count(), 0);
+    await button('소요 시간').click();
     await button('6분 이상').click();
+    assert.equal(await button('소요 시간 · 6분 이상').count(), 1);
     assert.equal(await cards.count(), 1);
     await page.getByRole('link', { name: '로그인', exact: true }).click();
     await page.waitForURL('**/login');
