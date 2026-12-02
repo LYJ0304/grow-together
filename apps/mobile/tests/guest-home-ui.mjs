@@ -24,8 +24,7 @@ try {
       return route.abort();
     });
 
-    await page.goto(site + '/welcome');
-    await page.getByRole('button', { name: '오늘 둘러보기' }).click();
+    await page.goto(site + '/explore');
     await page.waitForURL('**/explore');
     await page.getByRole('heading', { name: '오늘의 활동' }).waitFor();
     await page.getByRole('heading', { name: '함께 그림책 보기' }).waitFor();

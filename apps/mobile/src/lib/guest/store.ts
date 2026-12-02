@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Activity } from './catalog';
 
 export const ageBands = [
   { min: 0, max: 5 },
@@ -18,8 +19,10 @@ export function ageLabel(age: AgeBand) {
 // Guest exploration stays in memory and never reads account or child data.
 export const useGuestStore = create<{
   age: AgeBand | null;
+  preview: { activity: Activity | null; diary: string } | null;
   selectAge(age: AgeBand | null): void;
 }>((set) => ({
   age: null,
+  preview: null,
   selectAge: (age) => set({ age }),
 }));

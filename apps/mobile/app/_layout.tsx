@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { AuthProvider, useAuth } from '../src/components/auth-provider';
 import { LaunchTransitionProvider } from '../src/components/launch-transition';
+import { useGuestStore } from '../src/lib/guest/store';
 import { useScheduleTrial } from '../src/lib/schedule-trial';
 const queryClient = new QueryClient();
 
@@ -54,6 +55,10 @@ function AuthenticatedStack() {
   const { client, status, notice, epoch } = useAuth();
   const reduced = useReduceMotion();
   const [browseOffline, setBrowseOffline] = useState(false);
+  useEffect(() => {
+    if (status === 'authenticated')
+      useGuestStore.setState({ age: null, preview: null });
+  }, [status]);
   if (
     status === 'restoring' ||
     (status === 'restoreError' && !browseOffline) ||

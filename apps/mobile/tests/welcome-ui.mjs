@@ -107,8 +107,8 @@ try {
       );
     }
     await trial.click();
-    await page.waitForURL('**/explore');
-    await heading('오늘의 활동').waitFor();
+    await page.waitForURL('**/guest-guide');
+    await heading('아이의 연령을 알려주세요').waitFor();
     assert.equal(await page.getByRole('tablist').count(), 0);
     await page.goBack();
     await page.waitForURL('**/welcome');

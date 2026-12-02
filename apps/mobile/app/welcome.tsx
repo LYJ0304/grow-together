@@ -20,7 +20,7 @@ import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-const guestEntry = '/explore';
+const guestEntry = '/guest-guide';
 
 export default function WelcomeScreen() {
   const { width, fontScale } = useWindowDimensions();
