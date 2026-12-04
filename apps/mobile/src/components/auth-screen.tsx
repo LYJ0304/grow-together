@@ -1,19 +1,10 @@
 import { Image } from 'expo-image';
 import { SignupConsentFields } from './signup-consent-fields';
 import { signupDocuments } from '../lib/features/auth/signup-consent';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useRef, useState, type ComponentRef, type RefObject } from 'react';
 import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-  type RefObject,
-} from 'react';
-import {
-  Animated,
-  Easing,
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -31,7 +22,6 @@ import { typography } from '../theme/typography';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { radius } from '../theme/radius';
-import { motion, useMotionPreference } from '../theme/motion';
 import { useGuestSave } from '../lib/guest/save';
 import { useScheduleTrial } from '../lib/schedule-trial';
 import { ApiError } from '../lib/api/errors';
@@ -43,10 +33,8 @@ import {
   type AuthFormErrors,
 } from '../lib/features/auth/form-validation';
 
-type AuthMode = 'login' | 'signup';
-
-export function AuthScreen({ mode: initialMode }: { mode: AuthMode }) {
-  const [mode, setMode] = useState(initialMode);
+type AuthScreenProps = { mode: 'login' | 'signup' };
+export function AuthScreen({ mode }: AuthScreenProps) {
   const isSignup = mode === 'signup';
   const { client, notice: sessionNotice } = useAuth();
   const { registered, trial, guestSave } = useLocalSearchParams<{
@@ -57,17 +45,13 @@ export function AuthScreen({ mode: initialMode }: { mode: AuthMode }) {
   const saveDraft = useGuestSave((state) =>
     guestSave === 'true' ? state.draft : null,
   );
-  const { ready, reduced } = useMotionPreference();
-  const [registeredHere, setRegisteredHere] = useState(false);
-  const [tabWidth, setTabWidth] = useState(0);
-  const selection = useRef(
-    new Animated.Value(initialMode === 'signup' ? 1 : 0),
-  ).current;
-  const formMotion = useRef(new Animated.Value(1)).current;
-  const [direction, setDirection] = useState(1);
-  const [webEntry] = useState(Platform.OS === 'web' && !!saveDraft);
-  const entry = useRef(new Animated.Value(1)).current;
-  const leaving = useRef(false);
+  const switchLabel = isSignup
+    ? '로그인'
+    : saveDraft
+      ? '가입하고 저장하기'
+      : '회원가입';
+  const continuationParams =
+    guestSave === 'true' ? { guestSave } : trial === 'true' ? { trial } : {};
   const pending = useRef(false);
   const consentPosition = useRef(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -95,91 +79,6 @@ export function AuthScreen({ mode: initialMode }: { mode: AuthMode }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [notice, setNotice] = useState('');
-  useEffect(() => {
-    if (!ready || !webEntry || leaving.current) return;
-    if (reduced) {
-      entry.setValue(1);
-      return;
-    }
-    entry.setValue(0);
-    const animation = Animated.timing(entry, {
-      toValue: 1,
-      duration: motion.entrance,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [entry, ready, reduced, webEntry]);
-
-  useEffect(() => {
-    if (!reduced) return;
-    selection.setValue(isSignup ? 1 : 0);
-    formMotion.setValue(1);
-  }, [formMotion, isSignup, reduced, selection]);
-
-  function changeMode(next: AuthMode) {
-    if (next === mode) return;
-    Keyboard.dismiss();
-    setMode(next);
-    setDirection(next === 'signup' ? 1 : -1);
-    setValues((current) => ({
-      email: current.email,
-      name: '',
-      password: '',
-      passwordConfirmation: '',
-      termsAccepted: false,
-      privacyAccepted: false,
-    }));
-    setErrors({});
-    setNotice('');
-    setRegisteredHere(false);
-    setShowPassword(false);
-    setShowConfirmation(false);
-    scroll.current?.scrollTo({ y: 0, animated: false });
-    const target = next === 'signup' ? 1 : 0;
-    if (reduced) {
-      selection.setValue(target);
-      formMotion.setValue(1);
-      return;
-    }
-    formMotion.setValue(0);
-    const config = {
-      duration: motion.standard,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: Platform.OS !== 'web',
-    };
-    Animated.parallel([
-      Animated.timing(selection, { ...config, toValue: target }),
-      Animated.timing(formMotion, { ...config, toValue: 1 }),
-    ]).start();
-  }
-
-  function goBack() {
-    if (leaving.current || pending.current) return;
-    Keyboard.dismiss();
-    const exit = () => {
-      if (guestSave === 'true') router.dismissTo('/guest-guide');
-      else if (trial === 'true') router.dismissTo('/schedule-trial');
-      else if (router.canGoBack()) router.back();
-      else router.replace('/welcome');
-    };
-    if (!webEntry || reduced) {
-      exit();
-      return;
-    }
-    leaving.current = true;
-    Animated.timing(entry, {
-      toValue: 0,
-      duration: motion.entrance,
-      easing: Easing.in(Easing.cubic),
-      useNativeDriver: false,
-    }).start(({ finished }) => {
-      if (finished) exit();
-      else leaving.current = false;
-    });
-  }
-
   const focusField = (field: AuthFieldName) => {
     requestAnimationFrame(() => {
       scroll.current?.scrollTo({
@@ -209,7 +108,7 @@ export function AuthScreen({ mode: initialMode }: { mode: AuthMode }) {
       setErrors((current) => ({ ...current, [field]: error }));
   };
   const submit = async () => {
-    if (pending.current || leaving.current) return;
+    if (pending.current) return;
     const validation = validateAuthForm(mode, values);
     setErrors(validation);
     const first = authFieldOrder.find((field) => validation[field]);
@@ -235,8 +134,10 @@ export function AuthScreen({ mode: initialMode }: { mode: AuthMode }) {
           email: values.email.trim(),
           password: values.password,
         });
-        changeMode('login');
-        setRegisteredHere(true);
+        router.replace({
+          pathname: '/login',
+          params: { registered: 'true', ...continuationParams },
+        });
       } else {
         const draft =
           trial === 'true' ? useScheduleTrial.getState().draft : null;
@@ -346,254 +247,180 @@ export function AuthScreen({ mode: initialMode }: { mode: AuthMode }) {
   };
   const information =
     sessionNotice ||
-    (!isSignup && (registered === 'true' || registeredHere)
+    (!isSignup && registered === 'true'
       ? '가입이 완료되었어요. 로그인해 주세요.'
       : '');
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
-      <Animated.View
-        testID="auth-entry"
-        style={[
-          styles.flex,
-          webEntry && {
-            opacity: entry.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0.65, 1],
-            }),
-            transform: [
-              {
-                translateX: entry.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [28, 0],
-                }),
-              },
-            ],
-          },
-        ]}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.flex}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.flex}
+        <AppHeader
+          disabled={busy}
+          onBack={() => {
+            if (guestSave === 'true') router.dismissTo('/guest-guide');
+            else if (trial === 'true') router.dismissTo('/schedule-trial');
+            else if (router.canGoBack()) router.back();
+            else router.replace('/welcome');
+          }}
+          style={styles.header}
+        />
+        {/* Web on-drag also dismisses on programmatic scroll, clearing error focus. */}
+        <ScrollView
+          ref={scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
         >
-          <AppHeader disabled={busy} onBack={goBack} style={styles.header} />
-          <View style={styles.chrome}>
-            <Image
-              source={require('../../assets/images/grow-together-logo.png')}
-              testID="auth-emblem"
-              style={styles.logo}
-              contentFit="contain"
-              accessible={false}
-            />
-            <View
-              accessibilityRole="tablist"
-              accessibilityLabel="계정"
-              style={styles.tabs}
-            >
-              <View
-                style={styles.tabTrack}
-                onLayout={({ nativeEvent }) =>
-                  setTabWidth(nativeEvent.layout.width / 2)
-                }
-              >
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.indicator,
-                    {
-                      width: tabWidth,
-                      transform: [
-                        {
-                          translateX: selection.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: [0, tabWidth],
-                          }),
-                        },
-                      ],
-                    },
-                  ]}
-                />
-                {(['login', 'signup'] as const).map((tab) => (
-                  <Pressable
-                    key={tab}
-                    accessibilityRole="tab"
-                    aria-selected={tab === mode}
-                    accessibilityState={{
-                      selected: tab === mode,
-                      disabled: busy,
-                    }}
-                    disabled={busy}
-                    onPress={() => {
-                      if (!leaving.current) changeMode(tab);
-                    }}
-                    style={styles.tab}
-                  >
-                    <Text
-                      style={[
-                        styles.tabLabel,
-                        tab === mode && styles.activeTabLabel,
-                      ]}
-                    >
-                      {tab === 'login' ? '로그인' : '회원가입'}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          </View>
-          {/* Web on-drag also dismisses on programmatic scroll, clearing error focus. */}
-          <ScrollView
-            ref={scroll}
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
-          >
-            <Animated.View
-              testID="auth-form"
-              style={{
-                opacity: formMotion.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0.55, 1],
-                }),
-                transform: [
-                  {
-                    translateX: formMotion.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [10 * direction, 0],
-                    }),
-                  },
-                ],
-              }}
-            >
-              <Text accessibilityRole="header" style={styles.title}>
-                {saveDraft
-                  ? isSignup
-                    ? '가입하고 기록을 저장해요'
-                    : '오늘 만든 기록을 저장해요'
-                  : isSignup
-                    ? '함께 시작해요'
-                    : '다시 만나 반가워요'}
-              </Text>
-              <Text style={styles.subtitle}>
-                {saveDraft
-                  ? isSignup
-                    ? '가입한 뒤 로그인하면 체험 기록이 저장돼요.'
-                    : '로그인하면 체험 기록이 저장돼요.'
-                  : isSignup
-                    ? '우리 가족의 새로운 일상'
-                    : '우리의 일상을 이어가요.'}
-              </Text>
-              {isSignup
-                ? field(
-                    'name',
-                    '이름',
-                    '서비스에서 사용할 이름을 입력해 주세요',
-                    {
-                      autoComplete: 'name',
-                      returnKeyType: 'next',
-                      onSubmitEditing: () => emailRef.current?.focus(),
-                      submitBehavior: 'submit',
-                    },
-                  )
-                : null}
-              {field('email', '이메일', 'example@email.com', {
-                keyboardType: 'email-address',
-                autoCapitalize: 'none',
-                autoComplete: 'email',
+          <Image
+            source={require('../../assets/images/grow-together-logo.png')}
+            testID="auth-emblem"
+            style={styles.logo}
+            contentFit="contain"
+            accessible={false}
+          />
+          <Text accessibilityRole="header" style={styles.title}>
+            {saveDraft
+              ? isSignup
+                ? '가입하고 기록을 저장해요'
+                : '오늘 만든 기록을 저장해요'
+              : isSignup
+                ? '함께 시작해요'
+                : '다시 만나 반가워요'}
+          </Text>
+          <Text style={styles.subtitle}>
+            {saveDraft
+              ? isSignup
+                ? '가입한 뒤 로그인하면 체험 기록이 저장돼요.'
+                : '로그인하면 체험 기록을 내 계정에 저장해요.'
+              : isSignup
+                ? '우리 가족의 새로운 일상'
+                : '우리의 일상을 이어가요.'}
+          </Text>
+          {isSignup
+            ? field('name', '이름', '서비스에서 사용할 이름을 입력해 주세요', {
+                autoComplete: 'name',
                 returnKeyType: 'next',
-                onSubmitEditing: () => passwordRef.current?.focus(),
+                onSubmitEditing: () => emailRef.current?.focus(),
                 submitBehavior: 'submit',
-              })}
-              {field(
-                'password',
-                '비밀번호',
-                '8~72자로 입력해 주세요',
+              })
+            : null}
+          {field('email', '이메일', 'example@email.com', {
+            keyboardType: 'email-address',
+            autoCapitalize: 'none',
+            autoComplete: 'email',
+            returnKeyType: 'next',
+            onSubmitEditing: () => passwordRef.current?.focus(),
+            submitBehavior: 'submit',
+          })}
+          {field(
+            'password',
+            '비밀번호',
+            '8~72자로 입력해 주세요',
+            {
+              autoCapitalize: 'none',
+              secureTextEntry: !showPassword,
+              autoComplete: isSignup ? 'new-password' : 'current-password',
+              returnKeyType: isSignup ? 'next' : 'done',
+              submitBehavior: isSignup ? 'submit' : 'blurAndSubmit',
+              onSubmitEditing: () =>
+                isSignup ? confirmationRef.current?.focus() : void submit(),
+            },
+            toggle(false),
+          )}
+          {isSignup
+            ? field(
+                'passwordConfirmation',
+                '비밀번호 확인',
+                '비밀번호를 다시 입력해 주세요',
                 {
                   autoCapitalize: 'none',
-                  secureTextEntry: !showPassword,
-                  autoComplete: isSignup ? 'new-password' : 'current-password',
-                  returnKeyType: isSignup ? 'next' : 'done',
-                  submitBehavior: isSignup ? 'submit' : 'blurAndSubmit',
-                  onSubmitEditing: () =>
-                    isSignup ? confirmationRef.current?.focus() : void submit(),
+                  secureTextEntry: !showConfirmation,
+                  autoComplete: 'new-password',
+                  returnKeyType: 'done',
+                  onSubmitEditing: () => void submit(),
                 },
-                toggle(false),
-              )}
-              {isSignup
-                ? field(
-                    'passwordConfirmation',
-                    '비밀번호 확인',
-                    '비밀번호를 다시 입력해 주세요',
-                    {
-                      autoCapitalize: 'none',
-                      secureTextEntry: !showConfirmation,
-                      autoComplete: 'new-password',
-                      returnKeyType: 'done',
-                      onSubmitEditing: () => void submit(),
-                    },
-                    toggle(true),
-                  )
-                : null}
-              {isSignup ? (
-                <View
-                  onLayout={(event) => {
-                    consentPosition.current = event.nativeEvent.layout.y;
-                  }}
-                >
-                  <SignupConsentFields
-                    value={{
-                      termsAccepted: values.termsAccepted === true,
-                      privacyAccepted: values.privacyAccepted === true,
-                    }}
-                    errors={errors}
-                    disabled={busy}
-                    onChange={(key, accepted) => {
-                      setValues((current) => ({ ...current, [key]: accepted }));
-                      setErrors((current) => ({
-                        ...current,
-                        [key]: accepted ? undefined : current[key],
-                      }));
-                      setNotice('');
-                    }}
-                  />
-                </View>
-              ) : null}
-              {notice ? (
-                <Text
-                  accessibilityRole="alert"
-                  accessibilityLiveRegion="polite"
-                  style={styles.errorNotice}
-                >
-                  {notice}
-                </Text>
-              ) : information ? (
-                <Text
-                  accessibilityLiveRegion="polite"
-                  style={styles.information}
-                >
-                  {information}
-                </Text>
-              ) : null}
-              <View style={styles.submit} accessibilityState={{ busy }}>
-                <ActionButton
-                  variant="primary"
-                  disabled={busy}
-                  label={
-                    busy
-                      ? '처리 중…'
-                      : isSignup
-                        ? '가입하기'
-                        : saveDraft
-                          ? '로그인하고 저장하기'
-                          : '로그인'
-                  }
-                  onPress={() => void submit()}
-                />
-              </View>
-            </Animated.View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </Animated.View>
+                toggle(true),
+              )
+            : null}
+          {isSignup ? (
+            <View
+              onLayout={(event) => {
+                consentPosition.current = event.nativeEvent.layout.y;
+              }}
+            >
+              <SignupConsentFields
+                value={{
+                  termsAccepted: values.termsAccepted === true,
+                  privacyAccepted: values.privacyAccepted === true,
+                }}
+                errors={errors}
+                disabled={busy}
+                onChange={(key, accepted) => {
+                  setValues((current) => ({ ...current, [key]: accepted }));
+                  setErrors((current) => ({
+                    ...current,
+                    [key]: accepted ? undefined : current[key],
+                  }));
+                  setNotice('');
+                }}
+              />
+            </View>
+          ) : null}
+          {notice ? (
+            <Text
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              style={styles.errorNotice}
+            >
+              {notice}
+            </Text>
+          ) : information ? (
+            <Text accessibilityLiveRegion="polite" style={styles.information}>
+              {information}
+            </Text>
+          ) : null}
+          <View style={styles.submit} accessibilityState={{ busy }}>
+            <ActionButton
+              variant="primary"
+              disabled={busy}
+              label={
+                busy
+                  ? '처리 중…'
+                  : isSignup
+                    ? '가입하기'
+                    : saveDraft
+                      ? '로그인하고 저장하기'
+                      : '로그인'
+              }
+              onPress={() => void submit()}
+            />
+          </View>
+          <View style={styles.switchRow}>
+            <Text style={styles.switchText}>
+              {isSignup ? '이미 계정이 있나요?' : '처음이신가요?'}
+            </Text>
+            {busy ? (
+              <Text style={styles.switchLink}>{switchLabel}</Text>
+            ) : (
+              <Link
+                replace
+                href={{
+                  pathname: isSignup ? '/login' : '/signup',
+                  params: continuationParams,
+                }}
+                asChild
+              >
+                <Pressable accessibilityRole="link" style={styles.switchTarget}>
+                  <Text style={styles.switchLink}>{switchLabel}</Text>
+                </Pressable>
+              </Link>
+            )}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -663,11 +490,7 @@ function AuthField({
   );
 }
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    overflow: 'hidden',
-  },
+  container: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   // Center the chevron's visible stroke with the form's leading edge while
   // retaining the shared 44px touch target. Only auth uses this compact row.
@@ -677,43 +500,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 0,
   },
-  chrome: {
+  content: {
+    flexGrow: 1,
     width: '100%',
     maxWidth: 420,
     alignSelf: 'center',
     paddingHorizontal: spacing.lg + spacing.sm,
     paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
-  },
-  content: {
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-    paddingHorizontal: spacing.lg + spacing.sm,
     paddingBottom: spacing.section,
   },
-  tabs: {
-    padding: spacing.xs,
-    borderRadius: radius.md,
-    backgroundColor: colors.border,
-    marginTop: spacing.sm,
-  },
-  tabTrack: { flexDirection: 'row' },
-  tab: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  indicator: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-  },
-  tabLabel: { ...typography.label, color: colors.muted },
-  activeTabLabel: { color: colors.primary, fontWeight: '700' },
   logo: { width: 48, height: 48, marginBottom: spacing.xs },
   title: {
     ...typography.section,
@@ -780,4 +575,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   submit: { marginTop: spacing.sm },
+  switchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    columnGap: spacing.xs,
+    marginVertical: spacing.sm,
+  },
+  switchText: { ...typography.caption, color: colors.muted },
+  switchTarget: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  switchLink: { ...typography.caption, color: colors.primary },
 });
