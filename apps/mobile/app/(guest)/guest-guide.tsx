@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -90,7 +89,6 @@ export default function GuestGuide() {
   }
 
   function finish(note: string) {
-    Keyboard.dismiss();
     useGuestStore.getState().selectAge(age);
     if (!scheduled && !note) {
       router.replace('/explore');
