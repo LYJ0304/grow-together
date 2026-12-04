@@ -24,6 +24,37 @@ import {
 
 type LaunchRoute = '/' | '/app-name' | '/welcome';
 type Position = { x: number; y: number; width: number; height: number };
+const emblemTravelMs = 420;
+// Sample the curve so the same interpolation runs on native and web while
+// the shared progress value remains a clock for the Welcome reveal.
+const travelSteps = Array.from({ length: 21 }, (_, index) => index / 20);
+const travelCurve = travelSteps.map(Easing.inOut(Easing.quad));
+
+function reveal(
+  progress: Animated.Value,
+  startMs: number,
+  endMs: number,
+  offset: number,
+) {
+  const inputRange = [startMs / emblemTravelMs, endMs / emblemTravelMs];
+  return {
+    opacity: progress.interpolate({
+      inputRange,
+      outputRange: [0, 1],
+      extrapolate: 'clamp',
+    }),
+    transform: [
+      {
+        translateY: progress.interpolate({
+          inputRange,
+          outputRange: [offset, 0],
+          extrapolate: 'clamp',
+        }),
+      },
+    ],
+  };
+}
+
 const emblemRatio = 416 / 560;
 
 function containEmblem({ x, y, width, height }: Position): Position {
@@ -110,8 +141,9 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
     if (!transition?.to || pathname !== transition.destination) return;
     const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: transition.source === '/' ? 260 : 500,
-      easing: Easing.out(Easing.cubic),
+      duration: transition.source === '/' ? emblemTravelMs : 500,
+      easing:
+        transition.source === '/' ? Easing.linear : Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     });
     animation.start(({ finished }) => {
@@ -224,6 +256,18 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
     [],
   );
 
+  const travel = (from: number, to: number) =>
+    progress.interpolate(
+      transition?.source === '/'
+        ? {
+            inputRange: travelSteps,
+            outputRange: travelCurve.map(
+              (fraction) => from + (to - from) * fraction,
+            ),
+          }
+        : { inputRange: [0, 1], outputRange: [from, to] },
+    );
+
   return (
     <TransitionContext.Provider
       value={{
@@ -255,32 +299,23 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
                 transformOrigin: 'top left',
                 transform: [
                   {
-                    translateX: progress.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [
-                        transition.from.x,
-                        transition.to?.x ?? transition.from.x,
-                      ],
-                    }),
+                    translateX: travel(
+                      transition.from.x,
+                      transition.to?.x ?? transition.from.x,
+                    ),
                   },
                   {
-                    translateY: progress.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [
-                        transition.from.y,
-                        transition.to?.y ?? transition.from.y,
-                      ],
-                    }),
+                    translateY: travel(
+                      transition.from.y,
+                      transition.to?.y ?? transition.from.y,
+                    ),
                   },
                   {
-                    scale: progress.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [
-                        1,
-                        (transition.to?.width ?? transition.from.width) /
-                          transition.from.width,
-                      ],
-                    }),
+                    scale: travel(
+                      1,
+                      (transition.to?.width ?? transition.from.width) /
+                        transition.from.width,
+                    ),
                   },
                 ],
               }}
@@ -382,6 +417,7 @@ export function useLaunchTransition(
 
   const emblemHandoff = transition?.source === '/';
   const entering = transition?.destination === screen;
+  const revealHero = emblemHandoff && entering;
   return {
     titleRef,
     emblemRef,
@@ -396,6 +432,15 @@ export function useLaunchTransition(
             })
           : 1,
     },
+    headlineReveal: revealHero
+      ? reveal(context.progress, 100, 320, 8)
+      : undefined,
+    descriptionReveal: revealHero
+      ? reveal(context.progress, 145, 355, 6)
+      : undefined,
+    actionReveal: revealHero
+      ? reveal(context.progress, 190, 420, 6)
+      : undefined,
     onTitleLayout: measureTitle,
     titleHidden: !emblemHandoff && (transition?.source === screen || entering),
     busy: transition !== null && !emblemHandoff,

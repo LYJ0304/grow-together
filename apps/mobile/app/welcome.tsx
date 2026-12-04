@@ -64,16 +64,24 @@ export default function WelcomeScreen() {
             <WelcomeLink label="로그인" disabled={motion.busy} href="/login" />
           </Animated.View>
 
-          <Animated.View style={[styles.intro, motion.revealStyle]}>
-            <Text
+          <View style={styles.intro}>
+            <Animated.Text
+              testID="welcome-headline-reveal"
               accessibilityRole="header"
-              style={[styles.headline, wide && styles.headlineWide]}
+              style={[
+                styles.headline,
+                wide && styles.headlineWide,
+                motion.headlineReveal,
+              ]}
             >
               오늘은 아이와{'\n'}무엇을 해볼까요?
-            </Text>
-            <Text style={styles.description}>
+            </Animated.Text>
+            <Animated.Text
+              testID="welcome-description-reveal"
+              style={[styles.description, motion.descriptionReveal]}
+            >
               우리 아이에게 맞는 작은 놀이부터{'\n'}소중한 하루의 기록까지.
-            </Text>
+            </Animated.Text>
             {notice ? (
               <Text accessibilityRole="alert" style={styles.description}>
                 {notice}
@@ -86,15 +94,18 @@ export default function WelcomeScreen() {
                 onPress={() => void client.restore()}
               />
             ) : null}
-            <View style={styles.actions}>
+            <Animated.View
+              testID="welcome-action-reveal"
+              style={[styles.actions, motion.actionReveal]}
+            >
               <ActionButton
                 label="오늘 둘러보기"
                 variant="primary"
                 disabled={motion.busy}
                 onPress={() => router.push(guestEntry)}
               />
-            </View>
-          </Animated.View>
+            </Animated.View>
+          </View>
 
           <View style={styles.legal}>
             <WelcomeLink
