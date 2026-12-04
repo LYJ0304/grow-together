@@ -247,7 +247,7 @@ try {
     await page.getByLabel('비밀번호', { exact: true }).inputValue(),
     '12345678',
   );
-  await page.getByRole('link', { name: '로그인', exact: true }).click();
+  await page.getByRole('tab', { name: '로그인', exact: true }).click();
   await page
     .getByRole('heading', { name: '다시 만나 반가워요', exact: true })
     .waitFor();

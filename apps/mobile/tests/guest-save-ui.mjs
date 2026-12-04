@@ -78,18 +78,14 @@ try {
     await page
       .getByRole('heading', { name: '오늘 만든 기록을 저장해요' })
       .waitFor();
-    await page.getByText('16:00 · 함께 그림책 보기').waitFor();
-    await page
-      .getByText('저장할 기록', { exact: true })
-      .locator('..')
-      .getByText(note, { exact: true })
-      .waitFor();
+    assert.equal(await page.getByText('저장할 기록').count(), 0);
     if (scenario === 'existing') {
+      await page.getByRole('tab', { name: '회원가입', exact: true }).click();
       await page
-        .getByRole('link', { name: '가입하고 저장하기', exact: true })
-        .click();
-      await page.waitForURL(/\/signup\?guestSave=true/);
-      await page.getByRole('link', { name: '로그인', exact: true }).click();
+        .getByRole('heading', { name: '가입하고 기록을 저장해요' })
+        .waitFor();
+      assert.equal(await page.getByText('저장할 기록').count(), 0);
+      await page.getByRole('tab', { name: '로그인', exact: true }).click();
       await page.waitForURL(/\/login\?guestSave=true/);
     }
 

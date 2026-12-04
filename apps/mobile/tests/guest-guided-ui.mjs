@@ -69,13 +69,26 @@ try {
   await button('작성 마치기').click();
   await page.waitForURL(/\/login\?guestSave=true/);
   await heading('오늘 만든 기록을 저장해요').waitFor();
-  await page.getByText('16:00 · 블록으로 작은 집 만들기').waitFor();
-  await page
-    .getByText('저장할 기록', { exact: true })
-    .locator('..')
-    .getByText('아이가 지붕을 직접 만들었다.')
-    .waitFor();
-  await page.getByRole('textbox', { name: '이메일', exact: true }).waitFor();
+  await page.getByRole('tab', { name: '로그인', exact: true }).waitFor();
+  assert.equal(await page.getByText('저장할 기록').count(), 0);
+  assert.equal(
+    await page.getByText('16:00 · 블록으로 작은 집 만들기').count(),
+    0,
+  );
+  const email = page.getByRole('textbox', { name: '이메일', exact: true });
+  await email.fill('parent@example.com');
+  await page.getByLabel('비밀번호', { exact: true }).fill('testPassword123!');
+  await page.getByRole('tab', { name: '회원가입', exact: true }).click();
+  await heading('가입하고 기록을 저장해요').waitFor();
+  assert.equal(await email.inputValue(), 'parent@example.com');
+  assert.equal(
+    await page.getByLabel('비밀번호', { exact: true }).inputValue(),
+    '',
+  );
+  assert.equal(new URL(page.url()).pathname, '/login');
+  await page.getByRole('tab', { name: '로그인', exact: true }).click();
+  await heading('오늘 만든 기록을 저장해요').waitFor();
+  assert.equal(await email.inputValue(), 'parent@example.com');
   assert.equal(await button('저장하지 않고 둘러보기').count(), 0);
   await button('이전 화면으로 돌아가기').click();
   await heading('오늘을 한 줄로 남겨볼까요?').waitFor();
@@ -106,16 +119,68 @@ try {
     .fill('일기만 적었어요.');
   await button('작성 마치기').click();
   await heading('오늘 만든 기록을 저장해요').waitFor();
-  await page
-    .getByText('저장할 기록', { exact: true })
-    .locator('..')
-    .getByText('일기만 적었어요.', { exact: true })
-    .waitFor();
-  assert.equal(await page.getByText(/함께 그림책 보기/).count(), 0);
+  assert.equal(await page.getByText('저장할 기록').count(), 0);
+  assert.equal(
+    await page
+      .getByText('일기만 적었어요.', { exact: true })
+      .filter({ visible: true })
+      .count(),
+    0,
+  );
   await page.reload();
   await heading('다시 만나 반가워요').waitFor();
   assert.equal(await page.getByText('저장할 기록').count(), 0);
   assert.deepEqual(calls, []);
+  const motionPage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  await motionPage.addInitScript(() => {
+    window.authFrames = [];
+    const sample = () => {
+      const offset = (id) => {
+        const node = document.querySelector(`[data-testid="${id}"]`);
+        if (!node) return null;
+        const transform = getComputedStyle(node).transform;
+        return transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m41;
+      };
+      window.authFrames.push({
+        entry: offset('auth-entry'),
+        form: offset('auth-form'),
+      });
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  const motionButton = (name) =>
+    motionPage.getByRole('button', { name, exact: true });
+  await motionPage.goto(site + '/guest-guide');
+  await motionButton('건너뛰기').click();
+  await motionButton('추천 보기').click();
+  await motionButton('건너뛰기').click();
+  await motionPage
+    .getByRole('textbox', { name: '한 줄 일기' })
+    .fill('오늘의 메모');
+  await motionButton('작성 마치기').click();
+  await motionPage.waitForFunction(
+    () =>
+      window.authFrames.some(({ entry }) => entry > 1) &&
+      window.authFrames.at(-1)?.entry === 0,
+  );
+  await motionPage.getByRole('tab', { name: '회원가입', exact: true }).click();
+  await motionPage.waitForFunction(() =>
+    window.authFrames.some(({ form }) => form > 1),
+  );
+  await motionPage.getByRole('tab', { name: '로그인', exact: true }).click();
+  await motionPage.waitForFunction(() =>
+    window.authFrames.some(({ form }) => form < -1),
+  );
+  await motionButton('이전 화면으로 돌아가기').click();
+  await motionPage.waitForURL('**/guest-guide');
+  assert.equal(
+    await motionPage.getByRole('textbox', { name: '한 줄 일기' }).inputValue(),
+    '오늘의 메모',
+  );
+  await motionPage.close();
   console.log(
     'PASS guided entry, back, login return, drafts, skip and API isolation',
   );

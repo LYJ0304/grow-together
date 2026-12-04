@@ -140,7 +140,13 @@ function AuthenticatedStack() {
           }}
         >
           <Stack.Protected guard={!hasAccess} redirectTo="/main">
-            <Stack.Screen name="login" />
+            <Stack.Screen
+              name="login"
+              options={{
+                animation: reduced ? 'none' : 'slide_from_right',
+                animationDuration: 240,
+              }}
+            />
             <Stack.Screen name="signup" />
             <Stack.Screen name="index" />
             <Stack.Screen name="app-name" />

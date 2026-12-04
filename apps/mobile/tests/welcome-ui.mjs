@@ -130,11 +130,10 @@ try {
   assert.equal(await link('회원가입').count(), 0);
   await link('로그인').click();
   await page.waitForURL('**/login');
-  await link('회원가입').focus();
+  await page.getByRole('tab', { name: '회원가입', exact: true }).focus();
   await page.keyboard.press('Enter');
-  await page.waitForURL('**/signup');
-  await page.reload();
   await heading('함께 시작해요').waitFor();
+  await page.waitForURL('**/login');
   await back();
   await page.waitForURL('**/welcome');
   await link('로그인').focus();
