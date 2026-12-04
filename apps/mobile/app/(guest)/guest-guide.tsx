@@ -15,8 +15,11 @@ import { ActionButton } from '@/components/action-button';
 import { GuestHeader } from '@/components/guest-header';
 import { SafeAreaView } from '@/components/safe-area-view';
 import {
-  categories,
-  featuredActivity,
+  guideActivities,
+  guideContexts,
+  guideSituations,
+  guideTimeLimits,
+  type GuideSituation,
   type Activity,
 } from '@/lib/guest/catalog';
 import {
@@ -31,7 +34,7 @@ import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-const steps = ['아이 연령', '일정 추천', '일기 작성'] as const;
+const steps = ['아이 연령', '오늘의 상황', '일정 추천', '일기 작성'] as const;
 
 function StepContent({
   children,
@@ -51,11 +54,28 @@ export default function GuestGuide() {
   const [age, setAge] = useState<AgeBand | null>(
     () => useGuestStore.getState().age,
   );
+  const [situation, setSituation] = useState<GuideSituation | null>(null);
+  const [minutes, setMinutes] = useState<number | null>(null);
+  const [candidateIndex, setCandidateIndex] = useState(0);
   const [scheduled, setScheduled] = useState<Activity | null>(null);
   const [diary, setDiary] = useState('');
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const changedStep = useRef(false);
-  const activity = featuredActivity(age);
+  const situations = guideSituations(age);
+  const timeLimits = guideTimeLimits(age);
+  const activeSituation =
+    situation && situations.includes(situation) ? situation : null;
+  const activeMinutes =
+    minutes !== null && timeLimits.includes(minutes) ? minutes : null;
+  const candidates = guideActivities(age, activeSituation, activeMinutes);
+  const activity = candidates[candidateIndex];
+  const context = activeSituation ? guideContexts[activeSituation] : null;
+  const when = context?.when ?? '오늘 함께할 시간이 생기면';
+
+  function showRecommendations() {
+    setCandidateIndex(0);
+    move(2);
+  }
 
   function move(next: number) {
     changedStep.current = true;
@@ -66,7 +86,10 @@ export default function GuestGuide() {
   function finish(note: string) {
     useGuestStore.setState({
       age,
-      preview: scheduled || note ? { activity: scheduled, diary: note } : null,
+      preview:
+        scheduled || note
+          ? { activity: scheduled, diary: note, when: scheduled ? when : null }
+          : null,
     });
     router.replace('/explore');
   }
@@ -138,7 +161,7 @@ export default function GuestGuide() {
                       <Pressable
                         key={band.min}
                         accessibilityRole="radio"
-                        accessibilityState={{ checked: age === band }}
+                        aria-checked={age === band}
                         onPress={() => setAge(band)}
                         style={({ pressed }) => [
                           styles.age,
@@ -151,7 +174,7 @@ export default function GuestGuide() {
                   </View>
                   <ActionButton
                     variant="primary"
-                    label="놀이 추천 보기"
+                    label="다음"
                     disabled={!age}
                     onPress={() => move(1)}
                   />
@@ -169,38 +192,166 @@ export default function GuestGuide() {
               ) : step === 1 ? (
                 <>
                   <Text accessibilityRole="header" style={styles.title}>
-                    오늘은 이 놀이 어때요?
+                    오늘 필요한 도움은?
                   </Text>
                   <Text style={styles.body}>
-                    함께 해보고 싶은 놀이를 오늘의 체험 일정에 담아보세요.
+                    고른 상황과 시간에 맞춰 오늘 해볼 활동을 찾아요.
                   </Text>
-                  <View style={styles.card}>
-                    <Text style={styles.accent}>
-                      {categories[activity.category]} ·{' '}
-                      {activity.durationMinutes}분
-                    </Text>
-                    <Text accessibilityRole="header" style={styles.cardTitle}>
-                      {activity.title}
-                    </Text>
-                    <Text style={styles.body}>{activity.summary}</Text>
-                    <Text style={styles.progress}>
-                      {age ? ageLabel(age) : '공통 놀이'} · 검토 전 예시
-                    </Text>
+                  <View
+                    accessibilityRole="radiogroup"
+                    accessibilityLabel="오늘의 상황"
+                    style={styles.options}
+                  >
+                    {situations.map((option) => (
+                      <Pressable
+                        key={option}
+                        accessibilityRole="radio"
+                        aria-checked={activeSituation === option}
+                        onPress={() =>
+                          setSituation(
+                            activeSituation === option ? null : option,
+                          )
+                        }
+                        style={({ pressed }) => [
+                          styles.age,
+                          styles.situation,
+                          (pressed || activeSituation === option) &&
+                            styles.ageSelected,
+                        ]}
+                      >
+                        <Text style={styles.quietText}>
+                          {guideContexts[option].label}
+                        </Text>
+                      </Pressable>
+                    ))}
                   </View>
+                  {timeLimits.length > 0 && (
+                    <View style={styles.options}>
+                      <Text accessibilityRole="header" style={styles.cardTitle}>
+                        얼마나 시간이 있나요?
+                      </Text>
+                      <View
+                        accessibilityRole="radiogroup"
+                        accessibilityLabel="가용 시간"
+                        style={styles.ages}
+                      >
+                        {timeLimits.map((limit) => (
+                          <Pressable
+                            key={limit}
+                            accessibilityRole="radio"
+                            aria-checked={activeMinutes === limit}
+                            onPress={() =>
+                              setMinutes(activeMinutes === limit ? null : limit)
+                            }
+                            style={({ pressed }) => [
+                              styles.age,
+                              (pressed || activeMinutes === limit) &&
+                                styles.ageSelected,
+                            ]}
+                          >
+                            <Text style={styles.quietText}>{limit}분</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
+                  )}
                   <ActionButton
                     variant="primary"
-                    label="오늘 일정에 담기"
-                    onPress={() => {
-                      setScheduled(activity);
-                      move(2);
-                    }}
+                    label="추천 보기"
+                    onPress={showRecommendations}
                   />
                   <Pressable
                     accessibilityRole="button"
                     style={styles.skip}
                     onPress={() => {
+                      setSituation(null);
+                      setMinutes(null);
+                      showRecommendations();
+                    }}
+                  >
+                    <Text style={styles.quietText}>건너뛰기</Text>
+                  </Pressable>
+                </>
+              ) : step === 2 ? (
+                <>
+                  <Text accessibilityRole="header" style={styles.title}>
+                    오늘은 이 활동 어때요?
+                  </Text>
+                  {activity ? (
+                    <>
+                      <View style={styles.card}>
+                        <Text style={styles.accent}>
+                          {when} · {activity.durationMinutes}분
+                        </Text>
+                        <Text
+                          accessibilityRole="header"
+                          style={styles.cardTitle}
+                        >
+                          {activity.title}
+                        </Text>
+                        <Text style={styles.body}>{activity.summary}</Text>
+                        <View style={styles.details}>
+                          <Text style={styles.quietText}>
+                            이 활동을 고른 이유
+                          </Text>
+                          <Text style={styles.body}>
+                            {[
+                              age ? ageLabel(age) + ' 활동' : '공통 활동',
+                              context?.label,
+                              activeMinutes !== null
+                                ? activeMinutes + '분 이내'
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </Text>
+                          <Text style={styles.quietText}>이렇게 시작해요</Text>
+                          <Text style={styles.body}>{activity.steps[0]}</Text>
+                          <Text style={styles.progress}>
+                            준비물 · {activity.materials.join(', ') || '없어요'}
+                          </Text>
+                        </View>
+                        <Text style={styles.progress}>검토 전 예시</Text>
+                      </View>
+                      <ActionButton
+                        variant="primary"
+                        label="오늘 일정에 담기"
+                        onPress={() => {
+                          setScheduled(activity);
+                          move(3);
+                        }}
+                      />
+                      {candidates.length > 1 && (
+                        <ActionButton
+                          label="다른 활동 보기"
+                          onPress={() => {
+                            setCandidateIndex(
+                              (index) => (index + 1) % candidates.length,
+                            );
+                            scroll.current?.scrollTo({ y: 0, animated: false });
+                          }}
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.body}>
+                        선택한 상황과 시간에 맞는 활동이 없어요. 시간을 늘리거나
+                        상황을 바꿔보세요.
+                      </Text>
+                      <ActionButton
+                        variant="primary"
+                        label="조건 바꾸기"
+                        onPress={() => move(1)}
+                      />
+                    </>
+                  )}
+                  <Pressable
+                    accessibilityRole="button"
+                    style={styles.skip}
+                    onPress={() => {
                       setScheduled(null);
-                      move(2);
+                      move(3);
                     }}
                   >
                     <Text style={styles.quietText}>건너뛰기</Text>
@@ -318,6 +469,13 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     backgroundColor: colors.surface,
   },
+  options: { gap: spacing.sm, marginVertical: spacing.sm },
+  situation: {
+    flexBasis: 'auto',
+    alignItems: 'flex-start',
+    paddingHorizontal: spacing.md,
+  },
+  details: { gap: spacing.xs, marginVertical: spacing.sm },
   ageSelected: { backgroundColor: colors.tint, borderColor: colors.primary },
   card: {
     backgroundColor: colors.surface,

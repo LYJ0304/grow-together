@@ -45,3 +45,24 @@ assert.deepEqual(
 console.log(
   'PASS complete age coverage, combined category and duration filters, and catalog integrity',
 );
+
+const { guideActivities, guideSituations, guideTimeLimits } =
+  await import('../src/lib/guest/catalog.ts');
+const toddler = { min: 24, max: 35 };
+assert.deepEqual(
+  guideActivities(null).map(({ id }) => id),
+  ['picture-book'],
+);
+assert.deepEqual(
+  guideActivities(toddler, 'quiet', 5).map(({ id }) => id),
+  ['emotion', 'picture-book'],
+);
+assert.deepEqual(
+  guideActivities(toddler, 'play', 10).map(({ id }) => id),
+  ['block-house', 'picture-book'],
+);
+assert.deepEqual(guideActivities({ min: 0, max: 5 }, 'routine', 5), []);
+assert(guideSituations({ min: 12, max: 17 }).includes('routine'));
+assert(!guideSituations(toddler).includes('routine'));
+assert.deepEqual(guideTimeLimits(toddler), [5, 10]);
+assert.deepEqual(guideTimeLimits({ min: 0, max: 5 }), []);

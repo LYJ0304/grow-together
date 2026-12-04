@@ -19,7 +19,11 @@ export function ageLabel(age: AgeBand) {
 // Guest exploration stays in memory and never reads account or child data.
 export const useGuestStore = create<{
   age: AgeBand | null;
-  preview: { activity: Activity | null; diary: string } | null;
+  preview: {
+    activity: Activity | null;
+    diary: string;
+    when: string | null;
+  } | null;
   selectAge(age: AgeBand | null): void;
 }>((set) => ({
   age: null,

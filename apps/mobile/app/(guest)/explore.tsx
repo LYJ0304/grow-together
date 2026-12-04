@@ -65,7 +65,9 @@ export default function GuestHome() {
               {preview?.activity ? (
                 <View style={[homeActivityStyles.row, styles.sampleRow]}>
                   <View style={homeActivityStyles.copy}>
-                    <Text style={styles.sampleTime}>체험 일정</Text>
+                    <Text style={styles.sampleTime}>
+                      체험 일정 · {preview.when}
+                    </Text>
                     <Text style={[homeActivityStyles.name, styles.sampleName]}>
                       {preview.activity.title}
                     </Text>

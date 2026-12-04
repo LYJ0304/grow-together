@@ -26,7 +26,28 @@ try {
   await button('오늘 둘러보기').click();
   await heading('아이의 연령을 알려주세요').waitFor();
   await page.getByRole('radio', { name: '24~35개월' }).click();
-  await button('놀이 추천 보기').click();
+  await button('다음').click();
+  await heading('오늘 필요한 도움은?').waitFor();
+  const radio = (name) => page.getByRole('radio', { name, exact: true });
+  assert.equal(await radio('정리·준비 습관').count(), 0);
+  await radio('집에서 할 놀이').click();
+  await radio('5분').click();
+  await button('추천 보기').click();
+  await heading('함께 그림책 보기').waitFor();
+  await page.getByText('24~35개월 활동 · 집에서 할 놀이 · 5분 이내').waitFor();
+  assert.equal(await button('다른 활동 보기').count(), 0);
+  await button('이전 단계').click();
+  assert.equal(await radio('5분').getAttribute('aria-checked'), 'true');
+  await radio('잠들기 전 차분한 시간').click();
+  await button('추천 보기').click();
+  await heading('오늘의 기분 말해 보기').waitFor();
+  await page.getByText('잠자리 준비를 마친 뒤 · 5분').waitFor();
+  await button('다른 활동 보기').click();
+  await heading('함께 그림책 보기').waitFor();
+  await button('이전 단계').click();
+  await radio('집에서 할 놀이').click();
+  await radio('10분').click();
+  await button('추천 보기').click();
   await heading('블록으로 작은 집 만들기').waitFor();
   await page.getByRole('link', { name: '로그인', exact: true }).click();
   await page.waitForURL('**/login');
@@ -47,9 +68,13 @@ try {
   await button('오늘 화면 보기').click();
   await page.waitForURL('**/explore');
   await page.getByText('아이가 지붕을 직접 만들었다.').waitFor();
-  await page.getByText('체험 일정', { exact: true }).waitFor();
+  await page
+    .getByText('체험 일정 · 놀이할 시간이 생기면', { exact: true })
+    .waitFor();
 
   await page.goto(site + '/guest-guide');
+  await skip();
+  await heading('오늘 필요한 도움은?').waitFor();
   await skip();
   await heading('함께 그림책 보기').waitFor();
   await skip();
