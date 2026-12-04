@@ -10,7 +10,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from '@/components/safe-area-view';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import LaunchLogo from '../src/components/launch-logo';
 import {
   useLaunchIntro,
@@ -18,27 +19,21 @@ import {
 } from '../src/components/launch-transition';
 
 export default function HomeScreen() {
-  const { finished: introFinished, finish: finishIntro } = useLaunchIntro();
+  const { finished: introFinished } = useLaunchIntro();
   const [logoStarted, setLogoStarted] = useState(false);
-  const [logoDrawn, setLogoDrawn] = useState(false);
   const startLogo = useCallback(() => setLogoStarted(true), []);
-  const finishLogo = useCallback(
-    (drawn = false) => {
-      setLogoDrawn(drawn);
-      finishIntro();
-    },
-    [finishIntro],
-  );
   const motion = useLaunchTransition(
     '/',
     '/welcome',
-    Platform.OS === 'web'
-      ? introFinished
-        ? logoDrawn
-          ? 400
-          : 120
-        : null
-      : 1000,
+    Platform.OS === 'web' ? null : 0,
+  );
+  const { navigate } = motion;
+  useEffect(() => {
+    if (Platform.OS === 'web') router.prefetch('/welcome');
+  }, []);
+  const finishLogo = useCallback(
+    (drawn = false) => navigate('/welcome', drawn),
+    [navigate],
   );
   return (
     <SafeAreaView style={styles.container}>
@@ -55,7 +50,11 @@ export default function HomeScreen() {
           }
         >
           <View style={styles.logoSection}>
-            <View style={styles.logo}>
+            <View
+              ref={motion.emblemRef}
+              collapsable={false}
+              style={styles.logo}
+            >
               <LaunchLogo
                 played={introFinished}
                 onComplete={finishLogo}
@@ -81,7 +80,7 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel="시작 화면으로 이동"
             disabled={motion.busy}
-            onPress={() => motion.navigate('/welcome')}
+            onPress={() => motion.navigate('/welcome', false)}
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>

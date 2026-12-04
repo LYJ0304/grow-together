@@ -36,14 +36,22 @@ export default function WelcomeScreen() {
           testID="welcome-frame"
           style={[styles.frame, motion.fadeStyle]}
         >
-          <View style={styles.header}>
+          <Animated.View style={[styles.header, motion.revealStyle]}>
             <View style={styles.brand}>
-              <Image
-                source={require('../assets/images/brand/emblem.svg')}
-                style={styles.emblem}
-                contentFit="contain"
-                accessible={false}
-              />
+              <View
+                ref={motion.emblemRef}
+                onLayout={motion.onTitleLayout}
+                collapsable={false}
+                testID="welcome-emblem"
+                style={[styles.emblem, motion.emblemHidden && styles.hidden]}
+              >
+                <Image
+                  source={require('../assets/images/brand/emblem.svg')}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="contain"
+                  accessible={false}
+                />
+              </View>
               <Text
                 testID="welcome-wordmark"
                 ref={motion.titleRef}
@@ -54,9 +62,9 @@ export default function WelcomeScreen() {
               </Text>
             </View>
             <WelcomeLink label="로그인" disabled={motion.busy} href="/login" />
-          </View>
+          </Animated.View>
 
-          <View style={styles.intro}>
+          <Animated.View style={[styles.intro, motion.revealStyle]}>
             <Text
               accessibilityRole="header"
               style={[styles.headline, wide && styles.headlineWide]}
@@ -86,7 +94,7 @@ export default function WelcomeScreen() {
                 onPress={() => router.push(guestEntry)}
               />
             </View>
-          </View>
+          </Animated.View>
 
           <View style={styles.legal}>
             <WelcomeLink

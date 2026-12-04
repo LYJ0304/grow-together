@@ -22,6 +22,10 @@ try {
         const heading = document.querySelector(
           '[data-testid="welcome-wordmark"]',
         );
+        const emblem = document.querySelector(
+          '[data-testid="launch-transition-emblem"]',
+        );
+        const emblemBox = emblem?.getBoundingClientRect();
         const buttons = [
           ...document.querySelectorAll('[role="button"], [role="link"]'),
         ].filter((n) =>
@@ -31,6 +35,9 @@ try {
         );
         window.welcomeFrames.push({
           route: location.pathname,
+          emblem: emblemBox
+            ? { x: emblemBox.x, y: emblemBox.y, width: emblemBox.width }
+            : null,
           overlayY: overlay?.getBoundingClientRect().y ?? null,
           overlayWidth: overlay?.getBoundingClientRect().width ?? null,
           titleY: heading?.getBoundingClientRect().y ?? null,
@@ -107,6 +114,34 @@ try {
     console.log(
       `PASS optional app-name/welcome, title landing, transition blocking, back/forward and reducedMotion=${reduced}`,
     );
+    await page.goto(base + '/');
+    await page.waitForURL('**/welcome');
+    await page.getByRole('button', { name: '오늘 둘러보기' }).waitFor();
+    await page
+      .getByTestId('launch-transition-emblem')
+      .waitFor({ state: 'detached' });
+    const target = page.getByTestId('welcome-emblem');
+    await target.waitFor();
+    const box = await target.boundingBox();
+    const entrance = await page.evaluate(() =>
+      window.welcomeFrames.filter(
+        (frame) => frame.route === '/welcome' && frame.emblem,
+      ),
+    );
+    if (reduced) {
+      assert.equal(entrance.length, 0);
+    } else {
+      assert(entrance.length >= 2, 'the emblem has intermediate frames');
+      assert(entrance.some((frame) => frame.emblem.width > box.width + 4));
+      assert(
+        entrance.every((frame) => !frame.disabled),
+        'actions remain available during travel',
+      );
+      const final = entrance.at(-1).emblem;
+      const targetY = box.y + (box.height - (box.width * 416) / 560) / 2;
+      assert(Math.abs(final.x - box.x) < 5, 'emblem lands at header x');
+      assert(Math.abs(final.y - targetY) < 5, 'emblem lands at header y');
+    }
     await context.close();
   }
 } finally {

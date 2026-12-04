@@ -34,7 +34,7 @@ export default function LaunchLogo({
       });
       animations.forEach((animation) => animation.cancel());
       setMode('done');
-      callbacks.current.onComplete(drawn);
+      callbacks.current.onComplete?.(drawn);
     };
     const watchdog = setTimeout(finish, emblem.durationMs + 1100);
     let media: MediaQueryList | null = null;
@@ -74,7 +74,7 @@ export default function LaunchLogo({
           );
         }
         setMode('running');
-        callbacks.current.onStart();
+        callbacks.current.onStart?.();
         Promise.all(animations.map((animation) => animation.finished)).then(
           () => finish(true),
           () => finish(),
