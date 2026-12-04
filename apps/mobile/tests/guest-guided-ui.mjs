@@ -65,12 +65,21 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
-  await button('오늘 화면 보기').click();
-  await page.waitForURL('**/explore');
+  await button('작성 마치기').click();
+  await heading('오늘 만든 기록을 저장할까요?').waitFor();
   await page.getByText('아이가 지붕을 직접 만들었다.').waitFor();
-  await page
-    .getByText('체험 일정 · 놀이할 시간이 생기면', { exact: true })
-    .waitFor();
+  assert.equal(await button('저장하지 않고 둘러보기').count(), 0);
+  await page.getByRole('radio', { name: '16:00', exact: true }).click();
+  await button('로그인하고 저장하기').click();
+  await page.waitForURL(/\/login\?guestSave=true/);
+  await page.goBack();
+  await heading('오늘 만든 기록을 저장할까요?').waitFor();
+  assert.equal(
+    await page
+      .getByRole('radio', { name: '16:00', exact: true })
+      .getAttribute('aria-checked'),
+    'true',
+  );
 
   await page.goto(site + '/guest-guide');
   await skip();
