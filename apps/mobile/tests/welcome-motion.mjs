@@ -6,15 +6,33 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
 });
 try {
-  for (const reduced of [false, true]) {
+  for (const [width, reduced] of [
+    [320, false],
+    [390, false],
+    [1440, false],
+    [390, true],
+  ]) {
     const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
+      viewport: { width, height: width === 320 ? 568 : 844 },
       reducedMotion: reduced ? 'reduce' : 'no-preference',
     });
     const page = await context.newPage();
     page.setDefaultNavigationTimeout(120000);
     await page.addInitScript(() => {
       window.welcomeFrames = [];
+      const heroState = (part) => {
+        const element = document.querySelector(
+          `[data-testid="welcome-${part}-reveal"]`,
+        );
+        if (!element) return null;
+        const style = getComputedStyle(element);
+        return {
+          opacity: Number(style.opacity),
+          y: new DOMMatrixReadOnly(
+            style.transform === 'none' ? undefined : style.transform,
+          ).m42,
+        };
+      };
       const sample = () => {
         const overlay = document.querySelector(
           '[data-testid="launch-transition-title"]',
@@ -35,6 +53,10 @@ try {
         );
         window.welcomeFrames.push({
           route: location.pathname,
+          time: performance.now(),
+          headline: heroState('headline'),
+          description: heroState('description'),
+          action: heroState('action'),
           emblem: emblemBox
             ? { x: emblemBox.x, y: emblemBox.y, width: emblemBox.width }
             : null,
@@ -137,11 +159,46 @@ try {
         entrance.every((frame) => !frame.disabled),
         'actions remain available during travel',
       );
+      const heroFrames = entrance.filter(({ headline }) => headline !== null);
+      assert(heroFrames.length > 0, 'hero entrance is observable');
+      const firstReveal = (part) =>
+        heroFrames.findIndex((frame) => frame[part]?.opacity > 0.02);
+      const headline = firstReveal('headline');
+      const description = firstReveal('description');
+      const action = firstReveal('action');
+      assert(headline >= 0 && headline < description && description < action);
+      for (const part of ['headline', 'description', 'action']) {
+        assert(
+          heroFrames.some(
+            (frame) => frame[part]?.y > 1 && frame[part]?.opacity > 0.02,
+          ),
+          `${part} rises as it fades in`,
+        );
+      }
+      const firstMoving = entrance.find(
+        (frame) => frame.emblem.width < entrance[0].emblem.width - 2,
+      );
+      assert(firstMoving, 'the emblem changes size');
+      assert(
+        entrance.at(-1).time - firstMoving.time >= 300,
+        'emblem travels at the slower pace',
+      );
       const final = entrance.at(-1).emblem;
       const targetY = box.y + (box.height - (box.width * 416) / 560) / 2;
       assert(Math.abs(final.x - box.x) < 5, 'emblem lands at header x');
       assert(Math.abs(final.y - targetY) < 5, 'emblem lands at header y');
     }
+    for (const part of ['headline', 'description', 'action']) {
+      assert.equal(
+        await page
+          .getByTestId(`welcome-${part}-reveal`)
+          .evaluate((element) => getComputedStyle(element).opacity),
+        '1',
+      );
+    }
+    console.log(
+      `PASS emblem pace and hero reveal at ${width}px, reducedMotion=${reduced}`,
+    );
     await context.close();
   }
 } finally {
