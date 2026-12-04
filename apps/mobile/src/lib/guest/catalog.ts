@@ -330,3 +330,52 @@ export function featuredActivity(age: AgeBand | null): Activity {
 export function activityAgeLabel(activity: Activity) {
   return `${activity.minAgeMonths}~${activity.maxAgeMonths}개월`;
 }
+
+export const guideContexts = {
+  play: { label: '집에서 할 놀이', when: '놀이할 시간이 생기면' },
+  quiet: { label: '잠들기 전 차분한 시간', when: '잠자리 준비를 마친 뒤' },
+  routine: { label: '정리·준비 습관', when: '정리하거나 준비할 때' },
+} as const;
+export type GuideSituation = keyof typeof guideContexts;
+
+// Only pair activities with situations represented in the current catalog.
+const quietActivityIds = ['picture-book', 'humming', 'emotion', 'story'];
+
+export function guideActivities(
+  age: AgeBand | null,
+  situation: GuideSituation | null = null,
+  minutes: number | null = null,
+) {
+  const candidates = age ? filterActivities({ age }) : [generalActivity];
+  const matches = candidates.filter((activity) => {
+    if (minutes !== null && activity.durationMinutes > minutes) return false;
+    switch (situation) {
+      case 'quiet':
+        return quietActivityIds.includes(activity.id);
+      case 'routine':
+        return activity.category === 'DAILY_HABIT';
+      case 'play':
+        return activity.category === 'DEVELOPMENTAL';
+      default:
+        return true;
+    }
+  });
+  // Preserve catalog order within each group and prefer activities for this age.
+  return [
+    ...matches.filter(({ id }) => id !== generalActivity.id),
+    ...matches.filter(({ id }) => id === generalActivity.id),
+  ];
+}
+
+export function guideSituations(age: AgeBand | null) {
+  return (Object.keys(guideContexts) as GuideSituation[]).filter(
+    (situation) => guideActivities(age, situation).length > 0,
+  );
+}
+
+export function guideTimeLimits(age: AgeBand | null) {
+  const candidates = guideActivities(age);
+  return candidates.some(({ durationMinutes }) => durationMinutes > 5)
+    ? [5, 10]
+    : [];
+}
