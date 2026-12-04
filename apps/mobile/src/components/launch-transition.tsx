@@ -1,3 +1,4 @@
+import LaunchLogo from './launch-logo';
 import { colors } from '../theme/colors';
 import { router, usePathname } from 'expo-router';
 import {
@@ -22,7 +23,19 @@ import {
 } from 'react-native';
 
 type LaunchRoute = '/' | '/app-name' | '/welcome';
-type Position = { x: number; y: number; width: number };
+type Position = { x: number; y: number; width: number; height: number };
+const emblemRatio = 416 / 560;
+
+function containEmblem({ x, y, width, height }: Position): Position {
+  const fittedWidth = Math.min(width, height / emblemRatio);
+  const fittedHeight = fittedWidth * emblemRatio;
+  return {
+    x: x + (width - fittedWidth) / 2,
+    y: y + (height - fittedHeight) / 2,
+    width: fittedWidth,
+    height: fittedHeight,
+  };
+}
 type Transition = {
   source: string;
   destination: LaunchRoute;
@@ -39,7 +52,7 @@ const TransitionContext = createContext<{
   finishIntro: () => void;
   navigate: (
     destination: LaunchRoute,
-    title: ComponentRef<typeof Text> | null,
+    anchor: ComponentRef<typeof Text> | ComponentRef<typeof View> | null,
   ) => void;
   setDestination: (screen: LaunchRoute, position: Position) => void;
 } | null>(null);
@@ -97,7 +110,7 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
     if (!transition?.to || pathname !== transition.destination) return;
     const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: 500,
+      duration: transition.source === '/' ? 260 : 500,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     });
@@ -107,47 +120,78 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
     return () => animation.stop();
   }, [transition, pathname, progress, clear]);
 
+  useEffect(() => {
+    if (transition?.source !== '/' || pathname !== '/welcome') return;
+    // A layout that never reports its target must not hold the overlay open.
+    const fallback = transition.to ? undefined : setTimeout(clear, 500);
+    const preference = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      (reduced) => {
+        if (reduced) clear();
+      },
+    );
+    return () => {
+      clearTimeout(fallback);
+      preference.remove();
+    };
+  }, [transition, pathname, clear]);
+
   const navigate = useCallback(
     async (
       destination: LaunchRoute,
-      title: ComponentRef<typeof Text> | null,
+      anchor: ComponentRef<typeof Text> | ComponentRef<typeof View> | null,
     ) => {
       if (pending.current) return;
-      if (pathname === '/' && destination === '/welcome') {
-        router.replace(destination);
-        return;
-      }
+      const emblem = pathname === '/' && destination === '/welcome';
+      const advance = () => {
+        if (emblem) router.replace(destination);
+        else router.push(destination);
+      };
+
       pending.current = true;
-      const reduceMotion =
-        await AccessibilityInfo.isReduceMotionEnabled().catch(() => true);
-      if (reduceMotion || !title || !root.current) {
-        router.push(destination);
-        pending.current = false;
-        return;
-      }
-      root.current.measureInWindow((rootX, rootY) => {
-        title.measureInWindow((x, y, width) => {
-          if (width <= 0) {
-            router.push(destination);
-            pending.current = false;
-            return;
-          }
-          progress.setValue(0);
-          outgoingOpacity.setValue(1);
-          setTransition({
-            source: pathname,
-            destination,
-            from: { x: x - rootX, y: y - rootY, width },
-            origin: { x: rootX, y: rootY },
-          });
+      let settled = false;
+      const fallback = setTimeout(() => resolve(), 120);
+      function resolve(from?: Position, origin?: { x: number; y: number }) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallback);
+        if (!from || !origin || from.width <= 0 || from.height <= 0) {
+          pending.current = false;
+          advance();
+          return;
+        }
+        progress.setValue(0);
+        outgoingOpacity.setValue(1);
+        setTransition({ source: pathname, destination, from, origin });
+        if (emblem) {
+          advance();
+        } else {
           requestAnimationFrame(() => {
             Animated.timing(outgoingOpacity, {
               toValue: 0,
               duration: 120,
               useNativeDriver: Platform.OS !== 'web',
             }).start(({ finished }) => {
-              if (finished) router.push(destination);
+              if (finished) advance();
             });
+          });
+        }
+      }
+
+      const reduced = await AccessibilityInfo.isReduceMotionEnabled().catch(
+        () => true,
+      );
+      if (settled) return;
+      if (reduced || !anchor || !root.current) {
+        resolve();
+        return;
+      }
+      root.current.measureInWindow((rootX, rootY) => {
+        anchor.measureInWindow((x, y, width, height) => {
+          const position = { x: x - rootX, y: y - rootY, width, height };
+          resolve(emblem ? containEmblem(position) : position, {
+            x: rootX,
+            y: rootY,
           });
         });
       });
@@ -162,16 +206,18 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
           !current ||
           current.destination !== screen ||
           current.to ||
-          position.width <= 0
+          position.width <= 0 ||
+          position.height <= 0
         )
           return current;
+        const local = {
+          ...position,
+          x: position.x - current.origin.x,
+          y: position.y - current.origin.y,
+        };
         return {
           ...current,
-          to: {
-            ...position,
-            x: position.x - current.origin.x,
-            y: position.y - current.origin.y,
-          },
+          to: current.source === '/' ? containEmblem(local) : local,
         };
       });
     },
@@ -195,53 +241,61 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
         {transition && (
           <View
             style={StyleSheet.absoluteFill}
+            pointerEvents={transition.source === '/' ? 'none' : 'auto'}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             testID="launch-transition"
           >
-            <Animated.Text
-              style={[
-                styles.title,
-                {
-                  position: 'absolute',
-                  width: transition.from.width + 2,
-                  transformOrigin: 'top left',
-                  transform: [
-                    {
-                      translateX: progress.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [
-                          transition.from.x,
-                          transition.to?.x ?? transition.from.x,
-                        ],
-                      }),
-                    },
-                    {
-                      translateY: progress.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [
-                          transition.from.y,
-                          transition.to?.y ?? transition.from.y,
-                        ],
-                      }),
-                    },
-                    {
-                      scale: progress.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [
-                          1,
-                          (transition.to?.width ?? transition.from.width) /
-                            transition.from.width,
-                        ],
-                      }),
-                    },
-                  ],
-                },
-              ]}
-              testID="launch-transition-title"
+            <Animated.View
+              style={{
+                position: 'absolute',
+                width:
+                  transition.from.width + (transition.source === '/' ? 0 : 2),
+                height: transition.from.height,
+                transformOrigin: 'top left',
+                transform: [
+                  {
+                    translateX: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [
+                        transition.from.x,
+                        transition.to?.x ?? transition.from.x,
+                      ],
+                    }),
+                  },
+                  {
+                    translateY: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [
+                        transition.from.y,
+                        transition.to?.y ?? transition.from.y,
+                      ],
+                    }),
+                  },
+                  {
+                    scale: progress.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [
+                        1,
+                        (transition.to?.width ?? transition.from.width) /
+                          transition.from.width,
+                      ],
+                    }),
+                  },
+                ],
+              }}
+              testID={
+                transition.source === '/'
+                  ? 'launch-transition-emblem'
+                  : 'launch-transition-title'
+              }
             >
-              같이 키우기
-            </Animated.Text>
+              {transition.source === '/' ? (
+                <LaunchLogo played />
+              ) : (
+                <Text style={styles.title}>같이 키우기</Text>
+              )}
+            </Animated.View>
           </View>
         )}
       </View>
@@ -257,6 +311,7 @@ export function useLaunchTransition(
   const context = useContext(TransitionContext);
   if (!context) throw new Error('LaunchTransitionProvider is required');
   const titleRef = useRef<ComponentRef<typeof Text>>(null);
+  const emblemRef = useRef<ComponentRef<typeof View>>(null);
   const advanced = useRef(false);
   const pathname = usePathname();
   const {
@@ -267,10 +322,18 @@ export function useLaunchTransition(
   } = context;
 
   const navigate = useCallback(
-    (destination: LaunchRoute) => {
+    (destination: LaunchRoute, animateEmblem = true) => {
+      if (screen === '/' && advanced.current) return;
       advanced.current = true;
       if (screen === '/') finishIntro();
-      startTransition(destination, titleRef.current);
+      startTransition(
+        destination,
+        screen === '/'
+          ? animateEmblem
+            ? emblemRef.current
+            : null
+          : titleRef.current,
+      );
     },
     [screen, finishIntro, startTransition],
   );
@@ -305,8 +368,10 @@ export function useLaunchTransition(
       transition.to
     )
       return;
-    titleRef.current?.measureInWindow((x, y, width) => {
-      setDestination(screen, { x, y, width });
+    const anchor =
+      transition.source === '/' ? emblemRef.current : titleRef.current;
+    anchor?.measureInWindow((x, y, width, height) => {
+      setDestination(screen, { x, y, width, height });
     });
   }, [transition, pathname, screen, setDestination]);
 
@@ -315,21 +380,36 @@ export function useLaunchTransition(
     return () => cancelAnimationFrame(frame);
   }, [measureTitle]);
 
+  const emblemHandoff = transition?.source === '/';
+  const entering = transition?.destination === screen;
   return {
     titleRef,
+    emblemRef,
+    emblemHidden: emblemHandoff && (entering || transition?.source === screen),
+    revealStyle: {
+      opacity:
+        emblemHandoff && entering
+          ? context.progress.interpolate({
+              inputRange: [0, 0.8],
+              outputRange: [0.55, 1],
+              extrapolate: 'clamp',
+            })
+          : 1,
+    },
     onTitleLayout: measureTitle,
-    titleHidden:
-      transition?.source === screen || transition?.destination === screen,
-    busy: transition !== null,
+    titleHidden: !emblemHandoff && (transition?.source === screen || entering),
+    busy: transition !== null && !emblemHandoff,
     fadeStyle: {
       opacity:
-        transition?.destination === screen
+        entering && !emblemHandoff
           ? context.progress.interpolate({
               inputRange: [0, 0.9, 1],
               outputRange: [0, 0, 1],
             })
           : transition?.source === screen
-            ? context.outgoingOpacity
+            ? emblemHandoff
+              ? 0
+              : context.outgoingOpacity
             : 1,
     },
     navigate,

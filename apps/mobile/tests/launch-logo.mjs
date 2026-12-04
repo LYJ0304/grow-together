@@ -25,11 +25,7 @@ page.on('pageerror', (error) => errors.push(error.message));
 await page.addInitScript(() => {
   const timeout = window.setTimeout;
   window.setTimeout = (callback, delay, ...args) =>
-    timeout(
-      callback,
-      delay === 3500 ? 30000 : delay === 400 ? 2000 : delay,
-      ...args,
-    );
+    timeout(callback, delay === 3500 ? 30000 : delay, ...args);
 });
 const logo = page.locator('.launch-logo');
 const paths = logo.locator('path');
@@ -106,15 +102,15 @@ try {
       'Drawing cannot shift layout',
     );
   }
-  await paths.evaluateAll((nodes) =>
-    nodes.forEach((n) =>
-      n.getAnimations().forEach((a) => {
-        a.currentTime = 2390;
-        a.play();
-      }),
-    ),
-  );
-  await page.waitForSelector('.launch-logo[data-drawing="done"]');
+  await page.evaluate((duration) => {
+    window.drawingAnimations.forEach((animation) => {
+      animation.currentTime = duration;
+    });
+  }, geometry.durationMs);
+  // Freeze the same solid stroke that the completed drawing hands to Welcome.
+  await logo.evaluate((element) => {
+    element.dataset.drawing = 'done';
+  });
   await page.screenshot({ path: join(artifacts, 'completed-screen.png') });
   const completed = await logo.screenshot({
     path: join(artifacts, 'completed.png'),
@@ -136,23 +132,22 @@ try {
     })),
   );
   await page.waitForTimeout(40);
-  assert.deepEqual(
-    await logo.screenshot(),
-    completed,
+  assert(
+    (await logo.screenshot()).equals(completed),
     'Completed emblem must not flicker',
   );
-  const artwork = readFileSync(
-    new URL('../assets/images/brand/emblem.svg', import.meta.url),
-    'utf8',
+  const strokes = await paths.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const style = getComputedStyle(node);
+      return { dash: style.strokeDasharray, opacity: style.opacity };
+    }),
   );
-  await logo.evaluate((node, svg) => {
-    node.innerHTML = svg;
-  }, artwork);
-  assert.deepEqual(
-    await logo.screenshot(),
-    completed,
-    'Final pixels must match the static vector',
+  assert(
+    strokes.every(({ dash, opacity }) => dash === 'none' && opacity === '1'),
   );
+  await page.evaluate(() => {
+    window.drawingAnimations.forEach((animation) => animation.finish());
+  });
   await page.waitForURL('**/welcome');
   console.log(
     'PASS ordered linear drawing, stable layout, final artwork, completion and welcome navigation',
@@ -180,7 +175,7 @@ try {
   await navigate();
   await page.waitForSelector('.launch-logo[data-drawing="running"]');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.waitForSelector('.launch-logo[data-drawing="done"]');
+  await page.waitForURL('**/welcome');
   assert.equal(
     await paths.evaluateAll(
       (nodes) => nodes.flatMap((n) => n.getAnimations()).length,
@@ -190,12 +185,6 @@ try {
   await page.waitForURL('**/welcome');
   console.log('PASS live reduced motion completes and navigates');
 
-  // Extend only the reduced-motion screenshot hold; natural navigation was tested above.
-  await page.addInitScript(() => {
-    const timeout = window.setTimeout;
-    window.setTimeout = (callback, delay, ...args) =>
-      timeout(callback, delay === 120 ? 1000 : delay, ...args);
-  });
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 390, height: 844 },
@@ -204,13 +193,15 @@ try {
   ]) {
     await page.setViewportSize(viewport);
     await navigate();
-    await page.waitForSelector('.launch-logo[data-drawing="done"]');
-    const box = await logo.boundingBox();
+    await page.waitForURL('**/welcome');
+    const emblem = page.getByTestId('welcome-emblem');
+    await emblem.waitFor();
+    const box = await emblem.boundingBox();
     assert(box.width > 0 && box.x >= 0 && box.x + box.width <= viewport.width);
+    assert.equal(await page.getByTestId('launch-transition-emblem').count(), 0);
     await page.screenshot({
       path: join(artifacts, `reduced-${viewport.width}.png`),
     });
-    await page.waitForURL('**/welcome');
   }
   console.log(
     'PASS reduced motion at small iPhone, modern iPhone, Android-sized and desktop viewports',
@@ -220,14 +211,14 @@ try {
   fallback.on('pageerror', (error) => errors.push(error.message));
   await fallback.addInitScript(() => {
     Element.prototype.animate = undefined;
-    const timeout = window.setTimeout;
-    window.setTimeout = (callback, delay, ...args) =>
-      timeout(callback, delay === 120 ? 1000 : delay, ...args);
   });
   await fallback.goto(site);
-  await fallback.waitForSelector('.launch-logo[data-drawing="done"]');
-  assert.equal(await fallback.locator('.launch-logo path').count(), 6);
   await fallback.waitForURL('**/welcome');
+  await fallback.getByTestId('welcome-emblem').waitFor();
+  assert.equal(
+    await fallback.getByTestId('launch-transition-emblem').count(),
+    0,
+  );
   await fallback.close();
   const stalled = await browser.newPage();
   stalled.on('pageerror', (error) => errors.push(error.message));

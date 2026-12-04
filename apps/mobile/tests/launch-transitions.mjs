@@ -146,7 +146,9 @@ try {
       ],
     });
     await call('Page.navigate', { url: siteUrl });
-    await waitFor('location.pathname === "/welcome"');
+    await waitFor(
+      'location.pathname === "/welcome" && !document.querySelector("[data-testid=launch-transition]")',
+    );
     assert.equal(
       await evaluate(
         '!!document.querySelector("[data-testid=launch-transition]")',

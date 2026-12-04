@@ -125,7 +125,7 @@ function AuthenticatedStack() {
             <Stack.Screen name="signup" />
             <Stack.Screen name="index" />
             <Stack.Screen name="app-name" />
-            <Stack.Screen name="welcome" />
+            <Stack.Screen name="welcome" options={{ animation: 'none' }} />
             <Stack.Screen name="(guest)" />
             <Stack.Screen name="preview" />
             <Stack.Screen name="schedule-trial" />
