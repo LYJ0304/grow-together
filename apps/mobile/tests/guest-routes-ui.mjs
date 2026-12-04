@@ -36,6 +36,7 @@ try {
   });
   for (const route of [
     '/main',
+    '/guest-save',
     '/calendar',
     '/diary',
     '/chat',

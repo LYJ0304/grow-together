@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { AuthProvider, useAuth } from '../src/components/auth-provider';
 import { LaunchTransitionProvider } from '../src/components/launch-transition';
+import { useGuestSave } from '../src/lib/guest/save';
 import { useGuestStore } from '../src/lib/guest/store';
 import { useScheduleTrial } from '../src/lib/schedule-trial';
 const queryClient = new QueryClient();
@@ -51,13 +52,31 @@ function ScheduleTrialContinuation({ epoch }: { epoch: number }) {
   }, [continuation, epoch, navigationReady, pathname]);
   return null;
 }
+function GuestSaveContinuation({ epoch }: { epoch: number }) {
+  const save = useGuestSave((state) => state.continuation);
+  const pathname = usePathname();
+  const navigationReady = useRootNavigationState()?.key;
+  useEffect(() => {
+    if (
+      !navigationReady ||
+      pathname !== '/main' ||
+      !save ||
+      save.routed ||
+      save.epoch !== epoch ||
+      useGuestSave.getState().continuation !== save
+    )
+      return;
+    useGuestSave.setState({ continuation: { ...save, routed: true } });
+    router.replace('/guest-save');
+  }, [epoch, navigationReady, pathname, save]);
+  return null;
+}
 function AuthenticatedStack() {
   const { client, status, notice, epoch } = useAuth();
   const reduced = useReduceMotion();
   const [browseOffline, setBrowseOffline] = useState(false);
   useEffect(() => {
-    if (status === 'authenticated')
-      useGuestStore.setState({ age: null, preview: null });
+    if (status === 'authenticated') useGuestStore.getState().selectAge(null);
   }, [status]);
   if (
     status === 'restoring' ||
@@ -134,6 +153,7 @@ function AuthenticatedStack() {
           <Stack.Protected guard={hasAccess} redirectTo="/welcome">
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="todo" />
+            <Stack.Screen name="guest-save" />
             <Stack.Screen name="report" />
             <Stack.Screen name="children" />
             <Stack.Screen name="spouse" />
@@ -147,6 +167,7 @@ function AuthenticatedStack() {
           </Stack.Protected>
         </Stack>
         {hasAccess && <ScheduleTrialContinuation epoch={epoch} />}
+        {hasAccess && <GuestSaveContinuation epoch={epoch} />}
       </View>
     </ChildRegistrationProvider>
   );

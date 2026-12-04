@@ -28,13 +28,22 @@ import {
   useGuestStore,
   type AgeBand,
 } from '@/lib/guest/store';
+import { diaryDateKey } from '@/lib/diary-date';
+import { trialTimes } from '@/lib/schedule-trial';
+import { useGuestSave } from '@/lib/guest/save';
 import { colors } from '@/theme/colors';
 import { useEntranceOnce } from '@/theme/motion';
 import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-const steps = ['아이 연령', '오늘의 상황', '일정 추천', '일기 작성'] as const;
+const steps = [
+  '아이 연령',
+  '오늘의 상황',
+  '일정 추천',
+  '일기 작성',
+  '저장',
+] as const;
 
 function StepContent({
   children,
@@ -59,6 +68,9 @@ export default function GuestGuide() {
   const [candidateIndex, setCandidateIndex] = useState(0);
   const [scheduled, setScheduled] = useState<Activity | null>(null);
   const [diary, setDiary] = useState('');
+  const [savedNote, setSavedNote] = useState('');
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const changedStep = useRef(false);
   const situations = guideSituations(age);
@@ -78,20 +90,42 @@ export default function GuestGuide() {
   }
 
   function move(next: number) {
+    if (step === 4 && next < 4) useGuestSave.setState({ draft: null });
     changedStep.current = true;
     scroll.current?.scrollTo({ y: 0, animated: false });
     setStep(next);
   }
 
   function finish(note: string) {
-    useGuestStore.setState({
-      age,
-      preview:
-        scheduled || note
-          ? { activity: scheduled, diary: note, when: scheduled ? when : null }
-          : null,
+    useGuestStore.getState().selectAge(age);
+    if (!scheduled && !note) {
+      router.replace('/explore');
+      return;
+    }
+    setSavedNote(note);
+    setDate(diaryDateKey(new Date()));
+    move(4);
+  }
+
+  function openLogin() {
+    if (scheduled && !time) return;
+    useGuestSave.setState({
+      draft: {
+        date,
+        todo:
+          scheduled && time
+            ? {
+                planName: scheduled.title,
+                content: scheduled.summary,
+                scheduledDate: date,
+                scheduledTime: time + ':00',
+                durationMinutes: scheduled.durationMinutes,
+              }
+            : null,
+        diary: savedNote,
+      },
     });
-    router.replace('/explore');
+    router.push({ pathname: '/login', params: { guestSave: 'true' } });
   }
 
   return (
@@ -357,7 +391,7 @@ export default function GuestGuide() {
                     <Text style={styles.quietText}>건너뛰기</Text>
                   </Pressable>
                 </>
-              ) : (
+              ) : step === 3 ? (
                 <>
                   <Text accessibilityRole="header" style={styles.title}>
                     오늘을 한 줄로 남겨볼까요?
@@ -383,12 +417,12 @@ export default function GuestGuide() {
                       style={styles.field}
                     />
                     <Text style={styles.progress}>
-                      이 체험에서만 볼 수 있는 기록이에요.
+                      로그인하면 내 일기에 저장할 수 있어요.
                     </Text>
                   </View>
                   <ActionButton
                     variant="primary"
-                    label="오늘 화면 보기"
+                    label="작성 마치기"
                     disabled={!diary.trim()}
                     onPress={() => finish(diary.trim())}
                   />
@@ -399,6 +433,64 @@ export default function GuestGuide() {
                   >
                     <Text style={styles.quietText}>건너뛰기</Text>
                   </Pressable>
+                </>
+              ) : (
+                <>
+                  <Text accessibilityRole="header" style={styles.title}>
+                    오늘 만든 기록을 저장할까요?
+                  </Text>
+                  <Text style={styles.body}>
+                    로그인하면{' '}
+                    {scheduled && savedNote
+                      ? '놀이와 한 줄 일기를'
+                      : scheduled
+                        ? '담아둔 놀이를'
+                        : '한 줄 일기를'}{' '}
+                    내 기록에 남길 수 있어요.
+                  </Text>
+                  {scheduled && (
+                    <View style={styles.card}>
+                      <Text style={styles.accent}>
+                        오늘의 활동 · {scheduled.durationMinutes}분
+                      </Text>
+                      <Text style={styles.cardTitle}>{scheduled.title}</Text>
+                      <Text style={styles.body}>{when}</Text>
+                      <Text style={styles.quietText}>일정 시작 시간</Text>
+                      <View
+                        accessibilityRole="radiogroup"
+                        accessibilityLabel="일정 시작 시간"
+                        style={styles.ages}
+                      >
+                        {trialTimes.map((option) => (
+                          <Pressable
+                            key={option}
+                            accessibilityRole="radio"
+                            aria-checked={time === option}
+                            onPress={() => setTime(option)}
+                            style={({ pressed }) => [
+                              styles.age,
+                              (pressed || time === option) &&
+                                styles.ageSelected,
+                            ]}
+                          >
+                            <Text style={styles.quietText}>{option}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+                  {savedNote !== '' && (
+                    <View style={styles.card}>
+                      <Text style={styles.accent}>한 줄 일기</Text>
+                      <Text style={styles.body}>{savedNote}</Text>
+                    </View>
+                  )}
+                  <ActionButton
+                    variant="primary"
+                    label="로그인하고 저장하기"
+                    disabled={!!scheduled && !time}
+                    onPress={openLogin}
+                  />
                 </>
               )}
             </StepContent>

@@ -22,6 +22,7 @@ import { typography } from '../theme/typography';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { radius } from '../theme/radius';
+import { useGuestSave } from '../lib/guest/save';
 import { useScheduleTrial } from '../lib/schedule-trial';
 import { ApiError } from '../lib/api/errors';
 import {
@@ -36,11 +37,13 @@ type AuthScreenProps = { mode: 'login' | 'signup' };
 export function AuthScreen({ mode }: AuthScreenProps) {
   const isSignup = mode === 'signup';
   const { client, notice: sessionNotice } = useAuth();
-  const { registered, trial } = useLocalSearchParams<{
+  const { registered, trial, guestSave } = useLocalSearchParams<{
     registered?: string;
     trial?: string;
+    guestSave?: string;
   }>();
-  const trialParams = trial === 'true' ? { trial } : {};
+  const continuationParams =
+    guestSave === 'true' ? { guestSave } : trial === 'true' ? { trial } : {};
   const pending = useRef(false);
   const consentPosition = useRef(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -125,11 +128,13 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         });
         router.replace({
           pathname: '/login',
-          params: { registered: 'true', ...trialParams },
+          params: { registered: 'true', ...continuationParams },
         });
       } else {
         const draft =
           trial === 'true' ? useScheduleTrial.getState().draft : null;
+        const guestDraft =
+          guestSave === 'true' ? useGuestSave.getState().draft : null;
         const expectedEpoch = client.getSnapshot().epoch + 1;
         await client.login({
           email: values.email.trim(),
@@ -140,6 +145,21 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           session.status === 'authenticated' &&
           session.epoch === expectedEpoch
         ) {
+          if (guestDraft && useGuestSave.getState().draft === guestDraft) {
+            useGuestSave.setState({
+              draft: null,
+              continuation: {
+                draft: guestDraft,
+                epoch: session.epoch,
+                routed: false,
+                running: false,
+                todo: 'pending',
+                diary: 'pending',
+              },
+            });
+          } else {
+            useGuestSave.setState({ draft: null });
+          }
           useScheduleTrial.setState({
             draft: null,
             continuation: draft?.time
@@ -232,7 +252,8 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         <AppHeader
           disabled={busy}
           onBack={() => {
-            if (trial === 'true') router.dismissTo('/schedule-trial');
+            if (guestSave === 'true') router.dismissTo('/guest-guide');
+            else if (trial === 'true') router.dismissTo('/schedule-trial');
             else if (router.canGoBack()) router.back();
             else router.replace('/welcome');
           }}
@@ -362,7 +383,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
                 replace
                 href={{
                   pathname: isSignup ? '/login' : '/signup',
-                  params: trialParams,
+                  params: continuationParams,
                 }}
                 asChild
               >

@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { AuthSession } from '../lib/features/auth';
 import { useScheduleTrial } from '../lib/schedule-trial';
+import { useGuestSave } from '../lib/guest/save';
 import { useGuestStore } from '../lib/guest/store';
 import { tokenStorage } from '../lib/auth-storage';
 
@@ -31,7 +32,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (reason === 'clear') {
           useScheduleTrial.setState({ draft: null, continuation: null });
           useGuestStore.getState().selectAge(null);
-        } else useScheduleTrial.setState({ continuation: null });
+          useGuestSave.setState({ draft: null, continuation: null });
+        } else {
+          useScheduleTrial.setState({ continuation: null });
+          useGuestSave.setState({ continuation: null });
+        }
         void onboardingDrafts
           .clearAll(client.getSnapshot().accountKey ?? undefined)
           .then(() => setDraftNotice(''))
