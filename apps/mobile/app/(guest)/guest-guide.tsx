@@ -37,13 +37,7 @@ import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-const steps = [
-  '아이 연령',
-  '오늘의 상황',
-  '일정 추천',
-  '일기 작성',
-  '저장',
-] as const;
+const steps = ['아이 연령', '오늘의 상황', '일정 추천', '일기 작성'] as const;
 
 function StepContent({
   children,
@@ -68,8 +62,6 @@ export default function GuestGuide() {
   const [candidateIndex, setCandidateIndex] = useState(0);
   const [scheduled, setScheduled] = useState<Activity | null>(null);
   const [diary, setDiary] = useState('');
-  const [savedNote, setSavedNote] = useState('');
-  const [date, setDate] = useState('');
   const [time, setTime] = useState<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const changedStep = useRef(false);
@@ -90,7 +82,7 @@ export default function GuestGuide() {
   }
 
   function move(next: number) {
-    if (step === 4 && next < 4) useGuestSave.setState({ draft: null });
+    useGuestSave.setState({ draft: null });
     changedStep.current = true;
     scroll.current?.scrollTo({ y: 0, animated: false });
     setStep(next);
@@ -102,13 +94,7 @@ export default function GuestGuide() {
       router.replace('/explore');
       return;
     }
-    setSavedNote(note);
-    setDate(diaryDateKey(new Date()));
-    move(4);
-  }
-
-  function openLogin() {
-    if (scheduled && !time) return;
+    const date = diaryDateKey(new Date());
     useGuestSave.setState({
       draft: {
         date,
@@ -122,7 +108,7 @@ export default function GuestGuide() {
                 durationMinutes: scheduled.durationMinutes,
               }
             : null,
-        diary: savedNote,
+        diary: note,
       },
     });
     router.push({ pathname: '/login', params: { guestSave: 'true' } });
@@ -347,9 +333,34 @@ export default function GuestGuide() {
                         </View>
                         <Text style={styles.progress}>검토 전 예시</Text>
                       </View>
+                      <View style={styles.options}>
+                        <Text style={styles.quietText}>일정 시작 시간</Text>
+                        <View
+                          accessibilityRole="radiogroup"
+                          accessibilityLabel="일정 시작 시간"
+                          style={styles.ages}
+                        >
+                          {trialTimes.map((option) => (
+                            <Pressable
+                              key={option}
+                              accessibilityRole="radio"
+                              aria-checked={time === option}
+                              onPress={() => setTime(option)}
+                              style={({ pressed }) => [
+                                styles.age,
+                                (pressed || time === option) &&
+                                  styles.ageSelected,
+                              ]}
+                            >
+                              <Text style={styles.quietText}>{option}</Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </View>
                       <ActionButton
                         variant="primary"
                         label="오늘 일정에 담기"
+                        disabled={!time}
                         onPress={() => {
                           setScheduled(activity);
                           move(3);
@@ -391,7 +402,7 @@ export default function GuestGuide() {
                     <Text style={styles.quietText}>건너뛰기</Text>
                   </Pressable>
                 </>
-              ) : step === 3 ? (
+              ) : (
                 <>
                   <Text accessibilityRole="header" style={styles.title}>
                     오늘을 한 줄로 남겨볼까요?
@@ -410,7 +421,10 @@ export default function GuestGuide() {
                       accessibilityLabel="한 줄 일기"
                       multiline
                       maxLength={200}
-                      onChangeText={setDiary}
+                      onChangeText={(text) => {
+                        useGuestSave.setState({ draft: null });
+                        setDiary(text);
+                      }}
                       value={diary}
                       placeholder="예: 같이 웃었던 순간을 기억하고 싶다."
                       placeholderTextColor={colors.muted}
@@ -433,64 +447,6 @@ export default function GuestGuide() {
                   >
                     <Text style={styles.quietText}>건너뛰기</Text>
                   </Pressable>
-                </>
-              ) : (
-                <>
-                  <Text accessibilityRole="header" style={styles.title}>
-                    오늘 만든 기록을 저장할까요?
-                  </Text>
-                  <Text style={styles.body}>
-                    로그인하면{' '}
-                    {scheduled && savedNote
-                      ? '놀이와 한 줄 일기를'
-                      : scheduled
-                        ? '담아둔 놀이를'
-                        : '한 줄 일기를'}{' '}
-                    내 기록에 남길 수 있어요.
-                  </Text>
-                  {scheduled && (
-                    <View style={styles.card}>
-                      <Text style={styles.accent}>
-                        오늘의 활동 · {scheduled.durationMinutes}분
-                      </Text>
-                      <Text style={styles.cardTitle}>{scheduled.title}</Text>
-                      <Text style={styles.body}>{when}</Text>
-                      <Text style={styles.quietText}>일정 시작 시간</Text>
-                      <View
-                        accessibilityRole="radiogroup"
-                        accessibilityLabel="일정 시작 시간"
-                        style={styles.ages}
-                      >
-                        {trialTimes.map((option) => (
-                          <Pressable
-                            key={option}
-                            accessibilityRole="radio"
-                            aria-checked={time === option}
-                            onPress={() => setTime(option)}
-                            style={({ pressed }) => [
-                              styles.age,
-                              (pressed || time === option) &&
-                                styles.ageSelected,
-                            ]}
-                          >
-                            <Text style={styles.quietText}>{option}</Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                    </View>
-                  )}
-                  {savedNote !== '' && (
-                    <View style={styles.card}>
-                      <Text style={styles.accent}>한 줄 일기</Text>
-                      <Text style={styles.body}>{savedNote}</Text>
-                    </View>
-                  )}
-                  <ActionButton
-                    variant="primary"
-                    label="로그인하고 저장하기"
-                    disabled={!!scheduled && !time}
-                    onPress={openLogin}
-                  />
                 </>
               )}
             </StepContent>
