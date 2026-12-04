@@ -53,6 +53,7 @@ try {
   await page.waitForURL('**/login');
   await page.goBack();
   await heading('블록으로 작은 집 만들기').waitFor();
+  await page.getByRole('radio', { name: '16:00', exact: true }).click();
   await button('오늘 일정에 담기').click();
   const diary = page.getByRole('textbox', { name: '한 줄 일기' });
   await diary.fill('아이가 지붕을 직접 만들었다.');
@@ -66,20 +67,21 @@ try {
     ),
   );
   await button('작성 마치기').click();
-  await heading('오늘 만든 기록을 저장할까요?').waitFor();
-  await page.getByText('아이가 지붕을 직접 만들었다.').waitFor();
-  assert.equal(await button('저장하지 않고 둘러보기').count(), 0);
-  await page.getByRole('radio', { name: '16:00', exact: true }).click();
-  await button('로그인하고 저장하기').click();
   await page.waitForURL(/\/login\?guestSave=true/);
-  await page.goBack();
-  await heading('오늘 만든 기록을 저장할까요?').waitFor();
-  assert.equal(
-    await page
-      .getByRole('radio', { name: '16:00', exact: true })
-      .getAttribute('aria-checked'),
-    'true',
-  );
+  await heading('오늘 만든 기록을 저장해요').waitFor();
+  await page.getByText('16:00 · 블록으로 작은 집 만들기').waitFor();
+  await page
+    .getByText('저장할 기록', { exact: true })
+    .locator('..')
+    .getByText('아이가 지붕을 직접 만들었다.')
+    .waitFor();
+  await page.getByRole('textbox', { name: '이메일', exact: true }).waitFor();
+  assert.equal(await button('저장하지 않고 둘러보기').count(), 0);
+  await button('이전 화면으로 돌아가기').click();
+  await heading('오늘을 한 줄로 남겨볼까요?').waitFor();
+  assert.equal(await diary.inputValue(), '아이가 지붕을 직접 만들었다.');
+  await button('이전 단계').click();
+  assert.equal(await radio('16:00').getAttribute('aria-checked'), 'true');
 
   await page.goto(site + '/guest-guide');
   await skip();
@@ -95,6 +97,24 @@ try {
   await page.goto(site + '/guest-guide');
   await button('바로 오늘 보기').click();
   await page.waitForURL('**/explore');
+  await page.goto(site + '/guest-guide');
+  await skip();
+  await skip();
+  await skip();
+  await page
+    .getByRole('textbox', { name: '한 줄 일기' })
+    .fill('일기만 적었어요.');
+  await button('작성 마치기').click();
+  await heading('오늘 만든 기록을 저장해요').waitFor();
+  await page
+    .getByText('저장할 기록', { exact: true })
+    .locator('..')
+    .getByText('일기만 적었어요.', { exact: true })
+    .waitFor();
+  assert.equal(await page.getByText(/함께 그림책 보기/).count(), 0);
+  await page.reload();
+  await heading('다시 만나 반가워요').waitFor();
+  assert.equal(await page.getByText('저장할 기록').count(), 0);
   assert.deepEqual(calls, []);
   console.log(
     'PASS guided entry, back, login return, drafts, skip and API isolation',

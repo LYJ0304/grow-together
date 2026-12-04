@@ -42,6 +42,14 @@ export function AuthScreen({ mode }: AuthScreenProps) {
     trial?: string;
     guestSave?: string;
   }>();
+  const saveDraft = useGuestSave((state) =>
+    guestSave === 'true' ? state.draft : null,
+  );
+  const switchLabel = isSignup
+    ? '로그인'
+    : saveDraft
+      ? '가입하고 저장하기'
+      : '회원가입';
   const continuationParams =
     guestSave === 'true' ? { guestSave } : trial === 'true' ? { trial } : {};
   const pending = useRef(false);
@@ -274,11 +282,42 @@ export function AuthScreen({ mode }: AuthScreenProps) {
             accessible={false}
           />
           <Text accessibilityRole="header" style={styles.title}>
-            {isSignup ? '함께 시작해요' : '다시 만나 반가워요'}
+            {saveDraft
+              ? isSignup
+                ? '가입하고 기록을 저장해요'
+                : '오늘 만든 기록을 저장해요'
+              : isSignup
+                ? '함께 시작해요'
+                : '다시 만나 반가워요'}
           </Text>
           <Text style={styles.subtitle}>
-            {isSignup ? '우리 가족의 새로운 일상' : '우리의 일상을 이어가요.'}
+            {saveDraft
+              ? isSignup
+                ? '가입한 뒤 로그인하면 아래 기록이 저장돼요.'
+                : '로그인하면 아래 기록을 내 계정에 저장해요.'
+              : isSignup
+                ? '우리 가족의 새로운 일상'
+                : '우리의 일상을 이어가요.'}
           </Text>
+          {saveDraft && (
+            <View style={styles.saveSummary}>
+              <Text style={styles.saveLabel}>저장할 기록</Text>
+              {saveDraft.todo && (
+                <Text style={styles.saveEntry}>
+                  {saveDraft.todo.scheduledTime.slice(0, 5)} ·{' '}
+                  {saveDraft.todo.planName}
+                </Text>
+              )}
+              {saveDraft.diary !== '' && (
+                <View style={styles.saveDiary}>
+                  <Text style={styles.saveLabel}>한 줄 일기</Text>
+                  <Text style={styles.saveEntry} numberOfLines={2}>
+                    {saveDraft.diary}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
           {isSignup
             ? field('name', '이름', '서비스에서 사용할 이름을 입력해 주세요', {
                 autoComplete: 'name',
@@ -366,7 +405,15 @@ export function AuthScreen({ mode }: AuthScreenProps) {
             <ActionButton
               variant="primary"
               disabled={busy}
-              label={busy ? '처리 중…' : isSignup ? '가입하기' : '로그인'}
+              label={
+                busy
+                  ? '처리 중…'
+                  : isSignup
+                    ? '가입하기'
+                    : saveDraft
+                      ? '로그인하고 저장하기'
+                      : '로그인'
+              }
               onPress={() => void submit()}
             />
           </View>
@@ -375,9 +422,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
               {isSignup ? '이미 계정이 있나요?' : '처음이신가요?'}
             </Text>
             {busy ? (
-              <Text style={styles.switchLink}>
-                {isSignup ? '로그인' : '회원가입'}
-              </Text>
+              <Text style={styles.switchLink}>{switchLabel}</Text>
             ) : (
               <Link
                 replace
@@ -388,9 +433,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
                 asChild
               >
                 <Pressable accessibilityRole="link" style={styles.switchTarget}>
-                  <Text style={styles.switchLink}>
-                    {isSignup ? '로그인' : '회원가입'}
-                  </Text>
+                  <Text style={styles.switchLink}>{switchLabel}</Text>
                 </Pressable>
               </Link>
             )}
@@ -498,6 +541,18 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.section,
   },
+  saveSummary: {
+    padding: spacing.md,
+    gap: spacing.sm,
+    marginBottom: spacing.section,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  saveDiary: { gap: spacing.xs },
+  saveLabel: { ...typography.caption, color: colors.muted },
+  saveEntry: { ...typography.body, color: colors.heading },
   field: { marginBottom: spacing.lg },
   fieldLabel: { ...typography.caption, color: colors.text, marginBottom: 6 },
   inputRow: {

@@ -71,14 +71,23 @@ try {
     await page.goto(site + '/guest-guide');
     await button('건너뛰기').click();
     await button('추천 보기').click();
+    await page.getByRole('radio', { name: '16:00', exact: true }).click();
     await button('오늘 일정에 담기').click();
     await page.getByRole('textbox', { name: '한 줄 일기' }).fill(note);
     await button('작성 마치기').click();
-    assert.equal(await button('로그인하고 저장하기').isDisabled(), true);
-    await page.getByRole('radio', { name: '16:00' }).click();
-    await button('로그인하고 저장하기').click();
+    await page
+      .getByRole('heading', { name: '오늘 만든 기록을 저장해요' })
+      .waitFor();
+    await page.getByText('16:00 · 함께 그림책 보기').waitFor();
+    await page
+      .getByText('저장할 기록', { exact: true })
+      .locator('..')
+      .getByText(note, { exact: true })
+      .waitFor();
     if (scenario === 'existing') {
-      await page.getByRole('link', { name: '회원가입', exact: true }).click();
+      await page
+        .getByRole('link', { name: '가입하고 저장하기', exact: true })
+        .click();
       await page.waitForURL(/\/signup\?guestSave=true/);
       await page.getByRole('link', { name: '로그인', exact: true }).click();
       await page.waitForURL(/\/login\?guestSave=true/);
@@ -91,7 +100,7 @@ try {
       await page
         .getByLabel('비밀번호', { exact: true })
         .fill('testPassword123!');
-      await button('로그인').click();
+      await button('로그인하고 저장하기').click();
     };
     await login();
     await page.getByText('이메일 또는 비밀번호를 확인해 주세요.').waitFor();
