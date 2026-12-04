@@ -97,8 +97,8 @@ try {
     if (width === 1024) {
       await button('로그인하고 이어서').click();
       await page.waitForURL(/\/login\?trial=true/);
-      await page.getByRole('link', { name: '회원가입', exact: true }).click();
-      await page.waitForURL(/\/signup\?trial=true/);
+      await page.getByRole('tab', { name: '회원가입', exact: true }).click();
+      await page.waitForURL(/\/login\?trial=true/);
       await page
         .getByRole('textbox', { name: '이름', exact: true })
         .fill('체험 보호자');

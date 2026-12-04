@@ -94,7 +94,7 @@ try {
   );
   assert.equal(await heading('마이페이지').count(), 0);
 
-  await page.getByRole('link', { name: '회원가입', exact: true }).click();
+  await page.getByRole('tab', { name: '회원가입', exact: true }).click();
   await heading('함께 시작해요').waitFor();
   const signup = async () => {
     await page
@@ -118,10 +118,10 @@ try {
   await page
     .getByText('가입이 완료되었어요. 로그인해 주세요.', { exact: true })
     .waitFor();
-  await page.getByRole('link', { name: '회원가입', exact: true }).click();
+  await page.getByRole('tab', { name: '회원가입', exact: true }).click();
   await signup();
   await page.getByText('이미 가입된 이메일이에요.', { exact: true }).waitFor();
-  await page.getByRole('link', { name: '로그인', exact: true }).click();
+  await page.getByRole('tab', { name: '로그인', exact: true }).click();
   await heading('다시 만나 반가워요').waitFor();
   await fillLogin('wrong-password');
   await page

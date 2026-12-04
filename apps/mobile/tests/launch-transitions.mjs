@@ -176,12 +176,14 @@ try {
   );
   await waitFor('location.pathname === "/login"');
   await waitFor(
-    `[...document.querySelectorAll('[role="link"]')].some(node => node.textContent.trim() === '회원가입')`,
+    `[...document.querySelectorAll('[role="tab"]')].some(node => node.textContent.trim() === '회원가입')`,
   );
   await evaluate(
-    `[...document.querySelectorAll('[role="link"]')].find(node => node.textContent.trim() === '회원가입').click()`,
+    `[...document.querySelectorAll('[role="tab"]')].find(node => node.textContent.trim() === '회원가입').click()`,
   );
-  await waitFor('location.pathname === "/signup"');
+  await waitFor(
+    `location.pathname === "/login" && [...document.querySelectorAll('[role="tab"]')].some(node => node.textContent.trim() === '회원가입' && node.getAttribute('aria-selected') === 'true')`,
+  );
 } finally {
   socket.close();
 }
