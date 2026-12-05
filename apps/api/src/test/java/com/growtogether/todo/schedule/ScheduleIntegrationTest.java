@@ -24,6 +24,7 @@ class ScheduleIntegrationTest {
     @Autowired ChildProfileRepository children;
     @Autowired ScheduleGenerationService generation;
     @Autowired ScheduleBatchService batch;
+    @Autowired GuestSchedulePreviewService guestPreviews;
     @MockitoBean ScheduleWorkerClient worker;
     @Test void personalizesWithoutTransactionAndSavesOnlyConfirmedCandidates() {
         var owner = users.save(new User("Owner","schedule-"+System.nanoTime()+"@example.com","test")).getId();
@@ -48,6 +49,34 @@ class ScheduleIntegrationTest {
         assertThat(todos.findByUserIdAndScheduledDateOrderByScheduledTimeAsc(owner,date)).hasSize(1);
         assertThat(todos.findByUserIdAndScheduledDateOrderByScheduledTimeAsc(other,date)).hasSize(1);
     }
+    @Test void guestPreviewUsesSharedValidationWithoutReadingOrWritingAccountSchedules() {
+        var date = LocalDate.now(java.time.ZoneOffset.UTC);
+        var owner = users.save(new User("Owner", "guest-preview-" + System.nanoTime() + "@example.com", "test")).getId();
+        todos.save(new Todo(owner, "Existing private activity", null, date, LocalTime.of(9, 0)));
+        var input = new GuestPreviewRequest(date, GuestAgeBand.MONTHS_24_35, GuestSituation.PLAY,
+                new Window(LocalTime.of(9, 0), LocalTime.of(9, 10)));
+        when(worker.generate(any())).thenAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            WorkerRequest request = call.getArgument(0);
+            assertThat(request.childContext()).isNull();
+            assertThat(request.existingSchedules()).isEmpty();
+            assertThat(request.activityFeedback()).isEmpty();
+            assertThat(request.maxCandidates()).isEqualTo(1);
+            return new WorkerResponse(date,
+                    List.of(new WorkerCandidate("Read", null, date, LocalTime.of(9, 6), 5)), List.of());
+        });
+        assertThatThrownBy(() -> guestPreviews.preview(input))
+                .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode().value()).isEqualTo(502));
+
+        doReturn(new WorkerResponse(date,
+                List.of(new WorkerCandidate("Read", null, date, LocalTime.of(9, 0), 5)), List.of()))
+                .when(worker).generate(any());
+        assertThat(guestPreviews.preview(input).candidates()).hasSize(1);
+        assertThat(todos.findByUserIdAndScheduledDateOrderByScheduledTimeAsc(owner, date))
+                .extracting(Todo::getPlanName).containsExactly("Existing private activity");
+    }
+
     @Test void rejectsUnknownExistingDurationBeforeModelAndBatchIsAllOrNothing() {
         var owner = users.save(new User("Owner","legacy-"+System.nanoTime()+"@example.com","test")).getId();
         var date = LocalDate.of(2026,11,11);

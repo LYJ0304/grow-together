@@ -82,3 +82,22 @@ confirmation serialization). Mobile `tests/schedule-ui.mjs` exercises a 320px la
 selection, failure preservation, uncertain save inspection and conflict/success.
 Actual model quality, real-device keyboard/picker behavior and production deployment
 are separate from mocked provider and browser validation.
+
+## Guest schedule preview
+
+`POST /api/v1/todos/guest-preview` accepts a local date (within one day of the UTC
+date), an optional age band and situation, and one whole-minute 5–20 minute
+window. Spring maps the selections to fixed prompt text and requests one activity
+through the existing Worker. Guest preview uses no account, profile, history or
+existing Todos. It uses the same result validation with the guest window as the
+time budget and performs no writes.
+
+Each API instance admits up to two concurrent guest generations and 12 Worker
+calls in a rolling minute. A duplicate while generation is running gets 429.
+Successful previews are cached for two minutes by the complete guest request, with
+at most 128 entries per instance. These limits are process-local and reset on
+restart. They apply only to the guest preview path.
+
+After sign-in, saving the selected guest candidate uses the authenticated batch
+endpoint. Conflict checks run with the account's current schedule and activity
+budget before writing. The one-line diary remains a separate save operation.

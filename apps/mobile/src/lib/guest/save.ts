@@ -3,11 +3,11 @@ import { ApiError } from '../api/errors';
 import type { AuthSession } from '../features/auth';
 import { createDiaryApi } from '../features/diary/diaryApi';
 import { createTodoApi } from '../features/todo/todoApi';
-import type { TodoRequest } from '../features/todo/types';
+import type { ScheduleCandidate } from '../features/todo/types';
 
 export type GuestDraft = {
   date: string;
-  todo: TodoRequest | null;
+  todo: ScheduleCandidate | null;
   diary: string;
 };
 
@@ -65,17 +65,20 @@ export async function saveGuestRecords(client: AuthSession, epoch: number) {
         (item) =>
           item.planName === input.planName &&
           item.content === input.content &&
-          item.scheduledDate === input.scheduledDate &&
+          item.scheduledDate === draft.date &&
           item.scheduledTime.slice(0, 5) === input.scheduledTime.slice(0, 5) &&
           item.durationMinutes === input.durationMinutes,
       );
       if (matching) todo = 'saved';
       else if (todo !== 'uncertain') {
         try {
-          await api.createTodo(input);
+          await api.saveSchedule(draft.date, [input]);
           todo = 'saved';
         } catch (error) {
-          todo = failure(error);
+          todo =
+            error instanceof ApiError && error.status === 409
+              ? 'conflict'
+              : failure(error);
         }
       }
     } catch {

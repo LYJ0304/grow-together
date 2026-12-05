@@ -74,7 +74,12 @@ export default function GuestSaveScreen() {
           </Text>
           <View accessibilityLiveRegion="polite" style={styles.results}>
             {draft.todo && (
-              <Text style={styles.body}>일정 · {resultLabels[todo]}</Text>
+              <Text style={styles.body}>
+                일정 ·{' '}
+                {todo === 'conflict'
+                  ? '기존 일정이나 활동 시간 설정과 맞지 않아요'
+                  : resultLabels[todo]}
+              </Text>
             )}
             {draft.diary !== '' && (
               <Text style={styles.body}>일기 · {resultLabels[diary]}</Text>

@@ -18,7 +18,10 @@ public class ScheduleGenerationService {
 
     // The read transaction ends before the model call; generation never saves Todos.
     public Preview generate(Long userId, GenerateRequest request) {
-        var context = contexts.read(userId, request.date());
+        return generate(request, contexts.read(userId, request.date()));
+    }
+
+    Preview generate(GenerateRequest request, Context context) {
         var input = new WorkerRequest(request.date(), request.instructions() == null || request.instructions().isBlank()
                 ? "아이와 함께할 부담 없는 활동을 제안해주세요." : request.instructions().trim(),
                 request.availableWindows(), context.existing(), request.limit(), context.child(), context.activityFeedback(), context.activityFeedbackTruncated());

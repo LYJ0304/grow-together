@@ -430,6 +430,37 @@ paths:
         '502': { $ref: '#/components/responses/ScheduleUpstreamError' }
         '503': { $ref: '#/components/responses/ScheduleUnavailable' }
         '504': { $ref: '#/components/responses/ScheduleTimeout' }
+  /api/v1/todos/guest-preview:
+    post:
+      operationId: previewGuestSchedule
+      summary: Generate one guest activity without saving
+      description: >-
+        Generates a preview using only the selected age band, situation and time window.
+        The date must be within one day of the current UTC date. No account data is read
+        or written. Results may be reused for identical inputs for up to two minutes.
+        Concurrent and rolling request limits apply per API instance.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuestSchedulePreviewRequest' }
+      responses:
+        '200':
+          description: At most one activity across the scheduled and unscheduled lists
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SchedulePreview' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429':
+          description: Guest generation limit reached or an identical request is already running
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502': { $ref: '#/components/responses/ScheduleUpstreamError' }
+        '503': { $ref: '#/components/responses/ScheduleUnavailable' }
+        '504': { $ref: '#/components/responses/ScheduleTimeout' }
   /api/v1/todos/batch:
     post:
       operationId: confirmSchedule
@@ -1094,6 +1125,20 @@ components:
         planName: { type: string, minLength: 1, maxLength: 80 }
         content: { type: [string, 'null'], maxLength: 255 }
         durationMinutes: { type: integer, minimum: 1, maximum: 1440 }
+    GuestSchedulePreviewRequest:
+      type: object
+      required: [date, window]
+      properties:
+        date: { type: string, format: date }
+        ageBand:
+          type: [string, 'null']
+          enum: [MONTHS_0_5, MONTHS_6_11, MONTHS_12_17, MONTHS_18_23, MONTHS_24_35, MONTHS_36_47, null]
+        situation:
+          type: [string, 'null']
+          enum: [PLAY, QUIET, ROUTINE, null]
+        window:
+          description: Whole-minute local times forming a same-day window of 5 to 20 minutes.
+          $ref: '#/components/schemas/ScheduleWindow'
     SchedulePreview:
       type: object
       required: [date, candidates, unscheduled]
