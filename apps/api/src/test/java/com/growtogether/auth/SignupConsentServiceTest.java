@@ -18,7 +18,7 @@ class SignupConsentServiceTest {
         var time = Instant.parse("2026-11-29T00:00:00Z");
         var auth = new AuthService(new SignupConsentPolicy("t1", "p1"), users,
             mock(AuthSessionRepository.class), mock(RefreshTokenRepository.class), encoder,
-            mock(JwtTokenProvider.class), Clock.fixed(time, ZoneOffset.UTC), 3600);
+            mock(JwtTokenProvider.class), Clock.fixed(time, ZoneOffset.UTC), 3600, 7200);
         assertThatThrownBy(() -> auth.signup(new SignUpRequest("이름", "p@example.com", "password123", true, true, "old", "p1")))
             .isInstanceOf(AuthException.class);
         verifyNoInteractions(users);

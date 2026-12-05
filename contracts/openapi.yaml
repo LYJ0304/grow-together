@@ -324,8 +324,11 @@ paths:
       summary: Rotate a refresh token and issue a new access JWT
       description: >-
         Authenticated by the refresh token in the JSON body; no access JWT is required.
-        Session lifetime is absolute (14 days by default). Reuse of a previously consumed
-        refresh token revokes that session, including its access JWTs. Clients must serialize
+        A successful rotation extends the inactivity deadline (30 days by default) up to
+        the fixed session deadline (180 days from login by default). Legacy sessions keep
+        their existing deadline until their first successful rotation, which starts
+        the new policy. Reuse of a previously consumed refresh token revokes that
+        session, including its access JWTs. Clients must serialize
         refresh requests and atomically replace stored refresh tokens after success.
       security: []
       requestBody:
