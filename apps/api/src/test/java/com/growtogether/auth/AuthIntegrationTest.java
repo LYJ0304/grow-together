@@ -15,6 +15,7 @@ import com.growtogether.auth.dto.TokenRequest;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -39,6 +40,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -69,6 +71,7 @@ class AuthIntegrationTest {
     }
 
     @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
     @Autowired AuthRepository users;
     @Autowired AuthSessionRepository sessions;
     @Autowired RefreshTokenRepository refreshTokens;
@@ -217,9 +220,52 @@ class AuthIntegrationTest {
     @Test
     void expiredRefreshSessionCannotBeRenewed() throws Exception {
         TokenPair pair = registeredLogin();
-        clock.set(START.plusSeconds(1209600));
+        clock.set(START.plus(30, ChronoUnit.DAYS));
         refresh(pair.refresh()).andExpect(status().isUnauthorized());
         refresh("unknown-token").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refreshExtendsIdleExpiryButStopsAtTheAbsoluteLimit() throws Exception {
+        TokenPair pair = registeredLogin();
+        for (int day = 29; day <= 174; day += 29) {
+            clock.set(START.plus(day, ChronoUnit.DAYS));
+            pair = tokens(refresh(pair.refresh()).andExpect(status().isOk()).andReturn());
+        }
+        Instant deadline = START.plus(180, ChronoUnit.DAYS);
+        clock.set(deadline.minusSeconds(10));
+        var result = refresh(pair.refresh()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.expiresIn").value(10)).andReturn();
+        TokenPair finalPair = tokens(result);
+        clock.set(deadline);
+        refresh(finalPair.refresh()).andExpect(status().isUnauthorized());
+        protectedRequest(finalPair.access()).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void legacySessionKeepsItsOldExpiryUntilFirstValidRotation() throws Exception {
+        TokenPair pair = registeredLogin();
+        var id = sessions.findAll().getFirst().getId();
+        jdbc.update("UPDATE auth_sessions SET absolute_expires_at = NULL, expires_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(START.plus(14, ChronoUnit.DAYS)), id);
+        Instant renewal = START.plus(13, ChronoUnit.DAYS);
+        clock.set(renewal);
+        refresh(pair.refresh()).andExpect(status().isOk());
+        AuthSession renewed = sessions.findById(id).orElseThrow();
+        assertThat(renewed.getExpiresAt()).isEqualTo(renewal.plus(30, ChronoUnit.DAYS));
+        assertThat(renewed.getAbsoluteExpiresAt()).isEqualTo(renewal.plus(180, ChronoUnit.DAYS));
+    }
+
+    @Test
+    void expiredLegacySessionCannotEnterTheNewPolicy() throws Exception {
+        TokenPair pair = registeredLogin();
+        var id = sessions.findAll().getFirst().getId();
+        Instant legacyDeadline = START.plus(14, ChronoUnit.DAYS);
+        jdbc.update("UPDATE auth_sessions SET absolute_expires_at = NULL, expires_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(legacyDeadline), id);
+        clock.set(legacyDeadline);
+        refresh(pair.refresh()).andExpect(status().isUnauthorized());
+        assertThat(sessions.findById(id).orElseThrow().getAbsoluteExpiresAt()).isNull();
     }
 
     @Test

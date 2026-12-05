@@ -25,7 +25,8 @@ app:
   jwt:
     secret: ${JWT_SECRET:}
     access-token-seconds: ${JWT_ACCESS_TOKEN_SECONDS:900}
-    refresh-session-seconds: ${JWT_REFRESH_SESSION_SECONDS:1209600}
+    refresh-idle-seconds: ${JWT_REFRESH_IDLE_SECONDS:2592000}
+    refresh-max-seconds: ${JWT_REFRESH_MAX_SECONDS:15552000}
   storage:
     s3:
       region: ${STORAGE_S3_REGION:${AWS_REGION}}

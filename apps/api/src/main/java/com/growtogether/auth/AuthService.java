@@ -11,6 +11,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -34,15 +35,19 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokens;
     private final Clock clock;
-    private final long sessionSeconds;
+    private final long idleSeconds;
+    private final long maxSeconds;
     private final SecureRandom random = new SecureRandom();
     private final String dummyPasswordHash;
 
     public AuthService(SignupConsentPolicy consentPolicy, AuthRepository users, AuthSessionRepository sessions,
             RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokens, Clock clock,
-            @Value("${app.jwt.refresh-session-seconds}") long sessionSeconds) {
-        if (sessionSeconds <= 0) throw new IllegalArgumentException("Refresh session lifetime must be positive");
+            @Value("${app.jwt.refresh-idle-seconds}") long idleSeconds,
+            @Value("${app.jwt.refresh-max-seconds}") long maxSeconds) {
+        if (idleSeconds <= 0 || maxSeconds < idleSeconds) {
+            throw new IllegalArgumentException("Refresh idle lifetime must be positive and no longer than the maximum");
+        }
         this.consentPolicy = consentPolicy;
         this.users = users;
         this.sessions = sessions;
@@ -50,7 +55,8 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtTokens = jwtTokens;
         this.clock = clock;
-        this.sessionSeconds = sessionSeconds;
+        this.idleSeconds = idleSeconds;
+        this.maxSeconds = maxSeconds;
         this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -85,7 +91,7 @@ public class AuthService {
             throw new AuthException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid email or password");
         }
         AuthSession session = new AuthSession(user.getId(),
-                clock.instant().truncatedTo(ChronoUnit.SECONDS).plusSeconds(sessionSeconds));
+                clock.instant().truncatedTo(ChronoUnit.SECONDS), idleSeconds, maxSeconds);
         sessions.save(session);
         return response(session, issueRefreshToken(session));
     }
@@ -96,7 +102,8 @@ public class AuthService {
         String hash = tokenHash(rawToken);
         UUID sessionId = refreshTokens.findSessionIdByTokenHash(hash).orElseThrow(AuthService::invalidRefreshToken);
         AuthSession session = sessions.findLockedById(sessionId).orElseThrow(AuthService::invalidRefreshToken);
-        if (!session.isActive(clock.instant())) throw invalidRefreshToken();
+        Instant now = clock.instant();
+        if (!session.isActive(now)) throw invalidRefreshToken();
         // Read after the session lock so concurrent rotations see the latest used flag.
         RefreshToken token = refreshTokens.findById(hash).orElseThrow(AuthService::invalidRefreshToken);
         if (token.isUsed()) {
@@ -104,6 +111,7 @@ public class AuthService {
             throw invalidRefreshToken();
         }
         token.markUsed();
+        session.renew(now.truncatedTo(ChronoUnit.SECONDS), idleSeconds, maxSeconds);
         return response(session, issueRefreshToken(session));
     }
 
