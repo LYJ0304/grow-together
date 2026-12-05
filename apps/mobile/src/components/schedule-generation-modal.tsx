@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from '@/components/safe-area-view';
 import { useAuth } from './auth-provider';
 import { ActionButton } from './action-button';
+import { ScheduleCandidateSummary } from './schedule-candidate-summary';
 import { createTodoApi } from '../lib/features/todo/todoApi';
 import type { SchedulePreview, TodoResponse } from '../lib/features/todo/types';
 import { ApiError } from '../lib/api/errors';
@@ -316,19 +317,16 @@ export function ScheduleGenerationModal({
                             backgroundColor: selected.includes(i)
                               ? colors.tint
                               : colors.surface,
+                            borderColor: selected.includes(i)
+                              ? colors.primary
+                              : colors.controlBorder,
                           },
                         ]}
                       >
-                        <Text style={{ color: colors.text }}>
-                          {selected.includes(i) ? '✓ ' : ''}
-                          {c.scheduledTime.slice(0, 5)} · {c.planName} ·{' '}
-                          {c.durationMinutes}분
-                        </Text>
-                        {c.content ? (
-                          <Text style={{ color: colors.text }}>
-                            {c.content}
-                          </Text>
-                        ) : null}
+                        {selected.includes(i) && (
+                          <Text style={{ color: colors.onTint }}>✓ 선택됨</Text>
+                        )}
+                        <ScheduleCandidateSummary candidate={c} />
                       </Pressable>
                     ))}
                     {preview.unscheduled.map((c, i) => (

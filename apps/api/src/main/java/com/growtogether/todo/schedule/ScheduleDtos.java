@@ -3,6 +3,7 @@ package com.growtogether.todo.schedule;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -18,6 +19,30 @@ public final class ScheduleDtos {
             @NotNull @Size(min=1,max=10) List<@NotNull @Valid Window> availableWindows,
             @Min(1) @Max(10) Integer maxCandidates) {
         public int limit() { return maxCandidates == null ? 5 : maxCandidates; }
+    }
+    public enum GuestAgeBand {
+        MONTHS_0_5("0~5"), MONTHS_6_11("6~11"), MONTHS_12_17("12~17"),
+        MONTHS_18_23("18~23"), MONTHS_24_35("24~35"), MONTHS_36_47("36~47");
+
+        final String months;
+        GuestAgeBand(String months) { this.months = months; }
+    }
+    public enum GuestSituation {
+        PLAY("집 안에서 할 놀이"), QUIET("잠들기 전 차분한 시간"), ROUTINE("정리·준비 습관");
+
+        final String description;
+        GuestSituation(String description) { this.description = description; }
+    }
+    public record GuestPreviewRequest(@NotNull LocalDate date, GuestAgeBand ageBand,
+            GuestSituation situation, @NotNull @Valid Window window) {
+        @com.fasterxml.jackson.annotation.JsonIgnore
+        @AssertTrue public boolean isSupportedWindow() {
+            if (window == null || window.start() == null || window.end() == null) return true;
+            long minutes = Duration.between(window.start(), window.end()).toMinutes();
+            return window.start().equals(window.start().truncatedTo(java.time.temporal.ChronoUnit.MINUTES))
+                    && window.end().equals(window.end().truncatedTo(java.time.temporal.ChronoUnit.MINUTES))
+                    && minutes >= 5 && minutes <= 20;
+        }
     }
     public record Candidate(@NotBlank @Size(max=80) String planName, @Size(max=255) String content,
             @NotNull LocalTime scheduledTime, @NotNull @Min(1) @Max(1440) Integer durationMinutes) {}

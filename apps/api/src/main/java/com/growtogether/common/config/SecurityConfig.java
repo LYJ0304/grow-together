@@ -31,6 +31,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, AUTH_ENDPOINTS.toArray(String[]::new)).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/todos/guest-preview").permitAll()
                         .requestMatchers("/api/health", "/actuator/health").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**",
                                 "/v3/api-docs/swagger-config", "/openapi.yaml").permitAll()

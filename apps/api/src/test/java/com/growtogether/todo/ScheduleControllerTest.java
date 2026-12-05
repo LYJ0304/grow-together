@@ -24,12 +24,39 @@ class ScheduleControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean ScheduleGenerationService generation;
     @MockitoBean ScheduleBatchService batch;
+    @MockitoBean GuestSchedulePreviewService guestPreviews;
     @MockitoBean JwtDecoder decoder;
+
+    @Test void guestCanPreviewWithoutAuthentication() throws Exception {
+        mvc.perform(post("/api/v1/todos/guest-preview").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"date":"2026-11-10","ageBand":"MONTHS_24_35","situation":"PLAY",
+                     "window":{"start":"09:00","end":"09:10"}}
+                    """))
+                .andExpect(status().isOk());
+    }
+
+    @Test void rejectsInvalidGuestInputsAndKeepsBatchPrivate() throws Exception {
+        for (String body : new String[]{
+            """
+            {"date":"2026-11-10","ageBand":"MONTHS_99","window":{"start":"09:00","end":"09:10"}}
+            """,
+            """
+            {"date":"2026-11-10","window":{"start":"09:00","end":"10:00"}}
+            """
+        }) {
+            mvc.perform(post("/api/v1/todos/guest-preview").contentType(MediaType.APPLICATION_JSON)
+                    .content(body)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/v1/todos/batch").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(generation, batch, guestPreviews);
+    }
 
     @Test void requiresAuthentication() throws Exception {
         mvc.perform(post("/api/v1/todos/generate").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
-        verifyNoInteractions(generation,batch);
+        verifyNoInteractions(generation, batch, guestPreviews);
     }
     @Test void rejectsInvalidWindowsAndCandidates() throws Exception {
         for (String content : new String[]{
@@ -41,7 +68,7 @@ class ScheduleControllerTest {
         mvc.perform(post("/api/v1/todos/batch").with(jwt().jwt(j->j.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"date\":\"2026-11-10\",\"candidates\":[{\"planName\":\"read\",\"scheduledTime\":\"09:00\",\"durationMinutes\":0}]}"))
                 .andExpect(status().isBadRequest());
-        verifyNoInteractions(generation,batch);
+        verifyNoInteractions(generation, batch, guestPreviews);
     }
     @Test void rejectsEmptyGenerationAndBatchWithoutCallingWorker() throws Exception {
         for (String operation : new String[]{"generate", "batch"}) {

@@ -10,7 +10,7 @@ const browser = await chromium.launch({
 const note = '함께 책을 읽었다.';
 
 try {
-  for (const scenario of ['retry', 'existing', 'unknown']) {
+  for (const scenario of ['retry', 'existing', 'unknown', 'conflict']) {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
     });
@@ -39,13 +39,41 @@ try {
         signedIn = true;
         return route.fulfill({ json: tokens });
       }
+      if (path.endsWith('/todos/guest-preview')) {
+        assert.equal(signedIn, false);
+        assert.equal(request.headers().authorization, undefined);
+        return route.fulfill({
+          json: {
+            date: request.postDataJSON().date,
+            candidates: [
+              {
+                planName: '함께 그림책 보기',
+                content: '그림을 가리켜요.',
+                scheduledTime: '16:00:00',
+                durationMinutes: 5,
+              },
+            ],
+            unscheduled: [],
+          },
+        });
+      }
       if (!signedIn) unauthenticatedCalls.push(path);
+      if (path.endsWith('/todos/batch')) {
+        assert.equal(signedIn, true);
+        const { date, candidates } = request.postDataJSON();
+        if (scenario === 'conflict')
+          return route.fulfill({ status: 409, json: { code: 'CONFLICT' } });
+        todos.push({
+          ...candidates[0],
+          scheduledDate: date,
+          id: 1,
+          completed: false,
+        });
+        if (scenario === 'unknown') return route.abort();
+        return route.fulfill({ status: 201, json: todos });
+      }
       if (path.endsWith('/todos')) {
-        if (request.method() === 'POST') {
-          todos.push({ ...request.postDataJSON(), id: 1, completed: false });
-          if (scenario === 'unknown') return route.abort();
-          return route.fulfill({ status: 201, json: { message: 'saved' } });
-        }
+        assert.equal(request.method(), 'GET');
         return route.fulfill({ json: todos });
       }
       if (path.endsWith('/diary') && request.method() === 'POST') {
@@ -72,6 +100,7 @@ try {
     await button('건너뛰기').click();
     await button('추천 보기').click();
     await page.getByRole('radio', { name: '16:00', exact: true }).click();
+    await button('일정 추천 받기').click();
     await button('오늘 일정에 담기').click();
     await page.getByRole('textbox', { name: '한 줄 일기' }).fill(note);
     await button('작성 마치기').click();
@@ -121,6 +150,17 @@ try {
     assert.equal(diaryAttempts, 0);
     await login();
 
+    if (scenario === 'conflict') {
+      await page
+        .getByText('일정 · 기존 일정이나 활동 시간 설정과 맞지 않아요')
+        .waitFor();
+      await page.getByText('일기 · 저장 완료').waitFor();
+      assert.equal(todos.length, 0);
+      assert.equal(diaryWrites[0].content, note);
+      assert.deepEqual(unauthenticatedCalls, []);
+      await page.close();
+      continue;
+    }
     if (scenario === 'existing') {
       await page.getByText('일정 · 저장 완료').waitFor();
       await page.getByText(/이 날짜에 이미 작성한 일기가 있어요/).waitFor();

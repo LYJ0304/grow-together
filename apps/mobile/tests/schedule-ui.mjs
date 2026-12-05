@@ -74,13 +74,20 @@ try {
   });
   const click = (n) =>
     page.getByRole('button', { name: n, exact: true }).click();
-  await page.goto(base + '/todo', { waitUntil: 'commit', timeout: 120000 });
-  await click('활동 추천받기');
+  const openRecommendations = async () => {
+    await click('일정 추가');
+    await click('AI 활동 추천');
+  };
+  await page.goto(base + '/calendar', { waitUntil: 'commit', timeout: 120000 });
+  await openRecommendations();
   await page
     .getByLabel('일정 생성 요청사항', { exact: true })
     .fill('집에서 놀기');
   await click('일정 생성하기');
-  await page.getByRole('alert').waitFor();
+  await page
+    .getByRole('alert')
+    .filter({ hasText: '요청을 처리하지 못했어요' })
+    .waitFor();
   assert.equal(
     await page.getByLabel('일정 생성 요청사항', { exact: true }).inputValue(),
     '집에서 놀기',
@@ -126,8 +133,10 @@ try {
     .getByRole('heading', { name: '현재 서버 일정', exact: true })
     .waitFor();
   await click('닫기');
-  await page.getByText('책 읽기', { exact: true }).waitFor();
-  await click('활동 추천받기');
+  await page
+    .getByRole('button', { name: '책 읽기 메뉴', exact: true })
+    .waitFor();
+  await openRecommendations();
   await click('일정 생성하기');
   await page.getByRole('checkbox', { name: '책 읽기', exact: true }).waitFor();
   saveMode = 'conflict';
@@ -154,7 +163,7 @@ try {
   await page.route('**/api/v1/todos/generate', (r) => {
     held = r;
   });
-  await click('활동 추천받기');
+  await openRecommendations();
   await click('일정 생성하기');
   await page
     .getByRole('button', { name: '생성 취소하고 닫기', exact: true })

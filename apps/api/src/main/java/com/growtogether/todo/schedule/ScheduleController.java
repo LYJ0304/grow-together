@@ -16,10 +16,16 @@ import static com.growtogether.todo.schedule.ScheduleDtos.*;
 public class ScheduleController {
     private final ScheduleGenerationService generation;
     private final ScheduleBatchService batches;
+    private final GuestSchedulePreviewService guestPreviews;
     @PostMapping("/generate")
     public Preview generate(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody GenerateRequest request) {
         return generation.generate(Long.valueOf(jwt.getSubject()), request);
     }
+    @PostMapping("/guest-preview")
+    public Preview guestPreview(@Valid @RequestBody GuestPreviewRequest request) {
+        return guestPreviews.preview(request);
+    }
+
     @PostMapping("/batch")
     @ResponseStatus(HttpStatus.CREATED)
     public List<TodoResponse> save(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody BatchRequest request) {
