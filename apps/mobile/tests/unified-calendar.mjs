@@ -109,7 +109,7 @@ try {
   await page.getByRole('button', { name: '그림책 읽기 메뉴' }).waitFor();
   await page.getByText('이날의 기록이 아직 없어요').waitFor();
   await day(25, '일기 있음').click();
-  await page.getByText('등록된 일정이 없어요.').waitFor();
+  await page.getByText('이날의 일정이 아직 없어요').waitFor();
   await page.getByText('책을 보며 웃었던 날', { exact: true }).waitFor();
   await page.getByRole('button', { name: '일정', exact: true }).click();
   assert.equal(

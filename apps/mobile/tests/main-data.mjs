@@ -62,7 +62,7 @@ try {
   await page.getByTestId('schedule-skeleton').waitFor();
   hold = undefined;
   release();
-  await page.getByRole('button', { name: '일정 2개', exact: true }).waitFor();
+  await page.getByLabel('계획한 활동 2', { exact: true }).waitFor();
   assert.equal(
     await page
       .getByTestId('home-summary')
@@ -107,9 +107,7 @@ try {
   failure = false;
   empty = true;
   await click('일정 다시 불러오기');
-  await page
-    .getByRole('button', { name: '+ 활동 추가하기', exact: true })
-    .waitFor();
+  await page.getByText('아직 계획된 활동이 없어요', { exact: true }).waitFor();
   // The date heading can render before the query's request effect runs.
   const midnightRead = page.waitForResponse(
     (response) =>

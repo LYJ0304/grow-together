@@ -1,3 +1,4 @@
+import { CalendarEmptyState } from './calendar-empty-state';
 import { ScheduleSkeleton } from './skeleton';
 import { isInitialLoading } from '../lib/loading-state';
 import { CalendarSectionHeader } from '@/components/calendar-section-header';
@@ -249,7 +250,7 @@ export function CalendarScheduleDay({
             {completionError}
           </Text>
         ) : null}
-        <View style={styles.listSurface}>
+        <View style={visibleTasks.length ? styles.listSurface : undefined}>
           {isInitialLoading(todos) ? (
             <ScheduleSkeleton />
           ) : todos.isPending ? (
@@ -271,7 +272,10 @@ export function CalendarScheduleDay({
               </Pressable>
             </View>
           ) : todos.data !== undefined && visibleTasks.length === 0 ? (
-            <Text style={styles.listMessage}>등록된 일정이 없어요.</Text>
+            <CalendarEmptyState
+              title="이날의 일정이 아직 없어요"
+              description="아이와 함께할 활동을 계획해보세요."
+            />
           ) : null}
           {visibleTasks.map((task, index) => (
             <View
