@@ -66,20 +66,11 @@
     "test:profile:ui": "node tests/guardian-profile-ui.mjs && node tests/guardian-profile-states.mjs && node tests/guardian-profile-session.mjs",
     "test:diary:back": "node tests/diary-back-ui.mjs",
     "test:header:ui": "node tests/common-header-ui.mjs",
-    "test:preview:ui": "node tests/preview-story-ui.mjs",
-    "test:welcome:ui": "node tests/welcome-ui.mjs && node tests/welcome-motion.mjs",
+    "test:welcome:ui": "node tests/auth-first-entry-ui.mjs && node tests/welcome-motion.mjs",
     "test:auth:form": "node tests/auth-form-validation.mjs",
     "test:auth:form:ui": "node tests/auth-form-ui.mjs",
-    "test:auth:required": "node tests/login-only-policy.mjs && node tests/guest-entry-policy.mjs && node tests/guest-routes-ui.mjs",
-    "test:account:withdrawal": "node tests/withdrawal-session.mjs && node tests/withdrawal-ui.mjs",
-    "test:guest:ui": "node tests/welcome-ui.mjs",
-    "test:schedule-trial:ui": "node tests/schedule-trial-ui.mjs",
-    "test:guest-guided:ui": "node tests/guest-guided-ui.mjs",
-    "test:guest-home:ui": "node tests/guest-home-ui.mjs",
-    "test:activity:ui": "node tests/activity-explorer-ui.mjs",
-    "test:activity:catalog": "node tests/activity-catalog.mjs",
-    "test:guest-today:ui": "node tests/guest-today-comparison.mjs",
-    "test:guest-save:ui": "node tests/guest-save-ui.mjs"
+    "test:auth:required": "node tests/login-only-policy.mjs && node tests/auth-first-entry.mjs",
+    "test:account:withdrawal": "node tests/withdrawal-session.mjs && node tests/withdrawal-ui.mjs"
   },
   "dependencies": {
     "@expo/ui": "~58.0.29",

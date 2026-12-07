@@ -169,10 +169,10 @@ try {
   await testTransition('로그인 및 가입 선택 화면으로 이동', '/welcome');
 
   await waitFor(
-    `[...document.querySelectorAll('[role="link"]')].some(node => node.textContent.trim() === '로그인')`,
+    `[...document.querySelectorAll('[role="link"]')].some(node => node.textContent.trim() === '기존 회원 로그인')`,
   );
   await evaluate(
-    `[...document.querySelectorAll('[role="link"]')].find(node => node.textContent.trim() === '로그인').click()`,
+    `[...document.querySelectorAll('[role="link"]')].find(node => node.textContent.trim() === '기존 회원 로그인').click()`,
   );
   await waitFor('location.pathname === "/login"');
   await waitFor(
