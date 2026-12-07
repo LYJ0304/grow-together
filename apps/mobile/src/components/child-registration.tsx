@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { View } from 'react-native';
 import { useAuth } from './auth-provider';
 import { createChildApi } from '../lib/features/child/childApi';
@@ -21,13 +21,16 @@ export function ChildRegistrationProvider({
   children: ReactNode;
 }) {
   const { client, status, accountKey, epoch } = useAuth();
+  const pathname = usePathname();
   const profile = useQuery({
     queryKey: ['childProfile', accountKey, epoch],
     queryFn: () => createChildApi(client).getProfile(),
     enabled: status === 'authenticated',
     retry: false,
   });
-  const [dialog, setDialog] = useState<'missing' | 'error' | null>(null);
+  const [dialog, setDialog] = useState<'missing' | 'error' | 'signup' | null>(
+    null,
+  );
   const [checking, setChecking] = useState(false);
   const pending = useRef(false),
     alive = useRef(true),
@@ -44,6 +47,37 @@ export function ChildRegistrationProvider({
   useEffect(() => {
     if (profile.isSuccess && profile.data) setDialog(null);
   }, [profile.isSuccess, profile.data]);
+  useEffect(() => {
+    if (
+      status !== 'authenticated' ||
+      pathname !== '/main' ||
+      profile.isFetching ||
+      (!profile.isSuccess && !profile.isError)
+    )
+      return;
+    if (
+      client.consumeSignupPrompt(epoch) &&
+      profile.isSuccess &&
+      profile.data === null
+    ) {
+      setDialog((current) => current ?? 'signup');
+    }
+  }, [
+    client,
+    epoch,
+    pathname,
+    profile.data,
+    profile.isError,
+    profile.isFetching,
+    profile.isSuccess,
+    status,
+  ]);
+  useEffect(() => {
+    if (pathname !== '/main') {
+      setDialog((current) => (current === 'signup' ? null : current));
+    }
+  }, [pathname]);
+
   const close = () => {
     attempt.current++;
     action.current = null;
@@ -82,7 +116,10 @@ export function ChildRegistrationProvider({
   const visible =
     status === 'authenticated' &&
     (dialog === 'error' ||
-      (dialog === 'missing' && profile.isSuccess && profile.data === null));
+      ((dialog === 'missing' ||
+        (dialog === 'signup' && pathname === '/main')) &&
+        profile.isSuccess &&
+        profile.data === null));
   return (
     <RegistrationContext.Provider value={requestChild}>
       <View
@@ -97,6 +134,7 @@ export function ChildRegistrationProvider({
       {visible ? (
         <ChildRegistrationModal
           error={dialog === 'error'}
+          afterSignup={dialog === 'signup'}
           checking={checking}
           onClose={close}
           onRetry={() => {
@@ -109,7 +147,14 @@ export function ChildRegistrationProvider({
           onRegister={() => {
             const recommendDate = action.current?.recommendDate;
             close();
-            router.push({ pathname: '/onboarding', params: { recommendDate } });
+            if (recommendDate) {
+              router.push({
+                pathname: '/onboarding',
+                params: { recommendDate },
+              });
+            } else {
+              router.push('/onboarding');
+            }
           }}
         />
       ) : null}

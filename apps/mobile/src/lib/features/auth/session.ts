@@ -45,6 +45,8 @@ export class AuthSession {
   private storageQueue: Promise<unknown> = Promise.resolve();
   private refreshTask: { epoch: number; promise: Promise<void> } | null = null;
   private restoreTask: Promise<void> | null = null;
+  private signedUpEmail: string | null = null;
+  private signupPromptEpoch: number | null = null;
 
   constructor(
     private storage: TokenStorage,
@@ -83,6 +85,8 @@ export class AuthSession {
   private async clearSession(notice = '') {
     const epoch = ++this.epoch;
     this.tokens = null;
+    this.signedUpEmail = null;
+    this.signupPromptEpoch = null;
     this.clearUserData('clear');
     // Queue deletion before exposing the signed-out screen/new login.
     const cleared = this.persist(() => this.storage.clear());
@@ -99,7 +103,7 @@ export class AuthSession {
     }
   }
 
-  private async saveTokens(tokens: Tokens, epoch: number) {
+  private async saveTokens(tokens: Tokens, epoch: number, loginEmail?: string) {
     try {
       this.checkEpoch(epoch);
       await this.persist(async () => {
@@ -119,6 +123,11 @@ export class AuthSession {
       throw error;
     }
     this.tokens = tokens;
+    if (loginEmail !== undefined) {
+      this.signupPromptEpoch =
+        this.signedUpEmail === loginEmail.trim().toLowerCase() ? epoch : null;
+      this.signedUpEmail = null;
+    }
     this.publish('authenticated');
   }
 
@@ -163,8 +172,25 @@ export class AuthSession {
     return task;
   };
 
-  signup(input: SignupInput) {
-    return authApi.signup(input);
+  async signup(input: SignupInput) {
+    const epoch = this.epoch;
+    const result = await authApi.signup(input);
+    if (epoch === this.epoch && this.session.status === 'signedOut') {
+      this.signedUpEmail = input.email.trim().toLowerCase();
+    }
+    return result;
+  }
+
+  consumeSignupPrompt(epoch: number) {
+    if (
+      this.session.status !== 'authenticated' ||
+      this.session.epoch !== epoch ||
+      this.signupPromptEpoch !== epoch
+    ) {
+      return false;
+    }
+    this.signupPromptEpoch = null;
+    return true;
   }
 
   async login(input: { email: string; password: string }) {
@@ -175,7 +201,7 @@ export class AuthSession {
     await this.persist(() => this.storage.clear());
     this.checkEpoch(epoch);
     const value = await authApi.login(input);
-    await this.saveTokens(value, epoch);
+    await this.saveTokens(value, epoch, input.email);
   }
 
   private refresh(): Promise<void> {

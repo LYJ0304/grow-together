@@ -1,11 +1,15 @@
 # Child onboarding
 
-Authenticated accounts enter `/onboarding` only after `GET /api/v1/children/me`
-returns 404. Loading and failed requests block interaction with protected screens;
-existing profiles keep their destination, including deep links. An existing profile
-with empty optional fields does not require onboarding again. `/children` retains
-basic editing and offers **개인화 설정 수정** for the five-step editor. Preview mode
-keeps its local basic profile flow and never submits onboarding to the API.
+After registration, a successful login with the same email can show an optional
+child registration invitation on Home. The invite is scoped to that login
+session and appears once when `GET /api/v1/children/me` confirms no profile.
+Dismissing it leaves Home available. Restored sessions, ordinary login and
+profile lookup errors do not trigger it.
+
+The same editor remains available from Home and `/children`. Profile checks
+still guard actions that require a registered child. An existing profile with
+empty optional fields does not require onboarding again. The basic profile
+editor offers **개인화 설정 수정** for the five-step editor.
 
 The steps collect name/birthday, up to two concerns (`none` is exclusive), optional
 observations, and optional daily activity time, then review the actual inputs.
@@ -65,6 +69,7 @@ Validation commands in `apps/mobile`:
   commit/cancel, keyboard and responsive modal flows.
 - `npm run test:children:onboarding` — calendar boundaries, selection rules,
   response verification, account-scoped drafts, expiry and logout/write races.
+- `npm run test:children:signup:ui` — signup, first login invitation, dismissal and account isolation.
 - `npm run test:children:onboarding:ui` — new/existing/error gates, five steps,
   resume, legacy API, uncertain saves, duplicate registration and editing.
 - Existing `test:children:api`, `test:children:storage`, `test:children:ui`,
