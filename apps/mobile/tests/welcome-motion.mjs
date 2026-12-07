@@ -47,9 +47,7 @@ try {
         const buttons = [
           ...document.querySelectorAll('[role="button"], [role="link"]'),
         ].filter((n) =>
-          ['로그인', '오늘 둘러보기', '회원가입'].includes(
-            n.textContent.trim(),
-          ),
+          ['기존 회원 로그인', '시작하기'].includes(n.textContent.trim()),
         );
         window.welcomeFrames.push({
           route: location.pathname,
@@ -76,7 +74,9 @@ try {
     });
     await page.goto(base + '/app-name');
     await page.waitForURL('**/welcome', { timeout: 30000 });
-    await page.getByRole('link', { name: '로그인', exact: true }).waitFor();
+    await page
+      .getByRole('link', { name: '기존 회원 로그인', exact: true })
+      .waitFor();
     await page.waitForFunction(
       () => !document.querySelector('[data-testid="launch-transition"]'),
     );
@@ -114,7 +114,7 @@ try {
     }
     assert.equal(
       await page
-        .getByRole('link', { name: '로그인', exact: true })
+        .getByRole('link', { name: '기존 회원 로그인', exact: true })
         .isDisabled(),
       false,
     );
@@ -138,7 +138,7 @@ try {
     );
     await page.goto(base + '/');
     await page.waitForURL('**/welcome');
-    await page.getByRole('button', { name: '오늘 둘러보기' }).waitFor();
+    await page.getByRole('button', { name: '시작하기' }).waitFor();
     await page
       .getByTestId('launch-transition-emblem')
       .waitFor({ state: 'detached' });
@@ -164,10 +164,9 @@ try {
       const firstReveal = (part) =>
         heroFrames.findIndex((frame) => frame[part]?.opacity > 0.02);
       const headline = firstReveal('headline');
-      const description = firstReveal('description');
       const action = firstReveal('action');
-      assert(headline >= 0 && headline < description && description < action);
-      for (const part of ['headline', 'description', 'action']) {
+      assert(headline >= 0 && headline < action);
+      for (const part of ['headline', 'action']) {
         assert(
           heroFrames.some(
             (frame) => frame[part]?.y > 1 && frame[part]?.opacity > 0.02,
@@ -188,7 +187,7 @@ try {
       assert(Math.abs(final.x - box.x) < 5, 'emblem lands at header x');
       assert(Math.abs(final.y - targetY) < 5, 'emblem lands at header y');
     }
-    for (const part of ['headline', 'description', 'action']) {
+    for (const part of ['headline', 'action']) {
       assert.equal(
         await page
           .getByTestId(`welcome-${part}-reveal`)

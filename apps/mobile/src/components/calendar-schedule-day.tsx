@@ -10,12 +10,12 @@ import { useChildRegistration } from '@/components/child-registration';
 import { ScheduleCheck } from '@/components/schedule-check';
 import { colors } from '@/theme/colors';
 import { successFeedback } from '@/lib/haptics';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { ScheduleGenerationModal } from '@/components/schedule-generation-modal';
 import { SymbolView } from 'expo-symbols';
 import { typography } from '@/components/typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { diaryDateKey, parseDiaryDate } from '@/lib/diary-date';
 import {
   Modal,
@@ -27,7 +27,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from '@/components/safe-area-view';
 import { AddPlanModal, type PlanInput } from '@/components/add-plan-modal';
-import { trialActivities, useScheduleTrial } from '@/lib/schedule-trial';
 import { useAuth } from '@/components/auth-provider';
 import { ApiError } from '@/lib/api/errors';
 import { createDiaryApi } from '@/lib/features/diary/diaryApi';
@@ -53,33 +52,6 @@ export function CalendarScheduleDay({
     todo?: TodoResponse;
     initialValues?: PlanInput;
   } | null>(null);
-  const continuation = useScheduleTrial((state) => state.continuation);
-  useFocusEffect(
-    useCallback(() => {
-      if (
-        status !== 'authenticated' ||
-        !continuation?.routed ||
-        continuation.epoch !== epoch ||
-        continuation.draft.date !== dateKey ||
-        useScheduleTrial.getState().continuation !== continuation
-      )
-        return;
-
-      const date = parseDiaryDate(dateKey);
-      if (!date) return;
-      const activity = trialActivities[continuation.draft.activity];
-      useScheduleTrial.setState({ continuation: null });
-      setForm({
-        date,
-        initialValues: {
-          title: activity.title,
-          time: continuation.draft.time,
-          description: '',
-          durationMinutes: activity.durationMinutes,
-        },
-      });
-    }, [continuation, dateKey, epoch, status]),
-  );
   const [managedTodo, setManagedTodo] = useState<TodoResponse | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState('');

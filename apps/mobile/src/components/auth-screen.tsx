@@ -22,8 +22,6 @@ import { typography } from '../theme/typography';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { radius } from '../theme/radius';
-import { useGuestSave } from '../lib/guest/save';
-import { useScheduleTrial } from '../lib/schedule-trial';
 import { ApiError } from '../lib/api/errors';
 import {
   authFieldOrder,
@@ -37,21 +35,8 @@ type AuthScreenProps = { mode: 'login' | 'signup' };
 export function AuthScreen({ mode }: AuthScreenProps) {
   const isSignup = mode === 'signup';
   const { client, notice: sessionNotice } = useAuth();
-  const { registered, trial, guestSave } = useLocalSearchParams<{
-    registered?: string;
-    trial?: string;
-    guestSave?: string;
-  }>();
-  const saveDraft = useGuestSave((state) =>
-    guestSave === 'true' ? state.draft : null,
-  );
-  const switchLabel = isSignup
-    ? '로그인'
-    : saveDraft
-      ? '가입하고 저장하기'
-      : '회원가입';
-  const continuationParams =
-    guestSave === 'true' ? { guestSave } : trial === 'true' ? { trial } : {};
+  const { registered } = useLocalSearchParams<{ registered?: string }>();
+  const switchLabel = isSignup ? '로그인' : '회원가입';
   const pending = useRef(false);
   const consentPosition = useRef(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -136,49 +121,13 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         });
         router.replace({
           pathname: '/login',
-          params: { registered: 'true', ...continuationParams },
+          params: { registered: 'true' },
         });
       } else {
-        const draft =
-          trial === 'true' ? useScheduleTrial.getState().draft : null;
-        const guestDraft =
-          guestSave === 'true' ? useGuestSave.getState().draft : null;
-        const expectedEpoch = client.getSnapshot().epoch + 1;
         await client.login({
           email: values.email.trim(),
           password: values.password,
         });
-        const session = client.getSnapshot();
-        if (
-          session.status === 'authenticated' &&
-          session.epoch === expectedEpoch
-        ) {
-          if (guestDraft && useGuestSave.getState().draft === guestDraft) {
-            useGuestSave.setState({
-              draft: null,
-              continuation: {
-                draft: guestDraft,
-                epoch: session.epoch,
-                routed: false,
-                running: false,
-                todo: 'pending',
-                diary: 'pending',
-              },
-            });
-          } else {
-            useGuestSave.setState({ draft: null });
-          }
-          useScheduleTrial.setState({
-            draft: null,
-            continuation: draft?.time
-              ? {
-                  draft: { ...draft, time: draft.time },
-                  epoch: session.epoch,
-                  routed: false,
-                }
-              : null,
-          });
-        }
       }
     } catch (error) {
       if (
@@ -260,9 +209,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         <AppHeader
           disabled={busy}
           onBack={() => {
-            if (guestSave === 'true') router.dismissTo('/guest-guide');
-            else if (trial === 'true') router.dismissTo('/schedule-trial');
-            else if (router.canGoBack()) router.back();
+            if (router.canGoBack()) router.back();
             else router.replace('/welcome');
           }}
           style={styles.header}
@@ -282,22 +229,10 @@ export function AuthScreen({ mode }: AuthScreenProps) {
             accessible={false}
           />
           <Text accessibilityRole="header" style={styles.title}>
-            {saveDraft
-              ? isSignup
-                ? '가입하고 기록을 저장해요'
-                : '오늘 만든 기록을 저장해요'
-              : isSignup
-                ? '함께 시작해요'
-                : '다시 만나 반가워요'}
+            {isSignup ? '함께 시작해요' : '다시 만나 반가워요'}
           </Text>
           <Text style={styles.subtitle}>
-            {saveDraft
-              ? isSignup
-                ? '가입한 뒤 로그인하면 체험 기록이 저장돼요.'
-                : '로그인하면 체험 기록을 내 계정에 저장해요.'
-              : isSignup
-                ? '우리 가족의 새로운 일상'
-                : '우리의 일상을 이어가요.'}
+            {isSignup ? '우리 가족의 새로운 일상' : '우리의 일상을 이어가요.'}
           </Text>
           {isSignup
             ? field('name', '이름', '서비스에서 사용할 이름을 입력해 주세요', {
@@ -386,15 +321,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
             <ActionButton
               variant="primary"
               disabled={busy}
-              label={
-                busy
-                  ? '처리 중…'
-                  : isSignup
-                    ? '가입하기'
-                    : saveDraft
-                      ? '로그인하고 저장하기'
-                      : '로그인'
-              }
+              label={busy ? '처리 중…' : isSignup ? '가입하기' : '로그인'}
               onPress={() => void submit()}
             />
           </View>
@@ -409,7 +336,6 @@ export function AuthScreen({ mode }: AuthScreenProps) {
                 replace
                 href={{
                   pathname: isSignup ? '/login' : '/signup',
-                  params: continuationParams,
                 }}
                 asChild
               >

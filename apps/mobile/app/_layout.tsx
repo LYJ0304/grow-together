@@ -1,16 +1,10 @@
 import { ChildRegistrationProvider } from '../src/components/child-registration';
-import { useEffect, useState } from 'react';
 import { colors } from '../src/theme/colors';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReduceMotion } from '../src/theme/motion';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import {
-  router,
-  Stack,
-  usePathname,
-  useRootNavigationState,
-} from 'expo-router';
+import { Stack } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
@@ -20,67 +14,14 @@ import {
 } from 'react-native';
 import { AuthProvider, useAuth } from '../src/components/auth-provider';
 import { LaunchTransitionProvider } from '../src/components/launch-transition';
-import { useGuestSave } from '../src/lib/guest/save';
-import { useGuestStore } from '../src/lib/guest/store';
-import { useScheduleTrial } from '../src/lib/schedule-trial';
 const queryClient = new QueryClient();
 
-function ScheduleTrialContinuation({ epoch }: { epoch: number }) {
-  const continuation = useScheduleTrial((state) => state.continuation);
-  const pathname = usePathname();
-  const navigationReady = useRootNavigationState()?.key;
-  useEffect(() => {
-    if (
-      !navigationReady ||
-      !continuation ||
-      continuation.routed ||
-      continuation.epoch !== epoch ||
-      pathname === '/login' ||
-      pathname === '/signup' ||
-      pathname === '/schedule-trial' ||
-      useScheduleTrial.getState().continuation !== continuation
-    )
-      return;
-
-    useScheduleTrial.setState({
-      continuation: { ...continuation, routed: true },
-    });
-    router.replace({
-      pathname: '/calendar',
-      params: { date: continuation.draft.date },
-    });
-  }, [continuation, epoch, navigationReady, pathname]);
-  return null;
-}
-function GuestSaveContinuation({ epoch }: { epoch: number }) {
-  const save = useGuestSave((state) => state.continuation);
-  const pathname = usePathname();
-  const navigationReady = useRootNavigationState()?.key;
-  useEffect(() => {
-    if (
-      !navigationReady ||
-      pathname !== '/main' ||
-      !save ||
-      save.routed ||
-      save.epoch !== epoch ||
-      useGuestSave.getState().continuation !== save
-    )
-      return;
-    useGuestSave.setState({ continuation: { ...save, routed: true } });
-    router.replace('/guest-save');
-  }, [epoch, navigationReady, pathname, save]);
-  return null;
-}
 function AuthenticatedStack() {
   const { client, status, notice, epoch } = useAuth();
   const reduced = useReduceMotion();
-  const [browseOffline, setBrowseOffline] = useState(false);
-  useEffect(() => {
-    if (status === 'authenticated') useGuestStore.getState().selectAge(null);
-  }, [status]);
   if (
     status === 'restoring' ||
-    (status === 'restoreError' && !browseOffline) ||
+    status === 'restoreError' ||
     status === 'storageError'
   ) {
     return (
@@ -97,7 +38,6 @@ function AuthenticatedStack() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
-                  setBrowseOffline(false);
                   void client.restore();
                 }}
                 style={styles.button}
@@ -105,15 +45,6 @@ function AuthenticatedStack() {
                 <Text>다시 시도</Text>
               </Pressable>
             ) : null}
-            {status === 'restoreError' && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setBrowseOffline(true)}
-                style={styles.button}
-              >
-                <Text>계속 둘러보기</Text>
-              </Pressable>
-            )}
             <Pressable
               accessibilityRole="button"
               onPress={() => void client.logout()}
@@ -166,8 +97,6 @@ function AuthenticatedStack() {
             <Stack.Screen name="withdrawal" />
           </Stack.Protected>
         </Stack>
-        {hasAccess && <ScheduleTrialContinuation epoch={epoch} />}
-        {hasAccess && <GuestSaveContinuation epoch={epoch} />}
       </View>
     </ChildRegistrationProvider>
   );

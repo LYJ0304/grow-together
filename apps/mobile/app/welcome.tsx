@@ -20,13 +20,11 @@ import { radius } from '@/theme/radius';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 
-const guestEntry = '/guest-guide';
-
 export default function WelcomeScreen() {
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= 1024 && fontScale <= 1.2;
   const motion = useLaunchTransition('/welcome');
-  const { client, status, notice } = useAuth();
+  const { notice } = useAuth();
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -36,73 +34,68 @@ export default function WelcomeScreen() {
           testID="welcome-frame"
           style={[styles.frame, motion.fadeStyle]}
         >
-          <Animated.View style={[styles.header, motion.revealStyle]}>
-            <View style={styles.brand}>
-              <View
-                ref={motion.emblemRef}
-                onLayout={motion.onTitleLayout}
-                collapsable={false}
-                testID="welcome-emblem"
-                style={[styles.emblem, motion.emblemHidden && styles.hidden]}
-              >
-                <Image
-                  source={require('../assets/images/brand/emblem.svg')}
-                  style={StyleSheet.absoluteFill}
-                  contentFit="contain"
-                  accessible={false}
-                />
-              </View>
-              <Text
-                testID="welcome-wordmark"
-                ref={motion.titleRef}
-                onLayout={motion.onTitleLayout}
-                style={[styles.brandName, motion.titleHidden && styles.hidden]}
-              >
-                같이 키우기
-              </Text>
-            </View>
-            <WelcomeLink label="로그인" disabled={motion.busy} href="/login" />
-          </Animated.View>
-
           <View style={styles.intro}>
+            <Animated.View style={[styles.header, motion.revealStyle]}>
+              <View style={styles.brand}>
+                <View
+                  ref={motion.emblemRef}
+                  onLayout={motion.onTitleLayout}
+                  collapsable={false}
+                  testID="welcome-emblem"
+                  style={[styles.emblem, motion.emblemHidden && styles.hidden]}
+                >
+                  <Image
+                    source={require('../assets/images/brand/emblem.svg')}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="contain"
+                    accessible={false}
+                  />
+                </View>
+                <Text
+                  testID="welcome-wordmark"
+                  ref={motion.titleRef}
+                  onLayout={motion.onTitleLayout}
+                  style={[
+                    styles.brandName,
+                    motion.titleHidden && styles.hidden,
+                  ]}
+                >
+                  같이 키우기
+                </Text>
+              </View>
+            </Animated.View>
+
             <Animated.Text
               testID="welcome-headline-reveal"
               accessibilityRole="header"
               style={[
                 styles.headline,
                 wide && styles.headlineWide,
+                width < 360 && styles.headlineCompact,
                 motion.headlineReveal,
               ]}
             >
-              오늘은 아이와{'\n'}무엇을 해볼까요?
-            </Animated.Text>
-            <Animated.Text
-              testID="welcome-description-reveal"
-              style={[styles.description, motion.descriptionReveal]}
-            >
-              우리 아이에게 맞는 작은 놀이부터{'\n'}소중한 하루의 기록까지.
+              아이와 함께한 하루를{'\n'}계획하고 기록해요.
             </Animated.Text>
             {notice ? (
               <Text accessibilityRole="alert" style={styles.description}>
                 {notice}
               </Text>
             ) : null}
-            {status === 'restoreError' ? (
-              <ActionButton
-                label="세션 다시 확인"
-                disabled={motion.busy}
-                onPress={() => void client.restore()}
-              />
-            ) : null}
             <Animated.View
               testID="welcome-action-reveal"
               style={[styles.actions, motion.actionReveal]}
             >
               <ActionButton
-                label="오늘 둘러보기"
+                label="시작하기"
                 variant="primary"
                 disabled={motion.busy}
-                onPress={() => router.push(guestEntry)}
+                onPress={() => router.push('/signup')}
+              />
+              <WelcomeLink
+                label="기존 회원 로그인"
+                disabled={motion.busy}
+                href="/login"
               />
             </Animated.View>
           </View>
@@ -171,13 +164,9 @@ const styles = StyleSheet.create({
   },
   frame: { width: '100%', flexGrow: 1, maxWidth: 440 },
   header: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingBottom: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    justifyContent: 'center',
+    paddingBottom: spacing.lg,
     gap: spacing.xs,
   },
   brand: {
@@ -186,7 +175,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  emblem: { width: 32, height: 32 },
+  emblem: { width: 64, height: 64 },
   brandName: {
     flexShrink: 1,
     fontFamily: 'Jua',
@@ -205,11 +194,13 @@ const styles = StyleSheet.create({
   headline: {
     ...typography.section,
     color: colors.heading,
-    fontSize: 36,
-    lineHeight: 45,
+    fontSize: 28,
+    lineHeight: 38,
+    textAlign: 'center',
     letterSpacing: -1.25,
   },
-  headlineWide: { fontSize: 50, lineHeight: 62, letterSpacing: -2 },
+  headlineWide: { fontSize: 32, lineHeight: 44, letterSpacing: -1.25 },
+  headlineCompact: { fontSize: 24, lineHeight: 34 },
   description: { ...typography.body, color: colors.muted },
   actions: { gap: spacing.xs, marginTop: spacing.md },
   legal: {

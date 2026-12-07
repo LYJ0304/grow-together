@@ -48,10 +48,13 @@ const buttonColors = (button) =>
   }));
 try {
   await page.goto(base + '/welcome', { timeout: 120000 });
-  const welcomeLogin = page.getByRole('link', { name: '로그인', exact: true });
+  const welcomeLogin = page.getByRole('link', {
+    name: '기존 회원 로그인',
+    exact: true,
+  });
   await welcomeLogin.waitFor();
   const trial = await buttonColors(
-    page.getByRole('button', { name: '오늘 둘러보기', exact: true }),
+    page.getByRole('button', { name: '시작하기', exact: true }),
   );
   assert.equal(trial.bg, rgb(colors.primary));
   assert(ratio(trial.bg, trial.fg) >= 4.5);
