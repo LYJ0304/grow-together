@@ -78,7 +78,6 @@
 - `apps/mobile/src/components/child-registration-modal.tsx`
 - `apps/mobile/src/components/diary/diary-result.tsx`
 - `apps/mobile/src/components/home-day-header.tsx`
-- `apps/mobile/src/components/home-quick-add.tsx`
 - `apps/mobile/src/components/onboarding/child-onboarding.tsx`
 - `apps/mobile/src/components/onboarding/date-field.tsx`
 - `apps/mobile/src/components/onboarding/onboarding-steps.tsx`

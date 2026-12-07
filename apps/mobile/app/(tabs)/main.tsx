@@ -7,11 +7,8 @@ import {
 import { isInitialLoading } from '../../src/lib/loading-state';
 import { TodoReactionModal } from '../../src/components/todo-reaction-modal';
 import { HomeScheduleRow } from '../../src/components/home-schedule-row';
-import { MotionPressable } from '../../src/components/motion-pressable';
 import { useTabScrollToTop } from '../../src/lib/use-tab-scroll-to-top';
-import { HomeQuickAdd } from '../../src/components/home-quick-add';
 import { editorial } from '../../src/theme/editorial';
-import { HomeQuestionEntry } from '../../src/components/home-question-entry';
 import {
   type ComponentRef,
   useCallback,
@@ -27,11 +24,9 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SafeAreaView, safeAreaLength } from '@/components/safe-area-view';
-import { router, useFocusEffect } from 'expo-router';
+import { SafeAreaView } from '@/components/safe-area-view';
+import { useFocusEffect } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import { HomeDayHeader } from '../../src/components/home-day-header';
@@ -48,14 +43,8 @@ import { colors } from '../../src/theme/colors';
 import { successFeedback } from '../../src/lib/haptics';
 import { ScheduleProgress } from '../../src/components/schedule-progress';
 const localDateKey = diaryDateKey;
-const QUICK_ADD_SIZE = 56;
-const QUICK_ADD_BOTTOM = 16;
 export default function MainScreen() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const quickButton = useRef<ComponentRef<typeof View>>(null);
-  const [quickOpen, setQuickOpen] = useState(false);
   useTabScrollToTop(scroll);
   const { client, status, epoch } = useAuth();
   const profile = useChildProfile();
@@ -181,39 +170,10 @@ export default function MainScreen() {
       setPendingId(null);
     }
   };
-  const viewAll = () =>
-    router.navigate({ pathname: '/calendar', params: { date } });
   const hasDiary = diary.data?.id != null;
-  const addSchedule = () =>
-    router.navigate({ pathname: '/calendar', params: { date, add: 'true' } });
-  const diaryLabel =
-    diary.isError && diary.data === undefined
-      ? '일기 다시 확인'
-      : diary.isPending
-        ? '일기 확인 중'
-        : `일기 ${hasDiary ? 1 : 0}개`;
-  const openDiary = () => {
-    router.navigate({
-      pathname: '/diary',
-      params: {
-        date,
-        ...(hasDiary ? { id: String(diary.data!.id), mode: 'view' } : {}),
-      },
-    });
-  };
   const profileLoading = isInitialLoading(profile);
   const todosLoading = status === 'authenticated' && isInitialLoading(todos);
   const diaryLoading = status === 'authenticated' && isInitialLoading(diary);
-  const diaryBusy = status === 'authenticated' && diary.isPending;
-  const diaryUnavailable = diary.isError && diary.data === undefined;
-  const diaryCta =
-    status === 'authenticated' && diaryUnavailable
-      ? '일기를 다시 불러오기'
-      : diaryBusy
-        ? '일기를 확인하고 있어요.'
-        : hasDiary
-          ? '오늘의 기록 보기'
-          : '오늘의 순간 기록하기';
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <StatusBar style="dark" />
@@ -262,20 +222,9 @@ export default function MainScreen() {
                 {ageMonths(profile.data.birthday, date)}개월
               </Text>
             ) : (
-              <View style={styles.registration}>
-                <Text style={styles.meta}>아이와 함께하는 첫 기록</Text>
-                <MotionPressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    router.push(
-                      status === 'authenticated' ? '/onboarding' : '/children',
-                    )
-                  }
-                  style={styles.link}
-                >
-                  <Text style={styles.linkText}>아이 정보 등록하기</Text>
-                </MotionPressable>
-              </View>
+              <Text style={styles.meta}>
+                마이페이지에서 아이 정보를 등록해주세요.
+              </Text>
             )}
             {profile.isError && profile.data !== undefined ? (
               <View>
@@ -296,44 +245,23 @@ export default function MainScreen() {
                 loading: todosLoading,
                 value:
                   todos.data === undefined ? '—' : String(schedules.length),
-                onPress: viewAll,
-                name: todos.isError
-                  ? '일정 확인하기'
-                  : todos.isPending
-                    ? '일정 확인 중'
-                    : `일정 ${schedules.length}개`,
               },
               {
                 label: '완료한 활동',
                 loading: todosLoading,
                 value: todos.data === undefined ? '—' : String(completed),
-                onPress: viewAll,
-                name: '완료한 활동 보기',
               },
               {
                 label: '남긴 일기',
                 loading: diaryLoading,
                 value: diary.data === undefined ? '—' : hasDiary ? '1' : '0',
-                onPress: () =>
-                  diaryUnavailable ? void diary.refetch() : openDiary(),
-                name: diaryLabel,
               },
             ].map((metric, index) => (
-              <MotionPressable
+              <View
                 key={metric.label}
-                accessibilityRole="button"
-                accessibilityLabel={metric.name}
-                onPress={metric.onPress}
+                accessible
+                accessibilityLabel={`${metric.label} ${metric.loading ? '확인 중' : metric.value}`}
                 aria-busy={metric.loading}
-                disabled={
-                  metric.loading || (metric.label === '남긴 일기' && diaryBusy)
-                }
-                accessibilityState={{
-                  disabled:
-                    metric.loading ||
-                    (metric.label === '남긴 일기' && diaryBusy),
-                  busy: metric.loading,
-                }}
                 style={[styles.metric, index > 0 && styles.metricDivider]}
               >
                 {metric.loading ? (
@@ -347,7 +275,7 @@ export default function MainScreen() {
                   <Text style={styles.metricValue}>{metric.value}</Text>
                 )}
                 <Text style={styles.metricLabel}>{metric.label}</Text>
-              </MotionPressable>
+              </View>
             ))}
           </View>
           <View style={styles.schedule}>
@@ -355,13 +283,6 @@ export default function MainScreen() {
               <Text accessibilityRole="header" style={styles.title}>
                 오늘의 활동
               </Text>
-              <MotionPressable
-                accessibilityRole="button"
-                onPress={viewAll}
-                style={styles.link}
-              >
-                <Text style={styles.linkText}>전체 보기</Text>
-              </MotionPressable>
             </View>
             {todosLoading ? (
               <ScheduleSkeleton />
@@ -391,12 +312,6 @@ export default function MainScreen() {
                     <Text style={styles.meta}>
                       아이와 함께할 작은 활동을 찾아보세요.
                     </Text>
-                    <ActionButton
-                      motionEnabled
-                      label="+ 활동 추가하기"
-                      variant="primary"
-                      onPress={addSchedule}
-                    />
                   </View>
                 ) : (
                   <>
@@ -449,31 +364,7 @@ export default function MainScreen() {
               </View>
             ) : null}
           </View>
-          <MotionPressable
-            accessibilityRole="button"
-            accessibilityLabel={diaryCta}
-            disabled={diaryBusy}
-            accessibilityState={{
-              disabled: diaryBusy,
-            }}
-            onPress={() =>
-              diaryUnavailable ? void diary.refetch() : openDiary()
-            }
-            style={[styles.diaryCta, diaryBusy && styles.disabledSurface]}
-          >
-            <Text
-              style={[styles.journalLinkText, diaryBusy && styles.disabledText]}
-            >
-              {diaryCta}
-            </Text>
-            <Text
-              accessible={false}
-              style={[styles.journalLinkText, diaryBusy && styles.disabledText]}
-            >
-              ›
-            </Text>
-          </MotionPressable>
-          {diary.isError && diary.data !== undefined ? (
+          {diary.isError ? (
             <View>
               <Text accessibilityRole="alert" style={styles.meta}>
                 일기를 불러오지 못했어요.
@@ -484,59 +375,8 @@ export default function MainScreen() {
               />
             </View>
           ) : null}
-          <HomeQuestionEntry />
         </ScrollView>
       </KeyboardAvoidingView>
-      <MotionPressable
-        accessibilityRole="button"
-        accessibilityLabel="오늘 활동 빠른 추가"
-        ref={quickButton}
-        onPress={() => setQuickOpen(true)}
-        style={[
-          styles.fab,
-          {
-            right:
-              Platform.OS === 'web'
-                ? safeAreaLength(
-                    'right',
-                    0,
-                    Math.max(20, (width - 600) / 2 + 20),
-                  )
-                : Math.max(insets.right + 20, (width - 600) / 2 + 20),
-          },
-        ]}
-      >
-        <Text accessible={false} style={styles.fabText}>
-          +
-        </Text>
-      </MotionPressable>
-      {quickOpen ? (
-        <HomeQuickAdd
-          authenticated={status === 'authenticated'}
-          onClose={() => {
-            setQuickOpen(false);
-            requestAnimationFrame(() => quickButton.current?.focus());
-          }}
-          onDiary={() => {
-            setQuickOpen(false);
-            openDiary();
-          }}
-          onSchedule={() => {
-            setQuickOpen(false);
-            router.navigate({
-              pathname: '/calendar',
-              params: { date, add: 'true' },
-            });
-          }}
-          onRecommend={() => {
-            setQuickOpen(false);
-            router.navigate({
-              pathname: '/calendar',
-              params: { date, recommend: 'true' },
-            });
-          }}
-        />
-      ) : null}
     </SafeAreaView>
   );
 }
@@ -557,7 +397,7 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: spacing.lg,
     // End-of-scroll clearance, without shrinking the scrolling viewport.
-    paddingBottom: QUICK_ADD_SIZE + QUICK_ADD_BOTTOM + 24,
+    paddingBottom: spacing.lg,
     gap: 16,
     width: '100%',
     maxWidth: 600,
@@ -580,24 +420,6 @@ const styles = StyleSheet.create({
     color: colors.muted,
     textAlign: 'center',
   },
-  diaryCta: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 16,
-    backgroundColor: colors.tint,
-  },
-  disabledSurface: { backgroundColor: colors.disabled },
-  disabledText: { color: colors.muted },
-  journalLinkText: {
-    ...typography.label,
-    color: colors.onTint,
-    fontWeight: '700',
-  },
   summaryRow: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
@@ -606,31 +428,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
   },
-  fab: {
-    position: 'absolute',
-    bottom: QUICK_ADD_BOTTOM,
-    width: QUICK_ADD_SIZE,
-    height: QUICK_ADD_SIZE,
-    borderRadius: 28,
-    backgroundColor: colors.tint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-    shadowColor: colors.heading,
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-  },
-  fabText: { fontSize: 32, color: colors.onTint },
   title: { ...typography.section, color: colors.heading, flexShrink: 1 },
   body: { ...typography.body, color: colors.text, flexShrink: 1 },
   meta: { ...typography.caption, color: colors.muted, flexShrink: 1 },
-  registration: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 4,
-  },
   schedule: { gap: 12, paddingHorizontal: 4 },
   sectionHeader: {
     flexDirection: 'row',
@@ -639,8 +439,6 @@ const styles = StyleSheet.create({
     gap: 8,
     flexWrap: 'wrap',
   },
-  link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-  linkText: { ...typography.label, fontWeight: '600', color: colors.primary },
   empty: { paddingVertical: 12, gap: 14 },
   error: { ...typography.caption, color: colors.danger, marginBottom: 8 },
 });

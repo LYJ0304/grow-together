@@ -7,8 +7,7 @@
 | 화면 | 변경과 담당 파일 |
 | --- | --- |
 | 공통 | `src/theme/editorial.ts`, `src/components/page-intro.tsx`, `app-header.tsx`: 기존 색상 토큰 기반 제목·설명·카드·세그먼트와 공통 도구 헤더 |
-| 오늘 | `app/(tabs)/main.tsx`, `home-day-header.tsx`: 실제 계획/완료/일기 수, 순간→일정→질문 순서, 따뜻한 기록 진입 영역 |
-| 빠른 추가 | `home-quick-add.tsx`: 일기/수동 일정/AI 추천 선택. 선택 자체는 저장하지 않음. 선택 날짜와 기존 초안 유지 |
+| 오늘 | `app/(tabs)/main.tsx`, `home-day-header.tsx`: 날짜·아이 정보·읽기 전용 통계·오늘의 활동. 이동은 하단 탭, 일정 완료와 반응 기록은 화면 안에서 처리 |
 | 일정 | `app/(tabs)/todo.tsx`, `schedule-generation-modal.tsx`: 7일 스트립, 시간/할 일, 입력·후보·확정 흐름 유지. 작은 화면에서도 날짜 터치 영역 44px |
 | 기록 | `app/(tabs)/(records)/calendar.tsx`: 캘린더/모아보기, 기존 월별 저장 날짜 조회 재사용, 날짜별 상세 진입, 로딩/실패/빈 목록 구분 |
 | 일기 | `app/(tabs)/(records)/diary.tsx`, `diary/diary-result.tsx`: 공통 제목·지면 스타일, 재료/초안/편집/명시적 저장 로직 유지 |

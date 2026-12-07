@@ -52,13 +52,16 @@ try {
   status = 404;
   await page.reload();
   await page
-    .getByRole('dialog', { name: '우리 아이를 등록해주세요', exact: true })
+    .getByText('마이페이지에서 아이 정보를 등록해주세요.', { exact: true })
     .waitFor();
+  assert.equal(
+    await page
+      .getByRole('button', { name: '아이 정보 등록하기', exact: true })
+      .count(),
+    0,
+  );
   assert.equal(await heading('아이를 소개해 주세요').count(), 0);
-  await page
-    .getByRole('button', { name: '나중에 등록하기', exact: true })
-    .click();
-  await heading('하루 대화').waitFor();
+  await heading('오늘의 활동').waitFor();
   assert.equal(await page.getByRole('tablist').count(), 1);
   console.log(
     'PASS child months, profile/settings entry, focus refresh and missing/error separation',

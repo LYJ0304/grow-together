@@ -1,3 +1,4 @@
+import { CalendarEmptyState } from '@/components/calendar-empty-state';
 import { Skeleton, SkeletonGroup } from '../../../src/components/skeleton';
 import { isInitialLoading } from '../../../src/lib/loading-state';
 import { CalendarSectionHeader } from '@/components/calendar-section-header';
@@ -355,7 +356,13 @@ export default function CalendarScreen() {
   );
   const empty =
     filter === 'schedule' ? null : (
-      <View style={styles.message}>
+      <View
+        style={
+          recordLoading || pending || unavailable
+            ? styles.message
+            : styles.emptyContent
+        }
+      >
         {recordLoading ? (
           <SkeletonGroup
             label="기록을 불러오는 중이에요."
@@ -367,26 +374,17 @@ export default function CalendarScreen() {
           </SkeletonGroup>
         ) : pending ? (
           <Text style={styles.meta}>기록 조회를 준비하고 있어요.</Text>
-        ) : unavailable ? (
-          <ActionButton
-            label="선택한 날짜의 일기 확인"
-            disabled
-            variant="secondary"
-            onPress={() => {}}
-          />
-        ) : (
-          <>
-            <Text style={styles.body}>
-              {hasDraft
-                ? '작성하던 일기가 있어요'
-                : '이날의 기록이 아직 없어요'}
-            </Text>
-            <Text style={styles.meta}>
-              {hasDraft
+        ) : current?.isError ? null : (
+          <CalendarEmptyState
+            title={
+              hasDraft ? '작성하던 일기가 있어요' : '이날의 기록이 아직 없어요'
+            }
+            description={
+              hasDraft
                 ? '이 세션에서 작성하던 내용을 이어갈 수 있어요.'
-                : '함께한 작은 순간을 기록으로 남겨보세요.'}
-            </Text>
-          </>
+                : '함께한 작은 순간을 남겨보세요.'
+            }
+          />
         )}
       </View>
     );
@@ -486,6 +484,7 @@ const styles = StyleSheet.create({
   selectionDate: { ...typography.button, color: colors.heading },
   count: { ...typography.caption, color: colors.muted },
   cardWrap: { paddingHorizontal: 10 },
+  emptyContent: { marginHorizontal: 10 },
   message: { paddingHorizontal: 10, paddingVertical: 12, gap: 10 },
   body: { ...typography.body, color: colors.heading },
   meta: { ...typography.caption, color: colors.muted },
