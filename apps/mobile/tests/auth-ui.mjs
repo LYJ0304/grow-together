@@ -115,15 +115,20 @@ try {
   await heading('아이와 함께한 하루를 계획하고 기록해요.').waitFor();
   await page
     .getByText('가입이 완료되었어요. 로그인해 주세요.', { exact: true })
+    .and(page.locator('[aria-live="polite"]'))
     .waitFor();
   await page.getByRole('link', { name: '회원가입', exact: true }).click();
   await signup();
-  await page.getByText('이미 가입된 이메일이에요.', { exact: true }).waitFor();
+  await page
+    .getByText('이미 가입된 이메일이에요.', { exact: true })
+    .and(page.locator('[aria-live="polite"]'))
+    .waitFor();
   await page.getByRole('link', { name: '로그인', exact: true }).click();
   await heading('아이와 함께한 하루를 계획하고 기록해요.').waitFor();
   await fillLogin('wrong-password');
   await page
     .getByText('이메일 또는 비밀번호를 확인해 주세요.', { exact: true })
+    .and(page.locator('[aria-live="polite"]'))
     .waitFor();
   assert.equal(
     await page
@@ -183,6 +188,7 @@ try {
   await page.waitForURL('**/login');
   await page
     .getByText(/기기에서 로그아웃했어요/)
+    .and(page.locator('[aria-live="polite"]'))
     .filter({ visible: true })
     .first()
     .waitFor();

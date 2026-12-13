@@ -1,3 +1,7 @@
+import {
+  ReservedAuthMessage,
+  type AuthMessageSample,
+} from './reserved-auth-message';
 import { useLaunchTransition } from './launch-transition';
 import { Image } from 'expo-image';
 import { SignupConsentFields } from './signup-consent-fields';
@@ -24,14 +28,22 @@ import { typography } from '../theme/typography';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { radius } from '../theme/radius';
-import { ApiError } from '../lib/api/errors';
 import {
+  ApiError,
+  messages,
+  transportMessages,
+  offlineLogoutNotice,
+} from '../lib/api/errors';
+import {
+  loginValidationMessages,
   authFieldOrder,
   validateAuthForm,
   type AuthFieldName,
   type AuthFormValues,
   type AuthFormErrors,
 } from '../lib/features/auth/form-validation';
+
+const registeredNotice = '가입이 완료되었어요. 로그인해 주세요.';
 
 type AuthScreenProps = { mode: 'login' | 'signup' };
 export function AuthScreen({ mode }: AuthScreenProps) {
@@ -174,6 +186,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
       value={values[key]}
       onChangeText={(value) => change(key, value)}
       error={errors[key]}
+      reserveErrorSpace={!isSignup}
       editable={!busy}
       onBlur={() => blur(key)}
       onLayout={(y) => {
@@ -206,9 +219,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
   };
   const information =
     sessionNotice ||
-    (!isSignup && registered === 'true'
-      ? '가입이 완료되었어요. 로그인해 주세요.'
-      : '');
+    (!isSignup && registered === 'true' ? registeredNotice : '');
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
@@ -349,7 +360,16 @@ export function AuthScreen({ mode }: AuthScreenProps) {
                 />
               </View>
             ) : null}
-            {notice ? (
+            {!isSignup ? (
+              <ReservedAuthMessage
+                testID="login-status-space"
+                message={notice || information}
+                samples={loginStatusSamples}
+                textStyle={notice ? styles.errorNotice : styles.information}
+                style={styles.statusMessageSpace}
+                alert={Boolean(notice)}
+              />
+            ) : notice ? (
               <Text
                 accessibilityRole="alert"
                 accessibilityLiveRegion="polite"
@@ -431,6 +451,7 @@ type AuthFieldProps = Omit<
   label: string;
   fieldId: AuthFieldName;
   error?: string;
+  reserveErrorSpace?: boolean;
   accessory?: React.ReactNode;
   onLayout: (y: number) => void;
 };
@@ -439,6 +460,7 @@ function AuthField({
   label,
   fieldId,
   error,
+  reserveErrorSpace = false,
   accessory,
   onLayout,
   ...inputProps
@@ -475,7 +497,20 @@ function AuthField({
         />
         {accessory}
       </View>
-      {error ? (
+      {reserveErrorSpace ? (
+        <ReservedAuthMessage
+          testID={`${fieldId}-message-space`}
+          message={error}
+          samples={Object.values(
+            fieldId === 'email'
+              ? loginValidationMessages.email
+              : loginValidationMessages.password,
+          ).map((text) => ({ text, style: styles.fieldError }))}
+          textStyle={styles.fieldError}
+          style={styles.fieldMessageSpace}
+          nativeID={`${fieldId}-error`}
+        />
+      ) : error ? (
         <Text
           nativeID={`${fieldId}-error`}
           accessibilityLiveRegion="polite"
@@ -564,6 +599,8 @@ const styles = StyleSheet.create({
   },
   toggleLabel: { ...typography.caption, color: colors.primary },
   pressed: { backgroundColor: colors.tint },
+  fieldMessageSpace: { marginTop: spacing.xs },
+  statusMessageSpace: { marginBottom: spacing.md },
   fieldError: {
     ...typography.caption,
     color: colors.danger,
@@ -602,3 +639,15 @@ const styles = StyleSheet.create({
   },
   switchLink: { ...typography.caption, color: colors.primary },
 });
+
+// Both error and informational styles are measured up front: changing severity
+// must not move the submit button. Values stay shared with validation/transport.
+const loginStatusSamples: readonly AuthMessageSample[] = [
+  ...Object.values(messages),
+  ...Object.values(transportMessages),
+  offlineLogoutNotice,
+  registeredNotice,
+].flatMap((text) => [
+  { text, style: styles.errorNotice },
+  { text, style: styles.information },
+]);

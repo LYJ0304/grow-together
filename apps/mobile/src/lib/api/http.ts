@@ -1,5 +1,5 @@
 import { env } from '../../config/env';
-import { ApiError, messages } from './errors';
+import { ApiError, messages, transportMessages } from './errors';
 
 export type HttpRequestInit = RequestInit & { timeoutMs?: number };
 
@@ -11,7 +11,7 @@ export async function http<T>(
     throw new ApiError(
       0,
       'API_NOT_CONFIGURED',
-      '서버 연결이 설정되지 않았어요. 잠시 후 다시 시도해주세요.',
+      transportMessages.API_NOT_CONFIGURED,
     );
   }
   const { timeoutMs = 15000, ...fetchInit } = init;
@@ -34,18 +34,14 @@ export async function http<T>(
       throw new ApiError(
         response.status,
         code,
-        messages[code] ?? '요청을 처리하지 못했어요. 다시 시도해주세요.',
+        messages[code] ?? transportMessages.HTTP_ERROR,
       );
     }
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    throw new ApiError(
-      0,
-      'NETWORK_ERROR',
-      '서버에 연결하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.',
-    );
+    throw new ApiError(0, 'NETWORK_ERROR', transportMessages.NETWORK_ERROR);
   } finally {
     clearTimeout(timeout);
     init.signal?.removeEventListener('abort', abort);
