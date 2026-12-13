@@ -24,15 +24,15 @@ export default function HomeScreen() {
   const startLogo = useCallback(() => setLogoStarted(true), []);
   const motion = useLaunchTransition(
     '/',
-    '/welcome',
+    '/login',
     Platform.OS === 'web' ? null : 0,
   );
   const { navigate } = motion;
   useEffect(() => {
-    if (Platform.OS === 'web') router.prefetch('/welcome');
+    if (Platform.OS === 'web') router.prefetch('/login');
   }, []);
   const finishLogo = useCallback(
-    (drawn = false) => navigate('/welcome', drawn),
+    (drawn = false) => navigate('/login', drawn),
     [navigate],
   );
   return (
@@ -78,9 +78,9 @@ export default function HomeScreen() {
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="시작 화면으로 이동"
+            accessibilityLabel="로그인 화면으로 이동"
             disabled={motion.busy}
-            onPress={() => motion.navigate('/welcome', false)}
+            onPress={() => motion.navigate('/login', false)}
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>

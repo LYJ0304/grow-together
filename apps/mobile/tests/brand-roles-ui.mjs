@@ -47,23 +47,7 @@ const buttonColors = (button) =>
     opacity: getComputedStyle(el).opacity,
   }));
 try {
-  await page.goto(base + '/welcome', { timeout: 120000 });
-  const welcomeLogin = page.getByRole('link', {
-    name: '기존 회원 로그인',
-    exact: true,
-  });
-  await welcomeLogin.waitFor();
-  const trial = await buttonColors(
-    page.getByRole('button', { name: '시작하기', exact: true }),
-  );
-  assert.equal(trial.bg, rgb(colors.primary));
-  assert(ratio(trial.bg, trial.fg) >= 4.5);
-  assert.equal(
-    await page.getByRole('link', { name: '회원가입', exact: true }).count(),
-    0,
-  );
-  await page.screenshot({ path: `${artifacts}/welcome.png` });
-  await welcomeLogin.click();
+  await page.goto(base + '/login', { timeout: 120000 });
   const login = page.getByRole('button', { name: '로그인', exact: true });
   await login.waitFor();
   let pair = await buttonColors(login);

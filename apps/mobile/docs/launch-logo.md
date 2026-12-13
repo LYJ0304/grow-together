@@ -30,7 +30,7 @@ update timeline expectations in tests when deliberately changing total duration.
 There are no canvas textures, masks, frame loops or per-frame React updates.
 
 The SVG remains mounted throughout drawing and completion; removing dash effects
-exposes exactly the same paths. Completion starts a 400ms hold before replacing the launch route with `/welcome`. The real Jua title fades in late in the drawing.
+exposes exactly the same paths. Completion starts a 400ms hold before replacing the launch route with `/login`. The real Jua title fades in late in the drawing.
 Tap skip marks the intro played, cancels drawing and retains the completed emblem
 while navigating. The launch route is replaced on completion or tap skip.
 Effects dispose animations, media listeners and the bounded safety timer on unmount.
@@ -41,7 +41,7 @@ or a 3500ms safety timeout also complete to static art, so navigation cannot wai
 indefinitely. The app shell still requires JavaScript.
 
 Native iOS/Android use the authoritative SVG statically with the existing Expo Image component
-and 1000ms automatic navigation. No native animated SVG renderer is installed; the deliberate
+and direct automatic navigation to login. No native animated SVG renderer is installed; the deliberate
 static fallback avoids adding a native dependency just for the intro. It inherently
 respects reduced motion. The existing native transition checks AccessibilityInfo.
 Native icon/splash changes require a new native build; JS/web launch changes appear

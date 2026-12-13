@@ -164,7 +164,7 @@ export default function MyPageScreen() {
           variant="tertiary"
           onPress={() => {
             const logout = client.logout();
-            router.replace('/welcome');
+            router.replace('/login');
             void logout;
           }}
         />

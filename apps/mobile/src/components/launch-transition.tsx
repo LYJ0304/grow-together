@@ -22,11 +22,11 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 
-type LaunchRoute = '/' | '/app-name' | '/welcome';
+type LaunchRoute = '/' | '/login';
 type Position = { x: number; y: number; width: number; height: number };
 const emblemTravelMs = 420;
 // Sample the curve so the same interpolation runs on native and web while
-// the shared progress value remains a clock for the Welcome reveal.
+// the shared progress value remains a clock for the login reveal.
 const travelSteps = Array.from({ length: 21 }, (_, index) => index / 20);
 const travelCurve = travelSteps.map(Easing.inOut(Easing.quad));
 
@@ -153,7 +153,7 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
   }, [transition, pathname, progress, clear]);
 
   useEffect(() => {
-    if (transition?.source !== '/' || pathname !== '/welcome') return;
+    if (transition?.source !== '/' || pathname !== '/login') return;
     // A layout that never reports its target must not hold the overlay open.
     const fallback = transition.to ? undefined : setTimeout(clear, 500);
     const preference = AccessibilityInfo.addEventListener(
@@ -174,7 +174,7 @@ export function LaunchTransitionProvider({ children }: PropsWithChildren) {
       anchor: ComponentRef<typeof Text> | ComponentRef<typeof View> | null,
     ) => {
       if (pending.current) return;
-      const emblem = pathname === '/' && destination === '/welcome';
+      const emblem = pathname === '/' && destination === '/login';
       const advance = () => {
         if (emblem) router.replace(destination);
         else router.push(destination);

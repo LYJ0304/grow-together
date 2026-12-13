@@ -4,14 +4,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright-core';
 
-const site = process.argv[2] ?? 'http://localhost:8156';
+const site =
+  process.argv[2] ?? process.env.MOBILE_URL ?? 'http://localhost:8156';
 const artifacts = mkdtempSync(join(tmpdir(), 'grow-brand-'));
 const type = process.env.LOGO_BROWSER === 'webkit' ? webkit : chromium;
 const browser = await type.launch({
   executablePath:
     process.env.LOGO_BROWSER === 'webkit'
       ? process.env.WEBKIT_EXECUTABLE
-      : (process.env.CHROME_EXECUTABLE ?? '/usr/bin/google-chrome'),
+      : (process.env.CHROME_EXECUTABLE ??
+        process.env.BROWSER_EXECUTABLE_PATH ??
+        '/usr/bin/google-chrome'),
   args: process.env.LOGO_BROWSER === 'webkit' ? [] : ['--no-sandbox'],
 });
 const errors = [];
@@ -148,9 +151,9 @@ try {
   await page.evaluate(() => {
     window.drawingAnimations.forEach((animation) => animation.finish());
   });
-  await page.waitForURL('**/welcome');
+  await page.waitForURL('**/login');
   console.log(
-    'PASS ordered linear drawing, stable layout, final artwork, completion and welcome navigation',
+    'PASS ordered linear drawing, stable layout, final artwork, completion and login navigation',
   );
 
   await navigate();
@@ -161,9 +164,9 @@ try {
     ].flatMap((n) => n.getAnimations());
   });
   await page
-    .getByRole('button', { name: '시작 화면으로 이동', exact: true })
+    .getByRole('button', { name: '로그인 화면으로 이동', exact: true })
     .click({ clickCount: 2 });
-  await page.waitForURL('**/welcome');
+  await page.waitForURL('**/login');
   assert(
     await page.evaluate(() =>
       window.logoAnimations.every((a) => a.playState === 'idle'),
@@ -175,14 +178,14 @@ try {
   await navigate();
   await page.waitForSelector('.launch-logo[data-drawing="running"]');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.waitForURL('**/welcome');
+  await page.waitForURL('**/login');
   assert.equal(
     await paths.evaluateAll(
       (nodes) => nodes.flatMap((n) => n.getAnimations()).length,
     ),
     0,
   );
-  await page.waitForURL('**/welcome');
+  await page.waitForURL('**/login');
   console.log('PASS live reduced motion completes and navigates');
 
   for (const viewport of [
@@ -193,8 +196,8 @@ try {
   ]) {
     await page.setViewportSize(viewport);
     await navigate();
-    await page.waitForURL('**/welcome');
-    const emblem = page.getByTestId('welcome-emblem');
+    await page.waitForURL('**/login');
+    const emblem = page.getByTestId('auth-emblem');
     await emblem.waitFor();
     const box = await emblem.boundingBox();
     assert(box.width > 0 && box.x >= 0 && box.x + box.width <= viewport.width);
@@ -213,8 +216,8 @@ try {
     Element.prototype.animate = undefined;
   });
   await fallback.goto(site);
-  await fallback.waitForURL('**/welcome');
-  await fallback.getByTestId('welcome-emblem').waitFor();
+  await fallback.waitForURL('**/login');
+  await fallback.getByTestId('auth-emblem').waitFor();
   assert.equal(
     await fallback.getByTestId('launch-transition-emblem').count(),
     0,
@@ -231,7 +234,7 @@ try {
     };
   });
   await stalled.goto(site);
-  await stalled.waitForURL('**/welcome', { timeout: 10000 });
+  await stalled.waitForURL('**/login', { timeout: 10000 });
   await stalled.close();
   console.log('PASS watchdog completes a stalled animation');
   assert.deepEqual(errors, []);

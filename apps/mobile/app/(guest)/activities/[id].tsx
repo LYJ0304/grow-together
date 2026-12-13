@@ -6,5 +6,5 @@ export function generateStaticParams() {
 }
 
 export default function RetiredGuestRoute() {
-  return <Redirect href="/welcome" />;
+  return <Redirect href="/login" />;
 }
