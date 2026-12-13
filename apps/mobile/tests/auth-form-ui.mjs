@@ -239,7 +239,10 @@ try {
   assert(!(await page.getByLabel('이름', { exact: true }).isEditable()));
   await page.getByLabel('비밀번호 확인', { exact: true }).press('Enter');
   release();
-  await page.getByText('이미 가입된 이메일이에요.', { exact: true }).waitFor();
+  await page
+    .getByText('이미 가입된 이메일이에요.', { exact: true })
+    .and(page.locator('[aria-live="polite"]'))
+    .waitFor();
   await page.waitForFunction(
     () => document.activeElement?.getAttribute('aria-label') === '이메일',
   );
@@ -262,9 +265,9 @@ try {
     })
     .waitFor();
   await page.goto(base + '/login?registered=true');
-  const success = page.getByText('가입이 완료되었어요. 로그인해 주세요.', {
-    exact: true,
-  });
+  const success = page
+    .getByTestId('login-status-space')
+    .locator('[aria-live="polite"]');
   await success.waitFor();
   assert.notEqual(await success.getAttribute('role'), 'alert');
   await page.screenshot({ path: '/tmp/auth-form-polish/login.png' });

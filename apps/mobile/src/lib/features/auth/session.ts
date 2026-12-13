@@ -1,5 +1,5 @@
 import type { SignupInput } from './signup-consent';
-import { ApiError, messages } from '../../api/errors';
+import { ApiError, messages, offlineLogoutNotice } from '../../api/errors';
 import { http, type HttpRequestInit } from '../../api/http';
 import { authApi } from './api';
 import { parseTokens, type Tokens, type TokenStorage } from './tokens';
@@ -311,9 +311,6 @@ export class AuthSession {
     if (epoch !== this.epoch) return;
     if (local.status === 'rejected') return;
     if (remote.status === 'rejected')
-      this.publish(
-        'signedOut',
-        '기기에서 로그아웃했어요. 서버 연결 실패로 서버 세션은 만료 전까지 남아 있을 수 있어요.',
-      );
+      this.publish('signedOut', offlineLogoutNotice);
   }
 }

@@ -8,6 +8,17 @@ export class ApiError extends Error {
   }
 }
 
+export const transportMessages = {
+  API_NOT_CONFIGURED:
+    '서버 연결이 설정되지 않았어요. 잠시 후 다시 시도해주세요.',
+  HTTP_ERROR: '요청을 처리하지 못했어요. 다시 시도해주세요.',
+  NETWORK_ERROR:
+    '서버에 연결하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.',
+} as const;
+
+export const offlineLogoutNotice =
+  '기기에서 로그아웃했어요. 서버 연결 실패로 서버 세션은 만료 전까지 남아 있을 수 있어요.';
+
 export const messages: Record<string, string> = {
   LEGAL_DOCUMENTS_UNAVAILABLE:
     '회원가입 문서를 준비 중이에요. 잠시 후 다시 시도해 주세요.',
