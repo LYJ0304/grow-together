@@ -81,7 +81,7 @@ function AuthenticatedStack() {
             <Stack.Screen name="schedule-trial" />
             <Stack.Screen name="legal" />
           </Stack.Protected>
-          <Stack.Protected guard={hasAccess} redirectTo="/welcome">
+          <Stack.Protected guard={hasAccess} redirectTo="/login">
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="todo" />
             <Stack.Screen name="guest-save" />

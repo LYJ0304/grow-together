@@ -1,3 +1,4 @@
+import { useLaunchTransition } from './launch-transition';
 import { Image } from 'expo-image';
 import { SignupConsentFields } from './signup-consent-fields';
 import { signupDocuments } from '../lib/features/auth/signup-consent';
@@ -5,6 +6,7 @@ import { Link, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState, type ComponentRef, type RefObject } from 'react';
 import {
+  Animated,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -34,11 +36,13 @@ import {
 type AuthScreenProps = { mode: 'login' | 'signup' };
 export function AuthScreen({ mode }: AuthScreenProps) {
   const isSignup = mode === 'signup';
+  const motion = useLaunchTransition('/login');
   const { client, notice: sessionNotice } = useAuth();
   const { registered } = useLocalSearchParams<{ registered?: string }>();
   const switchLabel = isSignup ? '로그인' : '회원가입';
   const pending = useRef(false);
   const consentPosition = useRef(0);
+  const formPosition = useRef(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<Partial<Record<AuthFieldName, number>>>({});
   const nameRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -67,7 +71,10 @@ export function AuthScreen({ mode }: AuthScreenProps) {
   const focusField = (field: AuthFieldName) => {
     requestAnimationFrame(() => {
       scroll.current?.scrollTo({
-        y: Math.max(0, (positions.current[field] ?? 0) - spacing.lg),
+        y: Math.max(
+          0,
+          formPosition.current + (positions.current[field] ?? 0) - spacing.lg,
+        ),
         animated: false,
       });
       refs[field].current?.focus();
@@ -102,7 +109,10 @@ export function AuthScreen({ mode }: AuthScreenProps) {
       return;
     }
     if (validation.termsAccepted || validation.privacyAccepted) {
-      scroll.current?.scrollTo({ y: consentPosition.current, animated: false });
+      scroll.current?.scrollTo({
+        y: formPosition.current + consentPosition.current,
+        animated: false,
+      });
       return;
     }
     pending.current = true;
@@ -206,145 +216,207 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        <AppHeader
-          disabled={busy}
-          onBack={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace('/welcome');
-          }}
-          style={styles.header}
-        />
+        {isSignup ? (
+          <AppHeader
+            disabled={busy}
+            onBack={() => router.dismissTo('/login')}
+            style={styles.header}
+          />
+        ) : null}
         {/* Web on-drag also dismisses on programmatic scroll, clearing error focus. */}
         <ScrollView
           ref={scroll}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            !isSignup && styles.loginContent,
+          ]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
         >
-          <Image
-            source={require('../../assets/images/grow-together-logo.png')}
+          <View
+            ref={!isSignup ? motion.emblemRef : undefined}
+            onLayout={!isSignup ? motion.onTitleLayout : undefined}
+            collapsable={false}
             testID="auth-emblem"
-            style={styles.logo}
-            contentFit="contain"
-            accessible={false}
-          />
-          <Text accessibilityRole="header" style={styles.title}>
-            {isSignup ? '함께 시작해요' : '다시 만나 반가워요'}
-          </Text>
-          <Text style={styles.subtitle}>
-            {isSignup ? '우리 가족의 새로운 일상' : '우리의 일상을 이어가요.'}
-          </Text>
-          {isSignup
-            ? field('name', '이름', '서비스에서 사용할 이름을 입력해 주세요', {
-                autoComplete: 'name',
-                returnKeyType: 'next',
-                onSubmitEditing: () => emailRef.current?.focus(),
-                submitBehavior: 'submit',
-              })
-            : null}
-          {field('email', '이메일', 'example@email.com', {
-            keyboardType: 'email-address',
-            autoCapitalize: 'none',
-            autoComplete: 'email',
-            returnKeyType: 'next',
-            onSubmitEditing: () => passwordRef.current?.focus(),
-            submitBehavior: 'submit',
-          })}
-          {field(
-            'password',
-            '비밀번호',
-            '8~72자로 입력해 주세요',
-            {
-              autoCapitalize: 'none',
-              secureTextEntry: !showPassword,
-              autoComplete: isSignup ? 'new-password' : 'current-password',
-              returnKeyType: isSignup ? 'next' : 'done',
-              submitBehavior: isSignup ? 'submit' : 'blurAndSubmit',
-              onSubmitEditing: () =>
-                isSignup ? confirmationRef.current?.focus() : void submit(),
-            },
-            toggle(false),
-          )}
-          {isSignup
-            ? field(
-                'passwordConfirmation',
-                '비밀번호 확인',
-                '비밀번호를 다시 입력해 주세요',
-                {
-                  autoCapitalize: 'none',
-                  secureTextEntry: !showConfirmation,
-                  autoComplete: 'new-password',
-                  returnKeyType: 'done',
-                  onSubmitEditing: () => void submit(),
-                },
-                toggle(true),
-              )
-            : null}
-          {isSignup ? (
-            <View
-              onLayout={(event) => {
-                consentPosition.current = event.nativeEvent.layout.y;
-              }}
-            >
-              <SignupConsentFields
-                value={{
-                  termsAccepted: values.termsAccepted === true,
-                  privacyAccepted: values.privacyAccepted === true,
-                }}
-                errors={errors}
-                disabled={busy}
-                onChange={(key, accepted) => {
-                  setValues((current) => ({ ...current, [key]: accepted }));
-                  setErrors((current) => ({
-                    ...current,
-                    [key]: accepted ? undefined : current[key],
-                  }));
-                  setNotice('');
-                }}
-              />
-            </View>
-          ) : null}
-          {notice ? (
-            <Text
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              style={styles.errorNotice}
-            >
-              {notice}
-            </Text>
-          ) : information ? (
-            <Text accessibilityLiveRegion="polite" style={styles.information}>
-              {information}
-            </Text>
-          ) : null}
-          <View style={styles.submit} accessibilityState={{ busy }}>
-            <ActionButton
-              variant="primary"
-              disabled={busy}
-              label={busy ? '처리 중…' : isSignup ? '가입하기' : '로그인'}
-              onPress={() => void submit()}
+            style={[
+              styles.logo,
+              isSignup && styles.signupLogo,
+              !isSignup && motion.emblemHidden && styles.hidden,
+            ]}
+          >
+            <Image
+              source={require('../../assets/images/brand/emblem.svg')}
+              style={StyleSheet.absoluteFill}
+              contentFit="contain"
+              accessible={false}
             />
           </View>
-          <View style={styles.switchRow}>
-            <Text style={styles.switchText}>
-              {isSignup ? '이미 계정이 있나요?' : '처음이신가요?'}
-            </Text>
-            {busy ? (
-              <Text style={styles.switchLink}>{switchLabel}</Text>
-            ) : (
-              <Link
-                replace
-                href={{
-                  pathname: isSignup ? '/login' : '/signup',
-                }}
-                asChild
-              >
-                <Pressable accessibilityRole="link" style={styles.switchTarget}>
-                  <Text style={styles.switchLink}>{switchLabel}</Text>
-                </Pressable>
-              </Link>
+          <Animated.Text
+            accessibilityRole="header"
+            testID="login-headline"
+            style={[styles.title, !isSignup && motion.headlineReveal]}
+          >
+            {isSignup
+              ? '함께 시작해요'
+              : '아이와 함께한 하루를\n계획하고 기록해요.'}
+          </Animated.Text>
+          <Animated.Text
+            style={[styles.subtitle, !isSignup && motion.descriptionReveal]}
+          >
+            {isSignup
+              ? '우리 가족의 새로운 일상'
+              : '로그인하고 우리 가족의 하루를 이어가세요.'}
+          </Animated.Text>
+          <Animated.View
+            testID="auth-form"
+            onLayout={(event) => {
+              formPosition.current = event.nativeEvent.layout.y;
+            }}
+            style={!isSignup ? motion.actionReveal : undefined}
+          >
+            {isSignup
+              ? field(
+                  'name',
+                  '이름',
+                  '서비스에서 사용할 이름을 입력해 주세요',
+                  {
+                    autoComplete: 'name',
+                    returnKeyType: 'next',
+                    onSubmitEditing: () => emailRef.current?.focus(),
+                    submitBehavior: 'submit',
+                  },
+                )
+              : null}
+            {field('email', '이메일', 'example@email.com', {
+              keyboardType: 'email-address',
+              autoCapitalize: 'none',
+              autoComplete: 'email',
+              returnKeyType: 'next',
+              onSubmitEditing: () => passwordRef.current?.focus(),
+              submitBehavior: 'submit',
+            })}
+            {field(
+              'password',
+              '비밀번호',
+              '8~72자로 입력해 주세요',
+              {
+                autoCapitalize: 'none',
+                secureTextEntry: !showPassword,
+                autoComplete: isSignup ? 'new-password' : 'current-password',
+                returnKeyType: isSignup ? 'next' : 'done',
+                submitBehavior: isSignup ? 'submit' : 'blurAndSubmit',
+                onSubmitEditing: () =>
+                  isSignup ? confirmationRef.current?.focus() : void submit(),
+              },
+              toggle(false),
             )}
-          </View>
+            {isSignup
+              ? field(
+                  'passwordConfirmation',
+                  '비밀번호 확인',
+                  '비밀번호를 다시 입력해 주세요',
+                  {
+                    autoCapitalize: 'none',
+                    secureTextEntry: !showConfirmation,
+                    autoComplete: 'new-password',
+                    returnKeyType: 'done',
+                    onSubmitEditing: () => void submit(),
+                  },
+                  toggle(true),
+                )
+              : null}
+            {isSignup ? (
+              <View
+                onLayout={(event) => {
+                  consentPosition.current = event.nativeEvent.layout.y;
+                }}
+              >
+                <SignupConsentFields
+                  value={{
+                    termsAccepted: values.termsAccepted === true,
+                    privacyAccepted: values.privacyAccepted === true,
+                  }}
+                  errors={errors}
+                  disabled={busy}
+                  onChange={(key, accepted) => {
+                    setValues((current) => ({ ...current, [key]: accepted }));
+                    setErrors((current) => ({
+                      ...current,
+                      [key]: accepted ? undefined : current[key],
+                    }));
+                    setNotice('');
+                  }}
+                />
+              </View>
+            ) : null}
+            {notice ? (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={styles.errorNotice}
+              >
+                {notice}
+              </Text>
+            ) : information ? (
+              <Text accessibilityLiveRegion="polite" style={styles.information}>
+                {information}
+              </Text>
+            ) : null}
+            <View style={styles.submit} accessibilityState={{ busy }}>
+              <ActionButton
+                variant="primary"
+                disabled={busy}
+                label={busy ? '처리 중…' : isSignup ? '가입하기' : '로그인'}
+                onPress={() => void submit()}
+              />
+            </View>
+            <View style={styles.switchRow}>
+              <Text style={styles.switchText}>
+                {isSignup ? '이미 계정이 있나요?' : '처음 오셨나요?'}
+              </Text>
+              {busy ? (
+                <Text style={styles.switchLink}>{switchLabel}</Text>
+              ) : (
+                <Link
+                  replace
+                  href={{
+                    pathname: isSignup ? '/login' : '/signup',
+                  }}
+                  asChild
+                >
+                  <Pressable
+                    accessibilityRole="link"
+                    style={styles.switchTarget}
+                  >
+                    <Text style={styles.switchLink}>{switchLabel}</Text>
+                  </Pressable>
+                </Link>
+              )}
+            </View>
+            {!isSignup ? (
+              <View style={styles.legal}>
+                {(
+                  [
+                    ['terms', '이용약관 초안'],
+                    ['policy', '개인정보 처리방침 초안'],
+                  ] as const
+                ).map(([kind, label]) => (
+                  <Link
+                    key={kind}
+                    href={{ pathname: '/legal', params: { kind } }}
+                    asChild
+                  >
+                    <Pressable
+                      accessibilityRole="link"
+                      style={styles.switchTarget}
+                    >
+                      <Text style={styles.legalText}>{label}</Text>
+                    </Pressable>
+                  </Link>
+                ))}
+              </View>
+            ) : null}
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -435,7 +507,17 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.section,
   },
-  logo: { width: 48, height: 48, marginBottom: spacing.xs },
+  loginContent: { paddingTop: spacing.section + spacing.md },
+  logo: { width: 72, height: (72 * 416) / 560, marginBottom: spacing.lg },
+  signupLogo: { width: 48, height: 48, marginBottom: spacing.xs },
+  hidden: { opacity: 0 },
+  legal: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+  },
+  legalText: { ...typography.caption, color: colors.muted },
   title: {
     ...typography.section,
     fontSize: 26,

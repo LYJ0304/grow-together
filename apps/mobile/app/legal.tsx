@@ -9,12 +9,15 @@ import { typography } from '@/theme/typography';
 
 export default function LegalDraft() {
   const { kind } = useLocalSearchParams<{ kind?: string }>();
-  if (kind !== 'terms' && kind !== 'policy')
-    return <Redirect href="/welcome" />;
+  if (kind !== 'terms' && kind !== 'policy') return <Redirect href="/login" />;
   const document = signupDocuments[kind];
   return (
     <SafeAreaView style={styles.screen}>
-      <AppHeader onBack={() => router.dismissTo('/welcome')} />
+      <AppHeader
+        onBack={() =>
+          router.canGoBack() ? router.back() : router.replace('/login')
+        }
+      />
       <ScrollView contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={styles.title}>
           {document.title}

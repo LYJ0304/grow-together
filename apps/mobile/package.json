@@ -9,7 +9,7 @@
     "web": "expo start --web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:motion": "node tests/launch-transitions.mjs",
+    "test:motion": "node tests/login-entry-ui.mjs",
     "test:logo": "node tests/launch-logo.mjs",
     "test:diary": "node tests/diary-date.mjs",
     "test:diary:api": "node tests/diary-api.mjs",
@@ -67,10 +67,10 @@
     "test:profile:ui": "node tests/guardian-profile-ui.mjs && node tests/guardian-profile-states.mjs && node tests/guardian-profile-session.mjs",
     "test:diary:back": "node tests/diary-back-ui.mjs",
     "test:header:ui": "node tests/common-header-ui.mjs",
-    "test:welcome:ui": "node tests/auth-first-entry-ui.mjs && node tests/welcome-motion.mjs",
+    "test:login:entry": "node tests/login-entry-policy.mjs && node tests/login-entry-ui.mjs",
     "test:auth:form": "node tests/auth-form-validation.mjs",
-    "test:auth:form:ui": "node tests/auth-form-ui.mjs",
-    "test:auth:required": "node tests/login-only-policy.mjs && node tests/auth-first-entry.mjs",
+    "test:auth:form:ui": "node tests/auth-form-ui.mjs && node tests/auth-consent-scroll-ui.mjs",
+    "test:auth:required": "node tests/login-only-policy.mjs && node tests/login-entry-policy.mjs",
     "test:account:withdrawal": "node tests/withdrawal-session.mjs && node tests/withdrawal-ui.mjs"
   },
   "dependencies": {
