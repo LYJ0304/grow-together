@@ -42,6 +42,18 @@ try {
       .getByRole('button', { name: '변경사항 저장', exact: true })
       .isDisabled(),
   );
+  const email = page.getByText('이메일', { exact: true });
+  const emailOffset = async () =>
+    (await email.boundingBox()).y - (await input.boundingBox()).y;
+  const before = await emailOffset();
+  await input.fill(' ');
+  await page.getByRole('alert').waitFor();
+  assert.equal(await emailOffset(), before);
+  await email.click();
+  assert.equal(await page.getByRole('alert').count(), 0);
+  assert(
+    await page.getByRole('button', { name: '변경사항 저장' }).isDisabled(),
+  );
   await input.fill('  새 이름  ');
   fail = true;
   await click('변경사항 저장');

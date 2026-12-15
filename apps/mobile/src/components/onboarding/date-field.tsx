@@ -48,11 +48,12 @@ export type DateFieldProps = {
   maximum?: string;
   disabled?: boolean;
   error?: string;
+  onBlur?(): void;
   required?: boolean;
 };
 export const DateField = forwardRef<DateFieldHandle, DateFieldProps>(
   function DateField(
-    { label, value, onChange, maximum, disabled, error, required },
+    { label, value, onChange, maximum, disabled, error, required, onBlur },
     ref,
   ) {
     const [open, setOpen] = useState(false);
@@ -72,6 +73,7 @@ export const DateField = forwardRef<DateFieldHandle, DateFieldProps>(
         </Text>
         <Pressable
           ref={trigger}
+          onBlur={onBlur}
           accessibilityRole="button"
           accessibilityLabel={label}
           accessibilityValue={{ text: dateLabel(value) }}

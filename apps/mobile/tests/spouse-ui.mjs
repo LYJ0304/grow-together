@@ -32,10 +32,17 @@ try {
   );
   await page.getByText('검색하면 이곳에 결과가 표시돼요.').waitFor();
   await page.getByText('예시 데이터로 둘러보기').waitFor();
+  const sample = page.getByText('예시 데이터로 둘러보기');
+  const sampleOffset = async () =>
+    (await sample.boundingBox()).y - (await field.boundingBox()).y;
+  const before = await sampleOffset();
   await field.fill('   ');
   await search.click();
   await page.getByRole('alert').waitFor();
   assert.equal(await field.inputValue(), '');
+  assert.equal(await sampleOffset(), before);
+  await heading.click();
+  assert.equal(await page.getByRole('alert').count(), 0);
   await field.fill('  민준  ');
   await search.click();
   await page.getByRole('heading', { name: '검색 결과 2명' }).waitFor();

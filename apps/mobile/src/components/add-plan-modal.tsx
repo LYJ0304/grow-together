@@ -1,6 +1,7 @@
+import { ReservedMessage } from './reserved-message';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { ActionButton } from './action-button';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { typography } from './typography';
 import { colors } from '../theme/colors';
 import { radius } from '../theme/radius';
@@ -67,6 +68,13 @@ export function AddPlanModal({
     initialValues?.durationMinutes?.toString() ?? (initialValues ? '' : '30');
   const [duration, setDuration] = useState(initialDuration);
   const [error, setError] = useState('');
+  const [warning, setWarning] = useState('');
+  const titleInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const timeInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const durationInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const memoInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const dismissWarning = () => setWarning('');
+
   const [confirmClose, setConfirmClose] = useState(false);
   const reduced = useReduceMotion();
   const insets = useSafeAreaInsets();
@@ -88,20 +96,20 @@ export function AddPlanModal({
 
   const submit = async () => {
     if (submitting.current) return;
+    setError('');
     if (!title.trim()) {
-      setError('계획명을 입력해 주세요.');
+      setWarning(planWarnings.title);
+      titleInput.current?.focus();
       return;
     }
     if (!timePattern.test(time.trim())) {
-      setError(
-        Platform.OS === 'ios'
-          ? '시작 시간을 선택해 주세요.'
-          : '시간을 09:30처럼 입력해 주세요. (00:00~23:59)',
-      );
+      setWarning(planWarnings.time);
+      timeInput.current?.focus();
       return;
     }
     if (title.trim().length > 80 || description.trim().length > 255) {
-      setError('계획명은 80자, 메모는 255자 이내로 입력해 주세요.');
+      setWarning(planWarnings.length);
+      (title.trim().length > 80 ? titleInput : memoInput).current?.focus();
       return;
     }
     const minutes = duration.trim() ? Number(duration) : undefined;
@@ -113,12 +121,13 @@ export function AddPlanModal({
         minutes > 1440 ||
         Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) + minutes > 1440)
     ) {
-      setError('소요 시간은 1~1440분이며 같은 날짜 안에 끝나야 해요.');
+      setWarning(planWarnings.duration);
+      durationInput.current?.focus();
       return;
     }
     submitting.current = true;
     setPending(true);
-    setError('');
+    dismissWarning();
     try {
       await onAdd({
         title: title.trim(),
@@ -252,15 +261,12 @@ export function AddPlanModal({
                     {date.getFullYear()}년 {date.getMonth() + 1}월{' '}
                     {date.getDate()}일
                   </Text>
-                  {error ? (
-                    <Text
-                      accessibilityRole="alert"
-                      accessibilityLiveRegion="polite"
-                      style={styles.error}
-                    >
-                      {error}
-                    </Text>
-                  ) : null}
+                  <ReservedMessage
+                    alert
+                    textStyle={styles.error}
+                    samples={Object.values(planWarnings)}
+                    message={warning || error}
+                  />
                   <View style={styles.field}>
                     <Text style={styles.label}>계획명</Text>
                     <TextInput
@@ -270,7 +276,12 @@ export function AddPlanModal({
                       placeholderTextColor={colors.muted}
                       value={title}
                       editable={!pending}
-                      onChangeText={setTitle}
+                      ref={titleInput}
+                      onBlur={dismissWarning}
+                      onChangeText={(value) => {
+                        dismissWarning();
+                        setTitle(value);
+                      }}
                       maxLength={80}
                       style={styles.input}
                     />
@@ -289,6 +300,7 @@ export function AddPlanModal({
                           }}
                           disabled={pending}
                           onPress={() => {
+                            dismissWarning();
                             Keyboard.dismiss();
                             if (!timePattern.test(time))
                               setTime(formatTime(new Date()));
@@ -318,7 +330,12 @@ export function AddPlanModal({
                           placeholderTextColor={colors.muted}
                           value={time}
                           editable={!pending}
-                          onChangeText={setTime}
+                          ref={timeInput}
+                          onBlur={dismissWarning}
+                          onChangeText={(value) => {
+                            dismissWarning();
+                            setTime(value);
+                          }}
                           maxLength={5}
                           autoCapitalize="none"
                           style={styles.input}
@@ -332,7 +349,12 @@ export function AddPlanModal({
                         accessibilityLabel="계획 소요 시간"
                         accessibilityHint="AI 추천을 받으려면 소요 시간을 입력하세요."
                         value={duration}
-                        onChangeText={setDuration}
+                        ref={durationInput}
+                        onBlur={dismissWarning}
+                        onChangeText={(value) => {
+                          dismissWarning();
+                          setDuration(value);
+                        }}
                         editable={!pending}
                         keyboardType="number-pad"
                         maxLength={4}
@@ -370,7 +392,12 @@ export function AddPlanModal({
                       placeholderTextColor={colors.muted}
                       value={description}
                       editable={!pending}
-                      onChangeText={setDescription}
+                      ref={memoInput}
+                      onBlur={dismissWarning}
+                      onChangeText={(value) => {
+                        dismissWarning();
+                        setDescription(value);
+                      }}
                       multiline
                       maxLength={255}
                       textAlignVertical="top"
@@ -467,3 +494,13 @@ const styles = StyleSheet.create({
   disabledText: { color: colors.muted },
   pressed: { backgroundColor: colors.background },
 });
+
+const planWarnings = {
+  title: '계획명을 입력해 주세요.',
+  time:
+    Platform.OS === 'ios'
+      ? '시작 시간을 선택해 주세요.'
+      : '시간을 09:30처럼 입력해 주세요. (00:00~23:59)',
+  length: '계획명은 80자, 메모는 255자 이내로 입력해 주세요.',
+  duration: '소요 시간은 1~1440분이며 같은 날짜 안에 끝나야 해요.',
+};

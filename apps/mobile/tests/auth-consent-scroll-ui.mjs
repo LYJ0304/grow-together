@@ -17,7 +17,10 @@ try {
   await page.getByLabel('비밀번호', { exact: true }).fill('password123');
   await page.getByLabel('비밀번호 확인', { exact: true }).fill('password123');
   await page.getByRole('button', { name: '가입하기', exact: true }).click();
-  await page.getByText('이용약관에 동의해 주세요.', { exact: true }).waitFor();
+  await page
+    .locator('#signup-status')
+    .filter({ hasText: '이용약관에 동의해 주세요.' })
+    .waitFor();
   await page.waitForTimeout(100);
   const terms = await page
     .getByRole('checkbox', { name: '[필수] 이용약관에 동의합니다' })

@@ -1,3 +1,4 @@
+import { ReservedMessage } from '@/components/reserved-message';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -81,6 +82,7 @@ function ProfileForm({
   const [saved, setSaved] = useState(false);
   const normalized = normalizeProfileName(name);
   const dirty = normalized !== normalizeProfileName(initialName);
+  const [focused, setFocused] = useState(false);
   const invalid = !normalized || normalized.length > 50;
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
@@ -154,6 +156,9 @@ function ProfileForm({
             accessibilityHint="최대 50자까지 입력할 수 있어요."
             editable={!busy}
             value={name}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            aria-invalid={invalid}
             onChangeText={setName}
             autoComplete="name"
             autoCapitalize="words"
@@ -162,13 +167,14 @@ function ProfileForm({
             selectionColor={colors.primary}
             style={styles.input}
           />
-          {invalid ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {!normalized
-                ? '이름을 입력해주세요.'
-                : '이름은 50자 이내로 입력해주세요.'}
-            </Text>
-          ) : null}
+          <ReservedMessage
+            alert
+            textStyle={styles.error}
+            samples={nameWarnings}
+            message={
+              focused && invalid ? nameWarnings[normalized ? 1 : 0] : undefined
+            }
+          />
           <Text style={styles.label}>이메일</Text>
           <Text
             selectable
@@ -282,3 +288,8 @@ const styles = StyleSheet.create({
   },
   dialog: { padding: 20, borderRadius: 16, backgroundColor: colors.surface },
 });
+
+const nameWarnings = [
+  '이름을 입력해주세요.',
+  '이름은 50자 이내로 입력해주세요.',
+];
