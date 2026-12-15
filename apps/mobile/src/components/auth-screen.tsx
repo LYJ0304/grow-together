@@ -93,10 +93,29 @@ export function AuthScreen({ mode }: AuthScreenProps) {
     const next = { ...values, [field]: value };
     setValues(next);
     setNotice('');
-    const error = value ? validateAuthForm(mode, next)[field] : undefined;
-    setErrors({ [field]: error });
+    const validation = validateAuthForm(mode, next);
+    // Only revalidate a visible email warning while typing. A valid address
+    // resets the next edit to blur-only validation.
+    if (field === 'email') {
+      setErrors((current) => ({
+        email: current.email ? validation.email : undefined,
+      }));
+    } else {
+      setErrors((current) => ({
+        email: current.email,
+        [field]: value ? validation[field] : undefined,
+      }));
+    }
   };
   const blur = (field: AuthFieldName) => {
+    if (field === 'email') {
+      const error = validateAuthForm(mode, values).email;
+      setErrors((current) => ({
+        ...current,
+        email: values.email || current.email ? error : undefined,
+      }));
+      return;
+    }
     setErrors((current) =>
       current[field] ? { ...current, [field]: undefined } : current,
     );
@@ -105,7 +124,14 @@ export function AuthScreen({ mode }: AuthScreenProps) {
     if (pending.current) return;
     const validation = validateAuthForm(mode, values);
     const first = authFieldOrder.find((field) => validation[field]);
-    setErrors(first ? { [first]: validation[first] } : validation);
+    setErrors((current) =>
+      first
+        ? {
+            email: current.email && validation.email,
+            [first]: validation[first],
+          }
+        : validation,
+    );
     if (first) {
       focusField(first);
       return;
@@ -444,10 +470,7 @@ function AuthField({
 }: AuthFieldProps) {
   const [focused, setFocused] = useState(false);
   return (
-    <View
-      style={styles.field}
-      onLayout={(event) => onLayout(event.nativeEvent.layout.y)}
-    >
+    <View onLayout={(event) => onLayout(event.nativeEvent.layout.y)}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <View
         style={[
@@ -479,7 +502,7 @@ function AuthField({
         message={error}
         samples={fieldSamples[fieldId]}
         textStyle={styles.fieldError}
-        style={styles.fieldMessageSpace}
+        betweenFields
         nativeID={`${fieldId}-error`}
       />
     </View>
@@ -528,7 +551,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.section,
   },
-  field: { marginBottom: spacing.lg },
   fieldLabel: { ...typography.caption, color: colors.text, marginBottom: 6 },
   inputRow: {
     minHeight: 54,
@@ -562,7 +584,6 @@ const styles = StyleSheet.create({
   },
   toggleLabel: { ...typography.caption, color: colors.primary },
   pressed: { backgroundColor: colors.tint },
-  fieldMessageSpace: { marginTop: spacing.xs },
   statusMessageSpace: { marginBottom: spacing.md },
   fieldError: {
     ...typography.caption,

@@ -1,3 +1,4 @@
+import { spacing } from '../theme/spacing';
 import {
   StyleSheet,
   Text,
@@ -19,6 +20,7 @@ export function ReservedMessage({
   style,
   nativeID,
   alert = false,
+  betweenFields = false,
   testID,
 }: {
   message?: string;
@@ -27,10 +29,14 @@ export function ReservedMessage({
   style?: StyleProp<ViewStyle>;
   nativeID?: string;
   alert?: boolean;
+  betweenFields?: boolean;
   testID?: string;
 }) {
   return (
-    <View testID={testID} style={[style, styles.row]}>
+    <View
+      testID={testID}
+      style={[style, styles.row, betweenFields && styles.fieldGap]}
+    >
       <View
         style={[styles.row, styles.overlap, styles.hidden]}
         pointerEvents="none"
@@ -69,6 +75,8 @@ const styles = StyleSheet.create({
   // Full-width siblings share one row. The tallest message sets its height
   // in the first layout pass, before scroll targets are measured.
   row: { flexDirection: 'row', alignItems: 'flex-start' },
+  // The warning occupies the gap itself and can grow for wrapped text.
+  fieldGap: { minHeight: spacing.section, alignItems: 'center' },
   overlap: { width: '100%', marginEnd: '-100%', flexShrink: 0 },
   hidden: { opacity: 0 },
   text: { width: '100%', marginTop: 0, marginBottom: 0 },

@@ -46,6 +46,7 @@ try {
   const emailOffset = async () =>
     (await email.boundingBox()).y - (await input.boundingBox()).y;
   const before = await emailOffset();
+  assert.equal(before - (await input.boundingBox()).height, 28);
   await input.fill(' ');
   await page.getByRole('alert').waitFor();
   assert.equal(await emailOffset(), before);

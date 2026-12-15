@@ -55,6 +55,13 @@ for (const path of ['children', 'onboarding', 'calendar']) {
           (await (plan ? first : next).boundingBox()).y -
           (await (plan ? button('추가하기') : first).boundingBox()).y;
         const before = await offset();
+        if (!plan) {
+          const label = await page
+            .getByText('생년월일 (필수)', { exact: true })
+            .boundingBox();
+          const input = await first.boundingBox();
+          assert.equal(label.y - input.y - input.height, 28);
+        }
         await button(
           plan ? '추가하기' : path === 'children' ? '저장' : '다음',
         ).click();

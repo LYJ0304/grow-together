@@ -286,7 +286,7 @@ function ChildrenEditor() {
                   <ReservedMessage
                     alert
                     nativeID="child-name-error"
-                    style={{ marginTop: 8 }}
+                    betweenFields
                     message={errors.name}
                     samples={[
                       childWarnings.missingName,
@@ -294,25 +294,23 @@ function ChildrenEditor() {
                     ]}
                     textStyle={styles.error}
                   />
-                  <View style={{ marginTop: 16 }}>
-                    <DateField
-                      ref={birthdayInput}
-                      onBlur={errors.birthday ? () => setErrors({}) : undefined}
-                      label="생년월일"
-                      required
-                      value={birthday}
-                      maximum={localDate(new Date())}
-                      disabled={saving}
-                      error={errors.birthday}
-                      onChange={(value) => {
-                        setBirthday(value);
-                        setErrors((current) => ({
-                          ...current,
-                          birthday: undefined,
-                        }));
-                      }}
-                    />
-                  </View>
+                  <DateField
+                    ref={birthdayInput}
+                    onBlur={errors.birthday ? () => setErrors({}) : undefined}
+                    label="생년월일"
+                    required
+                    value={birthday}
+                    maximum={localDate(new Date())}
+                    disabled={saving}
+                    error={errors.birthday}
+                    onChange={(value) => {
+                      setBirthday(value);
+                      setErrors((current) => ({
+                        ...current,
+                        birthday: undefined,
+                      }));
+                    }}
+                  />
                   <Text style={styles.hint}>
                     연도, 월, 일을 선택해주세요. 오늘까지 선택할 수 있어요.
                   </Text>
