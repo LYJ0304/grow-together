@@ -1,7 +1,4 @@
-import {
-  ReservedAuthMessage,
-  type AuthMessageSample,
-} from './reserved-auth-message';
+import { ReservedMessage, type MessageSample } from './reserved-message';
 import { useLaunchTransition } from './launch-transition';
 import { Image } from 'expo-image';
 import { SignupConsentFields } from './signup-consent-fields';
@@ -35,7 +32,7 @@ import {
   offlineLogoutNotice,
 } from '../lib/api/errors';
 import {
-  loginValidationMessages,
+  authValidationMessages,
   authFieldOrder,
   validateAuthForm,
   type AuthFieldName,
@@ -96,26 +93,19 @@ export function AuthScreen({ mode }: AuthScreenProps) {
     const next = { ...values, [field]: value };
     setValues(next);
     setNotice('');
-    const validation = validateAuthForm(mode, next);
-    setErrors((current) => {
-      const updated = { ...current };
-      for (const key of authFieldOrder)
-        if (current[key]) updated[key] = validation[key];
-      return updated;
-    });
+    const error = value ? validateAuthForm(mode, next)[field] : undefined;
+    setErrors({ [field]: error });
   };
   const blur = (field: AuthFieldName) => {
-    const error = validateAuthForm(mode, values)[field];
-    // Keep server field errors until editing; clearing on blur moves actions
-    // between pointer-down and pointer-up and can cancel navigation presses.
-    if (values[field] && error)
-      setErrors((current) => ({ ...current, [field]: error }));
+    setErrors((current) =>
+      current[field] ? { ...current, [field]: undefined } : current,
+    );
   };
   const submit = async () => {
     if (pending.current) return;
     const validation = validateAuthForm(mode, values);
-    setErrors(validation);
     const first = authFieldOrder.find((field) => validation[field]);
+    setErrors(first ? { [first]: validation[first] } : validation);
     if (first) {
       focusField(first);
       return;
@@ -186,7 +176,6 @@ export function AuthScreen({ mode }: AuthScreenProps) {
       value={values[key]}
       onChangeText={(value) => change(key, value)}
       error={errors[key]}
-      reserveErrorSpace={!isSignup}
       editable={!busy}
       onBlur={() => blur(key)}
       onLayout={(y) => {
@@ -217,6 +206,9 @@ export function AuthScreen({ mode }: AuthScreenProps) {
       </Pressable>
     );
   };
+  const warning =
+    notice ||
+    [errors.termsAccepted, errors.privacyAccepted].filter(Boolean).join('\n');
   const information =
     sessionNotice ||
     (!isSignup && registered === 'true' ? registeredNotice : '');
@@ -360,28 +352,15 @@ export function AuthScreen({ mode }: AuthScreenProps) {
                 />
               </View>
             ) : null}
-            {!isSignup ? (
-              <ReservedAuthMessage
-                testID="login-status-space"
-                message={notice || information}
-                samples={loginStatusSamples}
-                textStyle={notice ? styles.errorNotice : styles.information}
-                style={styles.statusMessageSpace}
-                alert={Boolean(notice)}
-              />
-            ) : notice ? (
-              <Text
-                accessibilityRole="alert"
-                accessibilityLiveRegion="polite"
-                style={styles.errorNotice}
-              >
-                {notice}
-              </Text>
-            ) : information ? (
-              <Text accessibilityLiveRegion="polite" style={styles.information}>
-                {information}
-              </Text>
-            ) : null}
+            <ReservedMessage
+              testID={isSignup ? 'signup-status-space' : 'login-status-space'}
+              nativeID={isSignup ? 'signup-status' : undefined}
+              message={warning || information}
+              samples={isSignup ? signupStatusSamples : authStatusSamples}
+              textStyle={warning ? styles.errorNotice : styles.information}
+              style={styles.statusMessageSpace}
+              alert={Boolean(warning)}
+            />
             <View style={styles.submit} accessibilityState={{ busy }}>
               <ActionButton
                 variant="primary"
@@ -451,7 +430,6 @@ type AuthFieldProps = Omit<
   label: string;
   fieldId: AuthFieldName;
   error?: string;
-  reserveErrorSpace?: boolean;
   accessory?: React.ReactNode;
   onLayout: (y: number) => void;
 };
@@ -460,7 +438,6 @@ function AuthField({
   label,
   fieldId,
   error,
-  reserveErrorSpace = false,
   accessory,
   onLayout,
   ...inputProps
@@ -497,28 +474,14 @@ function AuthField({
         />
         {accessory}
       </View>
-      {reserveErrorSpace ? (
-        <ReservedAuthMessage
-          testID={`${fieldId}-message-space`}
-          message={error}
-          samples={Object.values(
-            fieldId === 'email'
-              ? loginValidationMessages.email
-              : loginValidationMessages.password,
-          ).map((text) => ({ text, style: styles.fieldError }))}
-          textStyle={styles.fieldError}
-          style={styles.fieldMessageSpace}
-          nativeID={`${fieldId}-error`}
-        />
-      ) : error ? (
-        <Text
-          nativeID={`${fieldId}-error`}
-          accessibilityLiveRegion="polite"
-          style={styles.fieldError}
-        >
-          {error}
-        </Text>
-      ) : null}
+      <ReservedMessage
+        testID={`${fieldId}-message-space`}
+        message={error}
+        samples={fieldSamples[fieldId]}
+        textStyle={styles.fieldError}
+        style={styles.fieldMessageSpace}
+        nativeID={`${fieldId}-error`}
+      />
     </View>
   );
 }
@@ -642,7 +605,7 @@ const styles = StyleSheet.create({
 
 // Both error and informational styles are measured up front: changing severity
 // must not move the submit button. Values stay shared with validation/transport.
-const loginStatusSamples: readonly AuthMessageSample[] = [
+const authStatusSamples: readonly MessageSample[] = [
   ...Object.values(messages),
   ...Object.values(transportMessages),
   offlineLogoutNotice,
@@ -651,3 +614,25 @@ const loginStatusSamples: readonly AuthMessageSample[] = [
   { text, style: styles.errorNotice },
   { text, style: styles.information },
 ]);
+
+const fieldSamples = {
+  name: Object.values(authValidationMessages.name),
+  email: [
+    ...Object.values(authValidationMessages.email),
+    messages.EMAIL_ALREADY_EXISTS,
+  ],
+  password: Object.values(authValidationMessages.password),
+  passwordConfirmation: Object.values(
+    authValidationMessages.passwordConfirmation,
+  ),
+};
+const signupStatusSamples = [
+  ...authStatusSamples,
+  {
+    text: [
+      authValidationMessages.termsAccepted.required,
+      authValidationMessages.privacyAccepted.required,
+    ].join('\n'),
+    style: styles.errorNotice,
+  },
+];

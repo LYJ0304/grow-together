@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -8,12 +7,12 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-export type AuthMessageSample = { text: string; style: StyleProp<TextStyle> };
+export type MessageSample = { text: string; style: StyleProp<TextStyle> };
 
 // Measure the supported messages at the current width/font scale before they are
 // shown. Hidden copies never enter the accessibility tree. Content stays in normal
 // flow so an unexpected message is still readable rather than clipped.
-export function ReservedAuthMessage({
+export function ReservedMessage({
   message,
   samples,
   textStyle,
@@ -23,21 +22,17 @@ export function ReservedAuthMessage({
   testID,
 }: {
   message?: string;
-  samples: readonly AuthMessageSample[];
+  samples: readonly (MessageSample | string)[];
   textStyle: StyleProp<TextStyle>;
   style?: StyleProp<ViewStyle>;
   nativeID?: string;
   alert?: boolean;
-  testID: string;
+  testID?: string;
 }) {
-  const [heights, setHeights] = useState<Record<number, number>>({});
   return (
-    <View
-      testID={testID}
-      style={[style, { minHeight: Math.max(0, ...Object.values(heights)) }]}
-    >
+    <View testID={testID} style={[style, styles.row]}>
       <View
-        style={StyleSheet.absoluteFill}
+        style={[styles.row, styles.overlap, styles.hidden]}
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -47,17 +42,13 @@ export function ReservedAuthMessage({
           <Text
             key={index}
             accessible={false}
-            style={[sample.style, styles.text, styles.measure]}
-            onLayout={({ nativeEvent: { layout } }) => {
-              const height = Math.ceil(layout.height);
-              setHeights((current) =>
-                current[index] === height
-                  ? current
-                  : { ...current, [index]: height },
-              );
-            }}
+            style={[
+              typeof sample === 'string' ? textStyle : sample.style,
+              styles.text,
+              styles.overlap,
+            ]}
           >
-            {sample.text}
+            {typeof sample === 'string' ? sample : sample.text}
           </Text>
         ))}
       </View>
@@ -75,6 +66,10 @@ export function ReservedAuthMessage({
   );
 }
 const styles = StyleSheet.create({
-  text: { marginTop: 0, marginBottom: 0 },
-  measure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
+  // Full-width siblings share one row. The tallest message sets its height
+  // in the first layout pass, before scroll targets are measured.
+  row: { flexDirection: 'row', alignItems: 'flex-start' },
+  overlap: { width: '100%', marginEnd: '-100%', flexShrink: 0 },
+  hidden: { opacity: 0 },
+  text: { width: '100%', marginTop: 0, marginBottom: 0 },
 });

@@ -18,6 +18,7 @@
     "test:diary-navigation": "node tests/diary-navigation.mjs",
     "test:calendar": "node tests/calendar.mjs",
     "test:calendar:ui": "node tests/records-browser.mjs",
+    "test:form:warnings": "node tests/form-warnings-ui.mjs",
     "test:plan": "node tests/add-plan.mjs",
     "test:children:api": "node tests/child-api.mjs && node tests/child-query.mjs",
     "test:children:storage": "node tests/child-profile.mjs",

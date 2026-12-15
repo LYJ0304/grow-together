@@ -69,8 +69,10 @@ try {
       );
     };
     await email.fill('wrong-email');
+    await page.locator('#email-error').waitFor({ timeout: 3000 });
+    await unchanged();
     await password.focus();
-    await page.locator('#email-error').waitFor();
+    await page.locator('#email-error').waitFor({ state: 'detached' });
     await unchanged();
     assert.equal(calls, 0);
     await email.fill('a'.repeat(245) + '@example.com');
@@ -78,8 +80,10 @@ try {
     await unchanged();
     await email.fill('parent@example.com');
     await password.fill('short');
+    await page.locator('#password-error').waitFor({ timeout: 3000 });
+    await unchanged();
     await email.focus();
-    await page.locator('#password-error').waitFor();
+    await page.locator('#password-error').waitFor({ state: 'detached' });
     await unchanged();
     await password.fill('x'.repeat(73));
     await unchanged();

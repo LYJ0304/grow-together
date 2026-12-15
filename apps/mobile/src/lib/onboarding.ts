@@ -93,7 +93,7 @@ export function validateOnboarding(profile: OnboardingProfile) {
       !parseDate(p.expectedDueDate) ||
       p.expectedDueDate <= profile.birthday)
   )
-    errors.expectedDueDate = '출산 예정일은 실제 생년월일보다 뒤여야 해요.';
+    errors.expectedDueDate = dueDateWarning;
   return errors;
 }
 export function personalizationSaved(
@@ -152,3 +152,5 @@ export function dateLabel(value: string) {
     ? `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`
     : '날짜 선택';
 }
+
+export const dueDateWarning = '출산 예정일은 실제 생년월일보다 뒤여야 해요.';

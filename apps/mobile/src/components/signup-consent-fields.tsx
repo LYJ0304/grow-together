@@ -67,6 +67,8 @@ export function SignupConsentFields({
               <Pressable
                 accessibilityRole="checkbox"
                 aria-checked={value[key]}
+                aria-invalid={Boolean(errors[key])}
+                aria-describedby={errors[key] ? 'signup-status' : undefined}
                 {...keyboardProps}
                 accessibilityLabel={label}
                 accessibilityState={{ checked: value[key], disabled }}
@@ -95,11 +97,6 @@ export function SignupConsentFields({
                 <Text style={styles.link}>보기</Text>
               </Pressable>
             </View>
-            {errors[key] ? (
-              <Text accessibilityLiveRegion="polite" style={styles.error}>
-                {errors[key]}
-              </Text>
-            ) : null}
           </View>
         );
       })}
@@ -202,7 +199,6 @@ const styles = StyleSheet.create({
     borderRadius: spacing.sm,
   },
   pressed: { backgroundColor: colors.tint },
-  error: { ...typography.caption, color: colors.danger },
   overlay: {
     flex: 1,
     backgroundColor: colors.overlay,

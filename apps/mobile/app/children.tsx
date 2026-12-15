@@ -1,3 +1,4 @@
+import { ReservedMessage } from '@/components/reserved-message';
 import { ChildGenderField } from '../src/components/child-gender-field';
 import { AppHeader } from '../src/components/app-header';
 import {
@@ -28,6 +29,7 @@ import { SafeAreaView } from '@/components/safe-area-view';
 import { useAuth } from '../src/components/auth-provider';
 import {
   childGenderLabels,
+  childWarnings,
   type ChildGender,
   validateChildProfile,
   type ChildProfileErrors,
@@ -106,7 +108,7 @@ function ChildrenEditor() {
     )
       return;
     const nextErrors = validateChildProfile({ name, birthday });
-    setErrors(nextErrors);
+    setErrors(nextErrors.name ? { name: nextErrors.name } : nextErrors);
     if (nextErrors.name) {
       nameInput.current?.focus();
       return;
@@ -261,6 +263,7 @@ function ChildrenEditor() {
                   <TextInput
                     selectionColor={colors.primary}
                     ref={nameInput}
+                    onBlur={errors.name ? () => setErrors({}) : undefined}
                     editable={!saving}
                     accessibilityLabel="아이 이름"
                     accessibilityHint={errors.name}
@@ -280,19 +283,21 @@ function ChildrenEditor() {
                     onSubmitEditing={() => birthdayInput.current?.focus()}
                     style={[styles.input, errors.name && styles.invalid]}
                   />
-                  {errors.name ? (
-                    <Text
-                      nativeID="child-name-error"
-                      accessibilityRole="alert"
-                      accessibilityLiveRegion="polite"
-                      style={styles.error}
-                    >
-                      {errors.name}
-                    </Text>
-                  ) : null}
+                  <ReservedMessage
+                    alert
+                    nativeID="child-name-error"
+                    style={{ marginTop: 8 }}
+                    message={errors.name}
+                    samples={[
+                      childWarnings.missingName,
+                      childWarnings.longName,
+                    ]}
+                    textStyle={styles.error}
+                  />
                   <View style={{ marginTop: 16 }}>
                     <DateField
                       ref={birthdayInput}
+                      onBlur={errors.birthday ? () => setErrors({}) : undefined}
                       label="생년월일"
                       required
                       value={birthday}
@@ -311,16 +316,17 @@ function ChildrenEditor() {
                   <Text style={styles.hint}>
                     연도, 월, 일을 선택해주세요. 오늘까지 선택할 수 있어요.
                   </Text>
-                  {errors.birthday ? (
-                    <Text
-                      nativeID="child-birthday-error"
-                      accessibilityRole="alert"
-                      accessibilityLiveRegion="polite"
-                      style={styles.error}
-                    >
-                      {errors.birthday}
-                    </Text>
-                  ) : null}
+                  <ReservedMessage
+                    alert
+                    nativeID="child-birthday-error"
+                    style={{ marginTop: 8 }}
+                    message={errors.birthday}
+                    samples={[
+                      childWarnings.invalidBirthday,
+                      childWarnings.futureBirthday,
+                    ]}
+                    textStyle={styles.error}
+                  />
                   <View style={styles.actions}>
                     <ChildGenderField
                       value={gender}

@@ -1,5 +1,9 @@
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { childWarnings } from '@/lib/child-profile';
+import { ReservedMessage } from '@/components/reserved-message';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import {
+  dueDateWarning,
   concernChoices,
   activityChoices,
   toggleConcern,
@@ -11,7 +15,7 @@ import {
 import { colors } from '../../theme/colors';
 import { styles } from './onboarding-styles';
 import { ChildGenderField } from '../child-gender-field';
-import { DateField } from './date-field';
+import { DateField, type DateFieldHandle } from './date-field';
 export const titles = [
   '아이를 소개해 주세요',
   '요즘 어떤 점이 가장 고민인가요?',
@@ -79,6 +83,7 @@ export function OnboardingStep({
   step,
   value,
   errors,
+  dismissWarnings,
   months,
   supportsChoices,
   update,
@@ -86,18 +91,30 @@ export function OnboardingStep({
 }: {
   step: number;
   value: OnboardingProfile;
+  dismissWarnings(): void;
   errors: Record<string, string>;
   months: number | null;
   supportsChoices: boolean;
   update(value: OnboardingProfile): void;
   choices(value: Partial<Personalization>): void;
 }) {
+  const nameInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const birthdayInput = useRef<DateFieldHandle>(null);
+  const dueInput = useRef<DateFieldHandle>(null);
+  useEffect(() => {
+    if (step !== 0) return;
+    if (errors.name) nameInput.current?.focus();
+    else if (errors.birthday) birthdayInput.current?.focus();
+    else if (errors.expectedDueDate) dueInput.current?.focus();
+  }, [step, errors]);
   return (
     <>
       {step === 0 ? (
         <>
           <Text style={styles.label}>아이 이름 또는 애칭 · 필수</Text>
           <TextInput
+            ref={nameInput}
+            onBlur={errors.name ? dismissWarnings : undefined}
             placeholderTextColor={colors.muted}
             accessibilityLabel="아이 이름 또는 애칭"
             placeholder="아이를 어떻게 부르시나요?"
@@ -107,12 +124,15 @@ export function OnboardingStep({
             onChangeText={(name) => update({ ...value, name })}
             style={styles.input}
           />
-          {errors.name ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {errors.name}
-            </Text>
-          ) : null}
+          <ReservedMessage
+            alert
+            message={errors.name}
+            samples={[childWarnings.missingName, childWarnings.longName]}
+            textStyle={styles.error}
+          />
           <DateField
+            ref={birthdayInput}
+            onBlur={errors.birthday ? dismissWarnings : undefined}
             label="생년월일"
             required
             value={value.birthday}
@@ -120,11 +140,15 @@ export function OnboardingStep({
             maximum={localDate(new Date())}
             onChange={(birthday) => update({ ...value, birthday })}
           />
-          {errors.birthday ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {errors.birthday}
-            </Text>
-          ) : null}
+          <ReservedMessage
+            alert
+            message={errors.birthday}
+            samples={[
+              childWarnings.invalidBirthday,
+              childWarnings.futureBirthday,
+            ]}
+            textStyle={styles.error}
+          />
           {months !== null ? (
             <Text style={styles.hint}>
               현재 {months}개월 · 아이마다 자라는 속도는 달라요.
@@ -162,6 +186,8 @@ export function OnboardingStep({
           {value.personalization.prematurityStatus === 'yes' ? (
             <>
               <DateField
+                ref={dueInput}
+                onBlur={errors.expectedDueDate ? dismissWarnings : undefined}
                 label="출산 예정일"
                 value={value.personalization.expectedDueDate ?? ''}
                 error={errors.expectedDueDate}
@@ -176,12 +202,13 @@ export function OnboardingStep({
                 예정일은 나중에 입력해도 괜찮아요. 교정월령이나 발달 결과를
                 계산하지 않아요.
               </Text>
+              <ReservedMessage
+                alert
+                message={errors.expectedDueDate}
+                samples={[dueDateWarning]}
+                textStyle={styles.error}
+              />
             </>
-          ) : null}
-          {errors.expectedDueDate ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {errors.expectedDueDate}
-            </Text>
           ) : null}
         </>
       ) : null}

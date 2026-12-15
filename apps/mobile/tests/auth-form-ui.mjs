@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 const base = process.env.MOBILE_URL ?? 'http://localhost:8293';
 await mkdir('/tmp/auth-form-polish', { recursive: true });
 const browser = await chromium.launch({
-  executablePath: '/usr/bin/chromium',
+  executablePath: process.env.CHROME_PATH ?? '/usr/bin/chromium',
   args: ['--no-sandbox'],
 });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -123,11 +123,17 @@ try {
   if (process.env.AUTH_FORM_BASELINE)
     await page.screenshot({ path: '/tmp/auth-form-polish/before.png' });
   assert.equal(
-    await page.getByText('이름을 입력해 주세요.', { exact: true }).count(),
+    await page
+      .locator('#name-error')
+      .filter({ hasText: '이름을 입력해 주세요.' })
+      .count(),
     0,
   );
   await page.getByRole('button', { name: '가입하기', exact: true }).click();
-  await page.getByText('이름을 입력해 주세요.', { exact: true }).waitFor();
+  await page
+    .locator('#name-error')
+    .filter({ hasText: '이름을 입력해 주세요.' })
+    .waitFor();
   await page.waitForFunction(
     () => document.activeElement?.getAttribute('aria-label') === '이름',
   );
@@ -207,9 +213,13 @@ try {
   ])
     await page.getByLabel(label, { exact: true }).fill(value);
   await page.getByRole('button', { name: '가입하기', exact: true }).click();
-  await page.getByText('이용약관에 동의해 주세요.', { exact: true }).waitFor();
   await page
-    .getByText('개인정보 수집·이용에 동의해 주세요.', { exact: true })
+    .locator('#signup-status')
+    .filter({ hasText: '이용약관에 동의해 주세요.' })
+    .waitFor();
+  await page
+    .locator('#signup-status')
+    .filter({ hasText: '개인정보 수집·이용에 동의해 주세요.' })
     .waitFor();
   await terms.check();
   await privacy.check();
@@ -240,7 +250,8 @@ try {
   await page.getByLabel('비밀번호 확인', { exact: true }).press('Enter');
   release();
   await page
-    .getByText('이미 가입된 이메일이에요.', { exact: true })
+    .locator('#email-error')
+    .filter({ hasText: '이미 가입된 이메일이에요.' })
     .and(page.locator('[aria-live="polite"]'))
     .waitFor();
   await page.waitForFunction(

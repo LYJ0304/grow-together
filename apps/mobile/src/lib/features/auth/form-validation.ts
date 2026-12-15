@@ -1,5 +1,15 @@
 import type { SignupConsent } from './signup-consent';
-export const loginValidationMessages = {
+export const authValidationMessages = {
+  name: {
+    required: '이름을 입력해 주세요.',
+    tooLong: '이름은 50자 이내로 입력해 주세요.',
+  },
+  passwordConfirmation: {
+    required: '비밀번호를 다시 입력해 주세요.',
+    mismatch: '비밀번호가 일치하지 않아요.',
+  },
+  termsAccepted: { required: '이용약관에 동의해 주세요.' },
+  privacyAccepted: { required: '개인정보 수집·이용에 동의해 주세요.' },
   email: {
     format: '올바른 이메일 주소를 입력해 주세요.',
     tooLong: '이메일은 254자 이내로 입력해 주세요.',
@@ -29,26 +39,28 @@ export function validateAuthForm(
   const errors: AuthFormErrors = {};
   if (mode === 'signup') {
     if (values.termsAccepted !== true)
-      errors.termsAccepted = '이용약관에 동의해 주세요.';
+      errors.termsAccepted = authValidationMessages.termsAccepted.required;
     if (values.privacyAccepted !== true)
-      errors.privacyAccepted = '개인정보 수집·이용에 동의해 주세요.';
-    if (!values.name.trim()) errors.name = '이름을 입력해 주세요.';
+      errors.privacyAccepted = authValidationMessages.privacyAccepted.required;
+    if (!values.name.trim()) errors.name = authValidationMessages.name.required;
     else if (values.name.trim().length > 50)
-      errors.name = '이름은 50자 이내로 입력해 주세요.';
+      errors.name = authValidationMessages.name.tooLong;
   }
   if (!/^\S+@\S+\.\S+$/.test(values.email.trim()))
-    errors.email = loginValidationMessages.email.format;
+    errors.email = authValidationMessages.email.format;
   else if (values.email.trim().length > 254)
-    errors.email = loginValidationMessages.email.tooLong;
+    errors.email = authValidationMessages.email.tooLong;
   if (!values.password.trim() || values.password.length < 8)
-    errors.password = loginValidationMessages.password.tooShort;
+    errors.password = authValidationMessages.password.tooShort;
   else if (values.password.length > 72)
-    errors.password = loginValidationMessages.password.tooLong;
+    errors.password = authValidationMessages.password.tooLong;
   if (mode === 'signup') {
     if (!values.passwordConfirmation)
-      errors.passwordConfirmation = '비밀번호를 다시 입력해 주세요.';
+      errors.passwordConfirmation =
+        authValidationMessages.passwordConfirmation.required;
     else if (values.password !== values.passwordConfirmation)
-      errors.passwordConfirmation = '비밀번호가 일치하지 않아요.';
+      errors.passwordConfirmation =
+        authValidationMessages.passwordConfirmation.mismatch;
   }
   return errors;
 }

@@ -191,7 +191,7 @@ export function ChildOnboarding({
       const e = validateOnboarding(value);
       if (Object.keys(e).length) {
         setErrors(e);
-        setNotice('입력한 기본 정보를 확인해주세요.');
+        setNotice(e.concerns ?? '');
         return;
       }
     }
@@ -434,6 +434,7 @@ export function ChildOnboarding({
                     step={step}
                     value={value}
                     errors={errors}
+                    dismissWarnings={() => setErrors({})}
                     months={months}
                     supportsChoices={supportsChoices}
                     update={update}

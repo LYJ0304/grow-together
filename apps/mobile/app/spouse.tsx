@@ -1,3 +1,4 @@
+import { ReservedMessage } from '@/components/reserved-message';
 import { buttonSurface, buttonLabel } from '../src/theme/buttons';
 import { typography } from '../src/components/typography';
 import { colors } from '../src/theme/colors';
@@ -34,7 +35,8 @@ export default function SpouseScreen() {
     const trimmed = query.trim();
     setQuery(trimmed);
     setSubmittedQuery(trimmed);
-    setError(trimmed ? '' : '배우자의 이름을 입력해 주세요.');
+    setError(trimmed ? '' : missingName);
+    if (!trimmed) input.current?.focus();
   }
 
   function reset() {
@@ -75,7 +77,11 @@ export default function SpouseScreen() {
                 placeholder="이름을 입력해 주세요"
                 placeholderTextColor={colors.muted}
                 value={query}
-                onChangeText={setQuery}
+                onBlur={() => setError('')}
+                onChangeText={(value) => {
+                  setQuery(value);
+                  setError('');
+                }}
                 onSubmitEditing={search}
                 returnKeyType="search"
                 autoCorrect={false}
@@ -105,11 +111,12 @@ export default function SpouseScreen() {
           >
             <Text style={styles.resetLabel}>검색 초기화</Text>
           </Pressable>
-          {error ? (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {error}
-            </Text>
-          ) : null}
+          <ReservedMessage
+            alert
+            message={error}
+            samples={[missingName]}
+            textStyle={styles.error}
+          />
         </View>
 
         <View style={styles.sampleNotice}>
@@ -291,3 +298,5 @@ const styles = StyleSheet.create({
   emptyTitle: { ...typography.section, fontSize: 18, color: colors.text },
   pressed: { backgroundColor: colors.tint },
 });
+
+const missingName = '배우자의 이름을 입력해 주세요.';
