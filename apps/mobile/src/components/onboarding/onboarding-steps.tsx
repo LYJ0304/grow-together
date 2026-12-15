@@ -112,43 +112,47 @@ export function OnboardingStep({
       {step === 0 ? (
         <>
           <Text style={styles.label}>아이 이름 또는 애칭 · 필수</Text>
-          <TextInput
-            ref={nameInput}
-            onBlur={errors.name ? dismissWarnings : undefined}
-            placeholderTextColor={colors.muted}
-            accessibilityLabel="아이 이름 또는 애칭"
-            placeholder="아이를 어떻게 부르시나요?"
-            value={value.name}
-            maxLength={50}
-            autoCapitalize="none"
-            onChangeText={(name) => update({ ...value, name })}
-            style={styles.input}
-          />
-          <ReservedMessage
-            alert
-            message={errors.name}
-            samples={[childWarnings.missingName, childWarnings.longName]}
-            textStyle={styles.error}
-          />
-          <DateField
-            ref={birthdayInput}
-            onBlur={errors.birthday ? dismissWarnings : undefined}
-            label="생년월일"
-            required
-            value={value.birthday}
-            error={errors.birthday}
-            maximum={localDate(new Date())}
-            onChange={(birthday) => update({ ...value, birthday })}
-          />
-          <ReservedMessage
-            alert
-            message={errors.birthday}
-            samples={[
-              childWarnings.invalidBirthday,
-              childWarnings.futureBirthday,
-            ]}
-            textStyle={styles.error}
-          />
+          <View>
+            <TextInput
+              ref={nameInput}
+              onBlur={errors.name ? dismissWarnings : undefined}
+              placeholderTextColor={colors.muted}
+              accessibilityLabel="아이 이름 또는 애칭"
+              placeholder="아이를 어떻게 부르시나요?"
+              value={value.name}
+              maxLength={50}
+              autoCapitalize="none"
+              onChangeText={(name) => update({ ...value, name })}
+              style={styles.input}
+            />
+            <ReservedMessage
+              alert
+              betweenFields
+              message={errors.name}
+              samples={[childWarnings.missingName, childWarnings.longName]}
+              textStyle={styles.error}
+            />
+            <DateField
+              ref={birthdayInput}
+              onBlur={errors.birthday ? dismissWarnings : undefined}
+              label="생년월일"
+              required
+              value={value.birthday}
+              error={errors.birthday}
+              maximum={localDate(new Date())}
+              onChange={(birthday) => update({ ...value, birthday })}
+            />
+            <ReservedMessage
+              alert
+              betweenFields
+              message={errors.birthday}
+              samples={[
+                childWarnings.invalidBirthday,
+                childWarnings.futureBirthday,
+              ]}
+              textStyle={styles.error}
+            />
+          </View>
           {months !== null ? (
             <Text style={styles.hint}>
               현재 {months}개월 · 아이마다 자라는 속도는 달라요.

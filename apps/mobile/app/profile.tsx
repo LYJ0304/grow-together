@@ -150,32 +150,37 @@ function ProfileForm({
           keyboardShouldPersistTaps="handled"
         >
           <Text style={styles.label}>이름</Text>
-          <TextInput
-            ref={input}
-            accessibilityLabel="이름"
-            accessibilityHint="최대 50자까지 입력할 수 있어요."
-            editable={!busy}
-            value={name}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            aria-invalid={invalid}
-            onChangeText={setName}
-            autoComplete="name"
-            autoCapitalize="words"
-            returnKeyType="done"
-            onSubmitEditing={() => void save()}
-            selectionColor={colors.primary}
-            style={styles.input}
-          />
-          <ReservedMessage
-            alert
-            textStyle={styles.error}
-            samples={nameWarnings}
-            message={
-              focused && invalid ? nameWarnings[normalized ? 1 : 0] : undefined
-            }
-          />
-          <Text style={styles.label}>이메일</Text>
+          <View>
+            <TextInput
+              ref={input}
+              accessibilityLabel="이름"
+              accessibilityHint="최대 50자까지 입력할 수 있어요."
+              editable={!busy}
+              value={name}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              aria-invalid={invalid}
+              onChangeText={setName}
+              autoComplete="name"
+              autoCapitalize="words"
+              returnKeyType="done"
+              onSubmitEditing={() => void save()}
+              selectionColor={colors.primary}
+              style={styles.input}
+            />
+            <ReservedMessage
+              alert
+              textStyle={styles.error}
+              betweenFields
+              samples={nameWarnings}
+              message={
+                focused && invalid
+                  ? nameWarnings[normalized ? 1 : 0]
+                  : undefined
+              }
+            />
+            <Text style={styles.label}>이메일</Text>
+          </View>
           <Text
             selectable
             accessibilityLabel={`이메일 ${profile.email}`}

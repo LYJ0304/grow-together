@@ -48,6 +48,23 @@ try {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
+      if (width === 390) {
+        const labels =
+          path === '/signup'
+            ? ['이름', '이메일', '비밀번호', '비밀번호 확인']
+            : ['이메일', '비밀번호'];
+        for (const [index, label] of labels.slice(1).entries()) {
+          const row = await page
+            .getByLabel(labels[index], { exact: true })
+            .locator('..')
+            .boundingBox();
+          const next = await page
+            .getByText(label, { exact: true })
+            .boundingBox();
+          assert.equal(next.y - row.y - row.height, 28);
+          assert.equal(row.height, 54);
+        }
+      }
       if (path === '/signup') {
         const terms = page.getByRole('checkbox', {
           name: '[필수] 이용약관에 동의합니다',
@@ -268,6 +285,8 @@ try {
     await page.getByLabel('비밀번호', { exact: true }).inputValue(),
     '12345678',
   );
+  await page.getByLabel('비밀번호', { exact: true }).focus();
+  assert.equal(await page.locator('#email-error').count(), 0);
   await page.getByRole('link', { name: '로그인', exact: true }).click();
   await page
     .getByRole('heading', {
