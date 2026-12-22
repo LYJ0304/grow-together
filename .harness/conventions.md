@@ -44,6 +44,15 @@ edits, approval, REQUEST_CHANGES, merge, or environment cleanup. The
 deduplication, and failure handling. Its handoff reports PR/review links, reviewed
 SHA, findings, actual checks and limits, and publication status.
 
+`local-review [staged|<base>]` is a separate local-only review stage. Default scope
+is tracked working-tree changes relative to HEAD plus relevant untracked files;
+`staged` selects the index, and `<base>` selects committed merge-base-to-HEAD changes.
+Its [skill](skills/local-review/SKILL.md) owns snapshot verification and reports
+Korean findings only in the conversation, without GitHub writes or code edits.
+Both review skills apply the common/Spring criteria plus the affected
+[mobile](references/mobile-review.md) or [worker](references/worker-review.md) guide.
+These references do not authorize extra workflow stages or new approval gates.
+
 Only perform requested stages. Explicitly combined requests authorize that
 sequence without another confirmation; standalone stages stop at their own
 boundary. Existing issues or actionable descriptions can go directly to start.
@@ -351,7 +360,8 @@ secret values or silently copy them between worktrees.
 
 `.agents/skills/<name>` is a relative symlink to `.harness/skills/<name>`.
 Use `$plan`, `$raise`, `$start <issue-number>`, `$start <task-description>`,
-`$ship`, `$review 1321`, and `$release`, or select them with `/skills`.
+`$ship`, `$review 1321`, `$local-review [staged|<base>]`, and `$release`, or select
+them with `/skills`.
 If the current session has not refreshed its skills, start a new session from
 this checkout. AGENTS.md also routes plain-text requests to the canonical files.
 On platforms that do not restore Git symlinks, enable symlink support or read
