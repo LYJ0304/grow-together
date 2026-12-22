@@ -46,11 +46,12 @@ use the repository skill linked below for this workflow.
 | `start <issue-number>` / `start <task-description>` (also `$start`) | [start](.harness/skills/start/SKILL.md) | Implement an issue or a described task in a separate worktree |
 | `$release`, `$release prepare`, `$release publish <PR_NUMBER>`, `$release status` | [release](.harness/skills/release/SKILL.md) | Inspect, prepare or publish approved app releases; never deploy |
 | `ship` or `$ship` | [ship](.harness/skills/ship/SKILL.md) | Validate, commit, push, create/update PR; preserve the environment until verified merge |
+| `local-review [staged\|<base>]` (also `$local-review`) | [local-review](.harness/skills/local-review/SKILL.md) | Review local changes; show Korean findings only in the conversation |
 | `review 1321` or `$review 1321` | [review](.harness/skills/review/SKILL.md) | Review PR correctness, safety, and code quality; publish Korean summary and inline comments |
 
 These are agent requests, not shell commands. `/plan`, `/raise`, `/start <issue-number>`,
-`/start <task-description>`, `/ship`, and `/review 1321` in user messages route
-to the same skills; they do not register
+`/start <task-description>`, `/ship`, `/local-review [staged|<base>]`, and
+`/review 1321` in user messages route to the same skills; they do not register
 new native slash commands. Select a conversation plan when multiple plans exist.
 
 Use [harness conventions](.harness/conventions.md) for issue/PR formatting,
@@ -74,6 +75,14 @@ directions. Follow-up can use `ship → review <PR-number> → fixes → ship`;
 ship never runs review automatically. Review does not edit code, approve,
 request changes, merge, or clean up the retained environment. Its skill defines
 snapshot verification, duplicate prevention, and publication failure handling.
+
+`local-review` independently reviews working-tree changes, `local-review staged`
+reviews only the index, and `local-review <base>` reviews committed merge-base-to-HEAD
+changes. It reports Korean findings in the conversation only; no GitHub publication,
+code edits or commits. Both review skills select the [mobile](.harness/references/mobile-review.md)
+and [worker](.harness/references/worker-review.md) guides only for affected domains,
+alongside the common/Spring guide. Use `local-review → manual fixes → local-review`
+for handwritten work; neither review mode is an automatic ship gate.
 
 - `start` uses the latest remote `main` for new tasks unless another base
   was requested. Resume existing task branches/worktrees with their established

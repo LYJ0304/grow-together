@@ -15,7 +15,7 @@ CHECK = ROOT / '.harness/skills/ship/scripts/check_merge.py'
 
 class SkillFiles(unittest.TestCase):
     def test_discovery_frontmatter_and_links(self):
-        for name in ('plan', 'raise', 'start', 'ship', 'release', 'review'):
+        for name in ('plan', 'raise', 'start', 'ship', 'release', 'review', 'local-review'):
             with self.subTest(skill=name):
                 canonical = ROOT / '.harness/skills' / name / 'SKILL.md'
                 discovered = ROOT / '.agents/skills' / name
@@ -36,13 +36,30 @@ class SkillFiles(unittest.TestCase):
         self.assertTrue(reference.is_file())
         entries = [ROOT / 'AGENTS.md', ROOT / '.harness/conventions.md']
         entries += [ROOT / '.harness/skills' / name / 'SKILL.md'
-                    for name in ('start', 'ship', 'review')]
+                    for name in ('start', 'ship', 'review', 'local-review')]
         for entry in entries:
             with self.subTest(entry=entry):
                 targets = {(entry.parent / link.split('#')[0]).resolve()
                            for link in re.findall(r'\]\(([^)]+)\)', entry.read_text())
                            if '://' not in link}
                 self.assertIn(reference, targets)
+
+
+    def test_domain_guides_are_reachable_from_both_review_skills(self):
+        references = ROOT / '.harness/references'
+        for name in ('review', 'local-review'):
+            entry = ROOT / '.harness/skills' / name / 'SKILL.md'
+            targets = {(entry.parent / link.split('#')[0]).resolve()
+                       for link in re.findall(r'\]\(([^)]+)\)', entry.read_text())
+                       if '://' not in link}
+            for guide in ('mobile-review.md', 'worker-review.md'):
+                with self.subTest(skill=name, guide=guide):
+                    document = references / guide
+                    self.assertTrue(document.is_file())
+                    self.assertIn(document.resolve(), targets)
+                    for link in re.findall(r'\]\(([^)]+)\)', document.read_text()):
+                        if '://' not in link:
+                            self.assertTrue((document.parent / link.split('#')[0]).exists(), link)
 
 
 

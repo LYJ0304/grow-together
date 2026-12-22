@@ -50,6 +50,12 @@ review automatically. The follow-up loop is `ship → review <PR-number> → fix
 ## Review criteria
 
 Use the [maintainable code and Spring API guide](../../references/clean-code.md).
+For affected mobile paths, use the [mobile review guide](../../references/mobile-review.md).
+For affected Worker paths, use the [worker review guide](../../references/worker-review.md).
+Read only relevant domain sections and confirm actual dependency versions; do not
+apply every framework checklist to every PR. For unpublished local changes, the
+separate [local-review skill](../local-review/SKILL.md) reports in the conversation;
+this PR skill retains its GitHub publication behavior.
 Keep the existing scope, verification and authorization boundaries; this reference
 does not invoke another workflow stage.
 
