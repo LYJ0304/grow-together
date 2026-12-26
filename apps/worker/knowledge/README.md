@@ -38,3 +38,31 @@ Dataset file SHA-256 (distinct from the declared original PDF hash):
 The loader does not require this particular snapshot hash: intended edits are versioned
 in Git and ingestion compares each content hash. Update this catalog entry when the
 curated dataset file changes.
+
+## CDC indoor play activities
+
+`cdc/cdc_indoor_play_ko.jsonl` contains 10 Korean activity adaptations for ages
+12, 15, 18 and 24 months. Each record links to the CDC age page that inspired
+the activity. The age identifies the source page, not a developmental requirement.
+The dialogue, variations and suggested schedule durations are editorial choices.
+The durations are app suggestions, not CDC recommendations. The safety notes
+draw on [CPSC toy guidance](https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Toys?language=en).
+The Korean adaptations are unofficial and have not been clinically reviewed.
+
+The [CDC checklist PDF](https://www.cdc.gov/act-early/media/pdfs/2025/10/cdc-milestone-checklists-ltsae-english-508.pdf)
+matches the original dataset's source SHA-256. The page numbers identify related
+behaviors or guidance in that PDF. For example, the 15-month hide-and-seek game
+draws on imitation on page 11 and the 18-month ball game on turn-taking on page 13.
+The web pages provide the specific games. The PDF does not contain every script.
+
+Dataset file SHA-256 (update when editing the dataset)
+`def754d9d1ddcdd4b559097284353891875934a25d799487a503f68ac65e5597`.
+
+From `apps/worker`, validate the file before loading it into its own collection.
+
+```sh
+uv run python -m app.features.rag.knowledge_cli \
+  --collection cdc-indoor-play-ko-v1 --file knowledge/cdc/cdc_indoor_play_ko.jsonl --validate-only
+```
+
+Follow the [ingestion guide](../docs/knowledge.md) for the separate database step.
