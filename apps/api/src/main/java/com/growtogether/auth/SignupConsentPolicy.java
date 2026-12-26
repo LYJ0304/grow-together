@@ -8,22 +8,20 @@ import org.springframework.stereotype.Component;
 /** Validates acceptance against operator-approved document versions, not client claims. */
 @Component
 public class SignupConsentPolicy {
-    private final String termsVersion;
-    private final String privacyVersion;
+    private final String approvedTermsVersion;
+    private final String approvedPrivacyVersion;
 
-    public SignupConsentPolicy(@Value("${app.signup.terms-version:}") String termsVersion,
-            @Value("${app.signup.privacy-version:}") String privacyVersion) {
-        this.termsVersion = termsVersion;
-        this.privacyVersion = privacyVersion;
+    public SignupConsentPolicy(@Value("${app.signup.terms-version:}") String approvedTermsVersion,
+            @Value("${app.signup.privacy-version:}") String approvedPrivacyVersion) {
+        this.approvedTermsVersion = approvedTermsVersion;
+        this.approvedPrivacyVersion = approvedPrivacyVersion;
     }
 
     public void validate(SignUpRequest request) {
-        if (!Boolean.TRUE.equals(request.termsAccepted()) || !Boolean.TRUE.equals(request.privacyAccepted()))
-            throw new AuthException(HttpStatus.BAD_REQUEST, "CONSENT_REQUIRED", "Required consent is missing");
-        // Empty configuration intentionally prevents unapproved draft documents from being accepted.
-        if (termsVersion.isBlank() || privacyVersion.isBlank())
+        if (approvedTermsVersion.isBlank() || approvedPrivacyVersion.isBlank())
             throw new AuthException(HttpStatus.SERVICE_UNAVAILABLE, "LEGAL_DOCUMENTS_UNAVAILABLE", "Signup documents are not approved");
-        if (!termsVersion.equals(request.termsVersion()) || !privacyVersion.equals(request.privacyVersion()))
+        if (!approvedTermsVersion.equals(request.termsVersion())
+                || !approvedPrivacyVersion.equals(request.privacyVersion()))
             throw new AuthException(HttpStatus.BAD_REQUEST, "CONSENT_VERSION_MISMATCH", "Signup documents have changed");
     }
 }

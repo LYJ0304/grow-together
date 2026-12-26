@@ -18,7 +18,7 @@ let readsFail = false,
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ json: { name: '보람', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', (r) => {
+await page.route('**/api/v1/schedules**', (r) => {
   if (r.request().method() !== 'GET') writes++;
   return r.fulfill({ json: [] });
 });

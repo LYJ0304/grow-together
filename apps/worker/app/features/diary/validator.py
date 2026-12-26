@@ -16,17 +16,17 @@ class DiaryValidator:
     ) -> None:
 
         valid_ids = {
-            activity.todo_id for activity in request.activities if activity.todo_id is not None
+            activity.schedule_id for activity in request.activities if activity.schedule_id is not None
         }
 
         self._validate_source_ids(
-            response.source_todo_ids,
+            response.source_schedule_ids,
             valid_ids,
         )
 
         for point in response.growth_points:
             self._validate_source_ids(
-                point.source_todo_ids,
+                point.source_schedule_ids,
                 valid_ids,
             )
 

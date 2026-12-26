@@ -23,12 +23,12 @@ let complete = false,
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', async (r) => {
+await page.route('**/api/v1/schedules**', async (r) => {
   if (r.request().method() === 'PUT') {
     if (fail) return r.fulfill({ status: 500, json: { message: '실패' } });
     complete = JSON.parse(r.request().postData()).completed;
   }
-  const todo = {
+  const schedule = {
     id: 1,
     planName: '책 읽기',
     content: '그림책',
@@ -38,7 +38,7 @@ await page.route('**/api/v1/todos**', async (r) => {
     scheduledTime: '09:00:00',
     completed: complete,
   };
-  return r.fulfill({ json: r.request().method() === 'GET' ? [todo] : todo });
+  return r.fulfill({ json: r.request().method() === 'GET' ? [schedule] : schedule });
 });
 try {
   await page.goto(

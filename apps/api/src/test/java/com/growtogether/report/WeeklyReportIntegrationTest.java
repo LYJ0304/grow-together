@@ -25,8 +25,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.growtogether.auth.AuthRepository;
 import com.growtogether.user.User;
-import com.growtogether.todo.Todo;
-import com.growtogether.todo.TodoRepository;
+import com.growtogether.schedule.Schedule;
+import com.growtogether.schedule.ScheduleRepository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
@@ -51,17 +51,17 @@ class WeeklyReportIntegrationTest {
     @Autowired ChildProfileRepository children;
     @Autowired MockMvc mvc;
     @Autowired AuthRepository users;
-    @Autowired TodoRepository todos;
+    @Autowired ScheduleRepository schedules;
 
     @Test
     void weeklyReadAggregatesOnlyOwnerDataWithoutWorker() throws Exception {
         var owner = users.saveAndFlush(new User("Owner", "report-owner@example.com", "test-hash"));
         var other = users.saveAndFlush(new User("Other", "report-other@example.com", "test-hash"));
         var date = LocalDate.of(2026, 1, 5);
-        var todo = new Todo(owner.getId(), "그림책 읽기", "함께 읽어요", date, LocalTime.NOON);
-        todo.setCompleted(true);
-        todos.saveAndFlush(todo);
-        todos.saveAndFlush(new Todo(other.getId(), "Private", null, date, LocalTime.NOON));
+        var schedule = new Schedule(owner.getId(), "그림책 읽기", "함께 읽어요", date, LocalTime.NOON);
+        schedule.setCompleted(true);
+        schedules.saveAndFlush(schedule);
+        schedules.saveAndFlush(new Schedule(other.getId(), "Private", null, date, LocalTime.NOON));
         mvc.perform(get("/api/v1/reports/weekly").param("weekStart", date.toString())
                         .with(jwt().jwt(j -> j.subject(owner.getId().toString()))))
                 .andExpect(status().isOk())
@@ -69,7 +69,7 @@ class WeeklyReportIntegrationTest {
                 .andExpect(jsonPath("$.metrics.completed").value(1))
                 .andExpect(jsonPath("$.metrics.completionRate").value(1.0))
                 .andExpect(jsonPath("$.majorActivities[0].title").value("그림책 읽기"));
-        assertThat(todos.findById(todo.getId()).orElseThrow().isCompleted()).isTrue();
+        assertThat(schedules.findById(schedule.getId()).orElseThrow().isCompleted()).isTrue();
         verifyNoInteractions(worker);
     }
     @Test
@@ -77,11 +77,11 @@ class WeeklyReportIntegrationTest {
         var owner=users.saveAndFlush(new User("Parent","generate-report@example.com","test-hash"));
         children.saveAndFlush(new ChildProfile(owner.getId(),"아이",LocalDate.of(2025,1,1)));
         var date=LocalDate.of(2026,1,5);
-        var todo=new Todo(owner.getId(),"그림책 읽기",null,date,LocalTime.NOON);todo.setCompleted(true);
-        todos.saveAndFlush(todo);
+        var schedule=new Schedule(owner.getId(),"그림책 읽기",null,date,LocalTime.NOON);schedule.setCompleted(true);
+        schedules.saveAndFlush(schedule);
         when(worker.generate(any())).thenAnswer(invocation -> {
             ReportWorkerRequest input=invocation.getArgument(0);
-            var evidence=List.of(new ReportEvidence(ReportEvidenceType.TODO,todo.getId()));
+            var evidence=List.of(new ReportEvidence(ReportEvidenceType.SCHEDULE,schedule.getId()));
             return new ReportWorkerResponse(input.sourceHash(),PROMPT_VERSION,new ReportWorkerResult("함께한 활동을 기록했어요.",
                     List.of(new ReportObservation("그림책 읽기",evidence)),
                     List.of(new ReportNextStep("그림책 함께 보기","부담 없이 책을 펼쳐보세요.","기록한 활동을 이어가는 제안이에요.",evidence))));
@@ -91,7 +91,7 @@ class WeeklyReportIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.insight.state").value("AVAILABLE"))
                 .andExpect(jsonPath("$.insight.result.nextSteps[0].title").value("그림책 함께 보기"));
         verify(worker,times(1)).generate(any());
-        todo.update("다른 활동",null,date,LocalTime.NOON);todos.saveAndFlush(todo);
+        schedule.update("다른 활동",null,date,LocalTime.NOON);schedules.saveAndFlush(schedule);
         mvc.perform(get("/api/v1/reports/weekly").param("weekStart",date.toString())
                 .with(jwt().jwt(j->j.subject(owner.getId().toString()))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.insight.state").value("STALE"))
@@ -103,11 +103,11 @@ class WeeklyReportIntegrationTest {
         var owner=users.saveAndFlush(new User("Parent","report-race@example.com","test-hash"));
         children.saveAndFlush(new ChildProfile(owner.getId(),"아이",LocalDate.of(2025,1,1)));
         var date=ReportTestData.WEEK;
-        var todo=new Todo(owner.getId(),"그림책 읽기",null,date,LocalTime.NOON);todo.setCompleted(true);todos.saveAndFlush(todo);
+        var schedule=new Schedule(owner.getId(),"그림책 읽기",null,date,LocalTime.NOON);schedule.setCompleted(true);schedules.saveAndFlush(schedule);
         when(worker.generate(any())).thenAnswer(invocation -> {
             ReportWorkerRequest input=invocation.getArgument(0);
-            todo.update("수정한 활동",null,date,LocalTime.NOON);todos.saveAndFlush(todo);
-            var evidence=List.of(new ReportEvidence(ReportEvidenceType.TODO,todo.getId()));
+            schedule.update("수정한 활동",null,date,LocalTime.NOON);schedules.saveAndFlush(schedule);
+            var evidence=List.of(new ReportEvidence(ReportEvidenceType.SCHEDULE,schedule.getId()));
             return new ReportWorkerResponse(input.sourceHash(),PROMPT_VERSION,new ReportWorkerResult("함께한 활동을 기록했어요.",
                     List.of(new ReportObservation("그림책 읽기",evidence)),
                     List.of(new ReportNextStep("다시 함께하기","부담 없이 이어가세요.","기록에 바탕을 둔 제안이에요.",evidence))));
@@ -117,7 +117,7 @@ class WeeklyReportIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.insight.state").value("STALE"))
                 .andExpect(jsonPath("$.insight.result").isEmpty())
                 .andExpect(jsonPath("$.majorActivities[0].title").value("수정한 활동"));
-        todos.deleteById(todo.getId());
+        schedules.deleteById(schedule.getId());
         mvc.perform(get("/api/v1/reports/weekly").param("weekStart",date.toString())
                 .with(jwt().jwt(j->j.subject(owner.getId().toString()))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.metrics.planned").value(0))
@@ -179,26 +179,26 @@ class WeeklyReportIntegrationTest {
         var owner=users.saveAndFlush(new User("Parent","reaction-cache@example.com","test-hash"));
         children.saveAndFlush(new ChildProfile(owner.getId(),"아이",LocalDate.of(2025,1,1)));
         var date=LocalDate.of(2026,1,5);
-        var todo=new Todo(owner.getId(),"그림책 읽기",null,date,LocalTime.NOON);
-        todo.setCompleted(true);todo.setChildReaction(com.growtogether.todo.ChildReaction.ENJOYED);todos.saveAndFlush(todo);
+        var schedule=new Schedule(owner.getId(),"그림책 읽기",null,date,LocalTime.NOON);
+        schedule.setCompleted(true);schedule.setChildReaction(com.growtogether.schedule.ChildReaction.ENJOYED);schedules.saveAndFlush(schedule);
         var user=jwt().jwt(j->j.subject(owner.getId().toString()));
         when(worker.generate(any())).thenAnswer(invocation -> {
             ReportWorkerRequest input=invocation.getArgument(0);
-            var evidence=List.of(new ReportEvidence(ReportEvidenceType.TODO,todo.getId()));
+            var evidence=List.of(new ReportEvidence(ReportEvidenceType.SCHEDULE,schedule.getId()));
             return new ReportWorkerResponse(input.sourceHash(),PROMPT_VERSION,new ReportWorkerResult("함께한 활동을 기록했어요.",
                 List.of(new ReportObservation("그림책 읽기",evidence)),
                 List.of(new ReportNextStep("다시 함께하기","부담 없이 이어가세요.","기록에 바탕을 둔 제안이에요.",evidence))));
         });
         mvc.perform(post("/api/v1/reports/weekly/insights").param("weekStart",date.toString()).with(user))
             .andExpect(status().isOk()).andExpect(jsonPath("$.insight.state").value("AVAILABLE"));
-        todo.setChildReaction(com.growtogether.todo.ChildReaction.NEUTRAL);todos.saveAndFlush(todo);
+        schedule.setChildReaction(com.growtogether.schedule.ChildReaction.NEUTRAL);schedules.saveAndFlush(schedule);
         mvc.perform(get("/api/v1/reports/weekly").param("weekStart",date.toString()).with(user))
             .andExpect(status().isOk()).andExpect(jsonPath("$.insight.state").value("STALE")).andExpect(jsonPath("$.insight.result").isEmpty());
         doAnswer(invocation -> {
             ReportWorkerRequest input=invocation.getArgument(0);
-            assertThat(input.sources().todos().getFirst().childReaction()).isEqualTo(com.growtogether.todo.ChildReaction.NEUTRAL);
-            todo.setChildReaction(null);todos.saveAndFlush(todo);
-            var evidence=List.of(new ReportEvidence(ReportEvidenceType.TODO,todo.getId()));
+            assertThat(input.sources().schedules().getFirst().childReaction()).isEqualTo(com.growtogether.schedule.ChildReaction.NEUTRAL);
+            schedule.setChildReaction(null);schedules.saveAndFlush(schedule);
+            var evidence=List.of(new ReportEvidence(ReportEvidenceType.SCHEDULE,schedule.getId()));
             return new ReportWorkerResponse(input.sourceHash(),PROMPT_VERSION,new ReportWorkerResult("함께한 활동을 기록했어요.",
                 List.of(new ReportObservation("그림책 읽기",evidence)),
                 List.of(new ReportNextStep("다시 함께하기","부담 없이 이어가세요.","기록에 바탕을 둔 제안이에요.",evidence))));

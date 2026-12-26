@@ -42,7 +42,7 @@ public class AccountWithdrawalService {
             INSERT INTO storage_deletion_jobs (object_key, next_attempt_at, final_after)
             SELECT object_key, ?, ? FROM stored_files WHERE owner_id = ?
             """, Timestamp.from(now), Timestamp.from(finalAfter), owner);
-        db.update("DELETE FROM todo WHERE user_id = ?", owner);
+        db.update("DELETE FROM schedule WHERE user_id = ?", owner);
         db.update("DELETE FROM diary WHERE user_id = ?", owner);
         db.update("DELETE FROM stored_files WHERE owner_id = ?", owner);
         // Child personalization and all device sessions/refresh tokens cascade from users.

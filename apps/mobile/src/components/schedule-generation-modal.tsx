@@ -12,8 +12,8 @@ import {
 import { SafeAreaView } from '@/components/safe-area-view';
 import { useAuth } from './auth-provider';
 import { ActionButton } from './action-button';
-import { createTodoApi } from '../lib/features/todo/todoApi';
-import type { SchedulePreview, TodoResponse } from '../lib/features/todo/types';
+import { createScheduleApi } from '../lib/features/schedule/scheduleApi';
+import type { SchedulePreview, ScheduleResponse } from '../lib/features/schedule/types';
 import { ApiError } from '../lib/api/errors';
 import { editorial } from '../theme/editorial';
 import { colors } from '../theme/colors';
@@ -37,7 +37,7 @@ export function ScheduleGenerationModal({
   const [busy, setBusy] = useState<'generate' | 'save' | 'check' | null>(null);
   const [notice, setNotice] = useState('');
   const [uncertain, setUncertain] = useState(false);
-  const [serverRows, setServerRows] = useState<TodoResponse[] | null>(null);
+  const [serverRows, setServerRows] = useState<ScheduleResponse[] | null>(null);
   const pending = useRef(false),
     alive = useRef(true);
   const controller = useRef<AbortController | null>(null);
@@ -53,7 +53,7 @@ export function ScheduleGenerationModal({
     alive.current &&
     client.getSnapshot().epoch === epoch &&
     client.getSnapshot().accountKey === accountKey;
-  const api = createTodoApi(client);
+  const api = createScheduleApi(client);
   const generate = async () => {
     if (pending.current || uncertain || status !== 'authenticated') return;
     const pattern = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -147,7 +147,7 @@ export function ScheduleGenerationModal({
     pending.current = true;
     setBusy('check');
     try {
-      const rows = await api.getTodos(date);
+      const rows = await api.getSchedules(date);
       if (current()) setServerRows(rows);
     } catch {
       if (current())

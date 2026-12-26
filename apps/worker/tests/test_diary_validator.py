@@ -11,13 +11,13 @@ def test_validator_accepts_only_known_sources(source_ids: list[int]) -> None:
         {
             "date": "2026-11-07",
             "activities": [
-                {"todo_id": 1, "name": "산책"},
-                {"todo_id": 2, "name": "식사"},
+                {"schedule_id": 1, "name": "산책"},
+                {"schedule_id": 2, "name": "식사"},
                 {"name": "메모"},
             ],
         }
     )
-    response = DiaryGenerationResponse(content="일기", source_todo_ids=source_ids)
+    response = DiaryGenerationResponse(content="일기", source_schedule_ids=source_ids)
     DiaryValidator().validate(request, response)
 
 
@@ -35,15 +35,15 @@ def test_validator_rejects_duplicate_and_unknown_sources(target, source_ids, mes
     request = DiaryGenerateRequest.model_validate(
         {
             "date": "2026-11-07",
-            "activities": [{"todo_id": 1, "name": "산책"}],
+            "activities": [{"schedule_id": 1, "name": "산책"}],
         }
     )
-    fields = {"content": "일기", "source_todo_ids": source_ids}
+    fields = {"content": "일기", "source_schedule_ids": source_ids}
     if target == "growth_point":
         fields = {
             "content": "일기",
             "growth_points": [
-                {"description": "관찰", "source_todo_ids": source_ids},
+                {"description": "관찰", "source_schedule_ids": source_ids},
             ],
         }
     with pytest.raises(DiaryValidationError, match=message):
@@ -56,5 +56,5 @@ def test_validator_rejects_sources_when_request_has_no_activities() -> None:
     request = DiaryGenerateRequest.model_validate({"date": "2026-11-07"})
     with pytest.raises(DiaryValidationError, match="Unknown source IDs"):
         DiaryValidator().validate(
-            request, DiaryGenerationResponse(content="일기", source_todo_ids=[1])
+            request, DiaryGenerationResponse(content="일기", source_schedule_ids=[1])
         )

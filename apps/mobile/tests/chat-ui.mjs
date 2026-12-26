@@ -19,7 +19,7 @@ await page.addInitScript(authenticatedSessionFixture);
 await page.route('**/api/v1/children/me', (route) =>
   route.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', (route) => route.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (route) => route.fulfill({ json: [] }));
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 const input = page.getByRole('textbox', {

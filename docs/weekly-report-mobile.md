@@ -50,7 +50,7 @@ The remaining #183 work depends on #184/#185:
    `onSuggestion` to the existing schedule preview/initial instructions with an
    explicit input-conflict policy. The current callback boundary performs no
    schedule routing, generation or save. User confirmation must remain mandatory.
-5. Invalidate/refetch reports and insight versions after todo/diary/profile changes,
+5. Invalidate/refetch reports and insight versions after schedule/diary/profile changes,
    including edits/deletes and eligibility time boundaries. Ignore late results
    after account/week/source changes; never reuse another account's insight.
 6. Validate against the actual API/Worker and document real provider vs fixture

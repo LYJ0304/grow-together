@@ -27,7 +27,7 @@ class ReportResultValidator {
         if (output == null || !validator.validate(output).isEmpty()
                 || !input.sourceHash().equals(output.sourceHash()) || !PROMPT_VERSION.equals(output.promptVersion())) return false;
         Map<ReportEvidence,String> sources = new HashMap<>();
-        input.sources().todos().forEach(t -> sources.put(new ReportEvidence(ReportEvidenceType.TODO,t.id()),t.title()));
+        input.sources().schedules().forEach(t -> sources.put(new ReportEvidence(ReportEvidenceType.SCHEDULE,t.id()),t.title()));
         input.sources().diaries().forEach(d -> sources.put(new ReportEvidence(ReportEvidenceType.DIARY,d.id()),d.excerpt()));
         var result=output.result();
         if (unsafe(result.summary())) return false;

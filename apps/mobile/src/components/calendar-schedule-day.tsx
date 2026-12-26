@@ -4,9 +4,9 @@ import { isInitialLoading } from '../lib/loading-state';
 import { CalendarSectionHeader } from '@/components/calendar-section-header';
 import { spacing } from '@/theme/spacing';
 import {
-  TodoReactionModal,
+  ScheduleReactionModal,
   childReactionLabels,
-} from '@/components/todo-reaction-modal';
+} from '@/components/schedule-reaction-modal';
 import { useChildRegistration } from '@/components/child-registration';
 import { ScheduleCheck } from '@/components/schedule-check';
 import { colors } from '@/theme/colors';
@@ -31,8 +31,8 @@ import { AddPlanModal, type PlanInput } from '@/components/add-plan-modal';
 import { useAuth } from '@/components/auth-provider';
 import { ApiError } from '@/lib/api/errors';
 import { createDiaryApi } from '@/lib/features/diary/diaryApi';
-import { createTodoApi } from '@/lib/features/todo/todoApi';
-import type { TodoRequest, TodoResponse } from '@/lib/features/todo/types';
+import { createScheduleApi } from '@/lib/features/schedule/scheduleApi';
+import type { ScheduleRequest, ScheduleResponse } from '@/lib/features/schedule/types';
 export function CalendarScheduleDay({
   dateKey,
   action,
@@ -44,22 +44,22 @@ export function CalendarScheduleDay({
 }) {
   const { client, status, epoch } = useAuth();
   const requestChild = useChildRegistration();
-  const [reactionTodo, setReactionTodo] = useState<TodoResponse | null>(null);
+  const [reactionSchedule, setReactionSchedule] = useState<ScheduleResponse | null>(null);
   const [recommendations, setRecommendations] = useState<string | null>(null);
   const [addMenu, setAddMenu] = useState(false);
   const [notice, setNotice] = useState('');
   const [form, setForm] = useState<{
     date: Date;
-    todo?: TodoResponse;
+    schedule?: ScheduleResponse;
     initialValues?: PlanInput;
   } | null>(null);
-  const [managedTodo, setManagedTodo] = useState<TodoResponse | null>(null);
+  const [managedSchedule, setManagedSchedule] = useState<ScheduleResponse | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const deleting = useRef(false);
   const completing = useRef(false);
   const [completionError, setCompletionError] = useState('');
-  const api = createTodoApi(client);
+  const api = createScheduleApi(client);
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: async ({
@@ -67,58 +67,58 @@ export function CalendarScheduleDay({
       input,
     }: {
       id?: number;
-      input: TodoRequest;
+      input: ScheduleRequest;
       previousDate?: string;
     }) => {
-      if (id === undefined) await api.createTodo(input);
-      else await api.updateTodo(id, input);
+      if (id === undefined) await api.createSchedule(input);
+      else await api.updateSchedule(id, input);
     },
     retry: false,
     onSuccess: (_result, { input, previousDate }) => {
-      void queryClient.invalidateQueries({ queryKey: ['todoMonth'] });
+      void queryClient.invalidateQueries({ queryKey: ['scheduleMonth'] });
       void queryClient.invalidateQueries({ queryKey: ['diaryByDate'] });
       void queryClient.invalidateQueries({ queryKey: ['savedDiary'] });
       if (previousDate && previousDate !== input.scheduledDate) {
         void queryClient.invalidateQueries({
-          queryKey: ['todos', previousDate],
+          queryKey: ['schedules', previousDate],
         });
       }
       void queryClient.invalidateQueries({
-        queryKey: ['todos', input.scheduledDate],
+        queryKey: ['schedules', input.scheduledDate],
       });
     },
   });
   const remove = useMutation({
-    mutationFn: (todo: TodoResponse) => api.deleteTodo(todo.id),
+    mutationFn: (schedule: ScheduleResponse) => api.deleteSchedule(schedule.id),
     retry: false,
-    onSuccess: (_result, todo) => {
-      void queryClient.invalidateQueries({ queryKey: ['todoMonth'] });
+    onSuccess: (_result, schedule) => {
+      void queryClient.invalidateQueries({ queryKey: ['scheduleMonth'] });
       void queryClient.invalidateQueries({ queryKey: ['diaryByDate'] });
       void queryClient.invalidateQueries({ queryKey: ['savedDiary'] });
       void queryClient.invalidateQueries({
-        queryKey: ['todos', todo.scheduledDate],
+        queryKey: ['schedules', schedule.scheduledDate],
       });
     },
   });
   const completion = useMutation({
-    mutationFn: (todo: TodoResponse) =>
-      api.setCompletion(todo.id, !todo.completed),
+    mutationFn: (schedule: ScheduleResponse) =>
+      api.setCompletion(schedule.id, !schedule.completed),
     retry: false,
-    onSuccess: (_result, todo) =>
+    onSuccess: (_result, schedule) =>
       queryClient.invalidateQueries({
-        queryKey: ['todos', todo.scheduledDate],
+        queryKey: ['schedules', schedule.scheduledDate],
       }),
   });
-  const toggleCompletion = async (todo: TodoResponse) => {
+  const toggleCompletion = async (schedule: ScheduleResponse) => {
     if (completing.current) return;
     completing.current = true;
     setCompletionError('');
     try {
-      const updated = await completion.mutateAsync(todo);
+      const updated = await completion.mutateAsync(schedule);
       if (client.getSnapshot().epoch !== epoch) return;
       if (updated.completed) {
         successFeedback();
-        setReactionTodo(updated);
+        setReactionSchedule(updated);
       }
     } catch {
       setCompletionError(
@@ -130,17 +130,17 @@ export function CalendarScheduleDay({
   };
   const closeMenu = () => {
     if (deleting.current) return;
-    setManagedTodo(null);
+    setManagedSchedule(null);
     setConfirmDelete(false);
     setDeleteError('');
   };
-  const deleteTodo = async () => {
-    if (!managedTodo || deleting.current) return;
+  const deleteSchedule = async () => {
+    if (!managedSchedule || deleting.current) return;
     deleting.current = true;
     setDeleteError('');
     try {
-      await remove.mutateAsync(managedTodo);
-      setManagedTodo(null);
+      await remove.mutateAsync(managedSchedule);
+      setManagedSchedule(null);
       setConfirmDelete(false);
       setNotice('계획을 삭제했어요.');
     } catch (error) {
@@ -155,15 +155,15 @@ export function CalendarScheduleDay({
       deleting.current = false;
     }
   };
-  const todos = useQuery({
-    queryKey: ['todos', dateKey],
-    queryFn: () => api.getTodos(dateKey),
+  const schedules = useQuery({
+    queryKey: ['schedules', dateKey],
+    queryFn: () => api.getSchedules(dateKey),
     enabled: status === 'authenticated',
     retry: false,
   });
   const relatedDiary = useQuery({
     queryKey: ['diaryByDate', epoch, dateKey],
-    enabled: status === 'authenticated' && managedTodo !== null,
+    enabled: status === 'authenticated' && managedSchedule !== null,
     staleTime: 30000,
     retry: false,
     queryFn: async () => {
@@ -176,8 +176,8 @@ export function CalendarScheduleDay({
     },
   });
   const linkedDiary =
-    managedTodo &&
-    relatedDiary.data?.todos?.some((todo) => todo.id === managedTodo.id)
+    managedSchedule &&
+    relatedDiary.data?.schedules?.some((schedule) => schedule.id === managedSchedule.id)
       ? relatedDiary.data
       : null;
   useEffect(() => {
@@ -194,23 +194,23 @@ export function CalendarScheduleDay({
     setAddMenu(false);
     void requestChild(() => setRecommendations(dateKey), dateKey);
   };
-  const openDiary = (todo: TodoResponse) => {
+  const openDiary = (schedule: ScheduleResponse) => {
     router.push({
       pathname: '/diary',
       params: {
-        date: todo.scheduledDate,
+        date: schedule.scheduledDate,
         mode: 'create',
-        todoId: String(todo.id),
+        scheduleId: String(schedule.id),
       },
     });
   };
-  const visibleTasks = (todos.data ?? [])
-    .map((todo) => ({
-      todo,
-      id: todo.id,
-      title: todo.planName,
-      description: todo.content ?? '',
-      time: todo.scheduledTime.slice(0, 5),
+  const visibleTasks = (schedules.data ?? [])
+    .map((schedule) => ({
+      schedule,
+      id: schedule.id,
+      title: schedule.planName,
+      description: schedule.content ?? '',
+      time: schedule.scheduledTime.slice(0, 5),
     }))
     .sort((a, b) => a.time.localeCompare(b.time));
   return (
@@ -251,14 +251,14 @@ export function CalendarScheduleDay({
           </Text>
         ) : null}
         <View style={visibleTasks.length ? styles.listSurface : undefined}>
-          {isInitialLoading(todos) ? (
+          {isInitialLoading(schedules) ? (
             <ScheduleSkeleton />
-          ) : todos.isPending ? (
+          ) : schedules.isPending ? (
             <Text style={styles.listMessage}>
               일정 조회 연결을 기다리고 있어요.
             </Text>
           ) : null}
-          {todos.isError ? (
+          {schedules.isError ? (
             <View style={styles.listState}>
               <Text accessibilityRole="alert" style={styles.listError}>
                 일정을 불러오지 못했어요.
@@ -266,12 +266,12 @@ export function CalendarScheduleDay({
               <Pressable
                 accessibilityRole="button"
                 style={styles.listAction}
-                onPress={() => void todos.refetch()}
+                onPress={() => void schedules.refetch()}
               >
                 <Text style={styles.listActionLabel}>다시 시도</Text>
               </Pressable>
             </View>
-          ) : todos.data !== undefined && visibleTasks.length === 0 ? (
+          ) : schedules.data !== undefined && visibleTasks.length === 0 ? (
             <CalendarEmptyState
               title="이날의 일정이 아직 없어요"
               description="아이와 함께할 활동을 계획해보세요."
@@ -287,7 +287,7 @@ export function CalendarScheduleDay({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${task.title} 메뉴`}
-                  onPress={() => setManagedTodo(task.todo)}
+                  onPress={() => setManagedSchedule(task.schedule)}
                   style={({ pressed }) => [
                     styles.taskDetails,
                     pressed && styles.taskPressed,
@@ -313,21 +313,21 @@ export function CalendarScheduleDay({
                     }
                   />
                 </Pressable>
-                {task.todo.completed ? (
+                {task.schedule.completed ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${task.title} 반응 ${task.todo.childReaction ? '수정' : '기록'}`}
+                    accessibilityLabel={`${task.title} 반응 ${task.schedule.childReaction ? '수정' : '기록'}`}
                     disabled={completion.isPending}
                     accessibilityState={{ disabled: completion.isPending }}
-                    onPress={() => setReactionTodo(task.todo)}
+                    onPress={() => setReactionSchedule(task.schedule)}
                     style={({ pressed }) => [
                       styles.taskReaction,
                       pressed && styles.taskPressed,
                     ]}
                   >
                     <Text style={styles.taskReactionLabel}>
-                      {task.todo.childReaction
-                        ? `${childReactionLabels[task.todo.childReaction]} · 수정`
+                      {task.schedule.childReaction
+                        ? `${childReactionLabels[task.schedule.childReaction]} · 수정`
                         : '반응 남기기'}
                     </Text>
                   </Pressable>
@@ -335,19 +335,19 @@ export function CalendarScheduleDay({
               </View>
               <Pressable
                 accessibilityRole="checkbox"
-                aria-checked={task.todo.completed}
+                aria-checked={task.schedule.completed}
                 aria-busy={completion.isPending}
-                accessibilityLabel={`${task.title} ${task.todo.completed ? '완료 취소' : '완료'}`}
+                accessibilityLabel={`${task.title} ${task.schedule.completed ? '완료 취소' : '완료'}`}
                 accessibilityState={{
-                  checked: task.todo.completed,
+                  checked: task.schedule.completed,
                   disabled: completion.isPending,
                   busy: completion.isPending,
                 }}
                 disabled={completion.isPending}
-                onPress={() => void toggleCompletion(task.todo)}
+                onPress={() => void toggleCompletion(task.schedule)}
                 style={styles.completionButton}
               >
-                <ScheduleCheck completed={task.todo.completed} />
+                <ScheduleCheck completed={task.schedule.completed} />
               </Pressable>
             </View>
           ))}
@@ -362,21 +362,21 @@ export function CalendarScheduleDay({
           {notice}
         </Text>
       ) : null}
-      {reactionTodo ? (
-        <TodoReactionModal
-          key={reactionTodo.id}
-          todo={reactionTodo}
-          onClose={() => setReactionTodo(null)}
+      {reactionSchedule ? (
+        <ScheduleReactionModal
+          key={reactionSchedule.id}
+          schedule={reactionSchedule}
+          onClose={() => setReactionSchedule(null)}
           onDiary={() => {
-            openDiary(reactionTodo);
-            setReactionTodo(null);
+            openDiary(reactionSchedule);
+            setReactionSchedule(null);
           }}
           onMemo={() => {
             setForm({
-              date: new Date(`${reactionTodo.scheduledDate}T00:00:00`),
-              todo: reactionTodo,
+              date: new Date(`${reactionSchedule.scheduledDate}T00:00:00`),
+              schedule: reactionSchedule,
             });
-            setReactionTodo(null);
+            setReactionSchedule(null);
           }}
         />
       ) : null}
@@ -386,13 +386,13 @@ export function CalendarScheduleDay({
           onClose={() => setRecommendations(null)}
           onSaved={() => {
             void queryClient.invalidateQueries({
-              queryKey: ['todos', recommendations],
+              queryKey: ['schedules', recommendations],
             });
-            void queryClient.invalidateQueries({ queryKey: ['todoMonth'] });
+            void queryClient.invalidateQueries({ queryKey: ['scheduleMonth'] });
           }}
         />
       ) : null}
-      {managedTodo ? (
+      {managedSchedule ? (
         <Modal transparent animationType="fade" onRequestClose={closeMenu}>
           <SafeAreaView style={styles.menuOverlay}>
             <ScrollView
@@ -406,7 +406,7 @@ export function CalendarScheduleDay({
               accessibilityViewIsModal
             >
               <Text accessibilityRole="header" style={styles.menuTitle}>
-                {confirmDelete ? '계획을 삭제할까요?' : managedTodo.planName}
+                {confirmDelete ? '계획을 삭제할까요?' : managedSchedule.planName}
               </Text>
               <Text
                 style={[
@@ -414,16 +414,16 @@ export function CalendarScheduleDay({
                   { marginTop: 12, color: colors.muted },
                 ]}
               >
-                {managedTodo.scheduledDate} ·{' '}
-                {managedTodo.scheduledTime.slice(0, 5)} ·{' '}
-                {managedTodo.completed ? '완료' : '예정'}
+                {managedSchedule.scheduledDate} ·{' '}
+                {managedSchedule.scheduledTime.slice(0, 5)} ·{' '}
+                {managedSchedule.completed ? '완료' : '예정'}
               </Text>
-              {managedTodo.content ? (
-                <Text style={styles.listMessage}>{managedTodo.content}</Text>
+              {managedSchedule.content ? (
+                <Text style={styles.listMessage}>{managedSchedule.content}</Text>
               ) : null}
-              {managedTodo.childReaction ? (
+              {managedSchedule.childReaction ? (
                 <Text style={styles.taskReactionLabel}>
-                  기록한 반응: {childReactionLabels[managedTodo.childReaction]}
+                  기록한 반응: {childReactionLabels[managedSchedule.childReaction]}
                 </Text>
               ) : null}
               {deleteError ? (
@@ -439,7 +439,7 @@ export function CalendarScheduleDay({
                     disabled: remove.isPending,
                     busy: remove.isPending,
                   }}
-                  onPress={() => void deleteTodo()}
+                  onPress={() => void deleteSchedule()}
                   style={styles.menuAction}
                 >
                   <Text>{remove.isPending ? '삭제 중…' : '삭제하기'}</Text>
@@ -450,8 +450,8 @@ export function CalendarScheduleDay({
                     accessibilityRole="button"
                     onPress={() => {
                       setForm({
-                        date: new Date(`${managedTodo.scheduledDate}T00:00:00`),
-                        todo: managedTodo,
+                        date: new Date(`${managedSchedule.scheduledDate}T00:00:00`),
+                        schedule: managedSchedule,
                       });
                       closeMenu();
                     }}
@@ -459,7 +459,7 @@ export function CalendarScheduleDay({
                   >
                     <Text>수정</Text>
                   </Pressable>
-                  {linkedDiary || managedTodo.completed ? (
+                  {linkedDiary || managedSchedule.completed ? (
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => {
@@ -472,7 +472,7 @@ export function CalendarScheduleDay({
                               mode: 'view',
                             },
                           });
-                        } else openDiary(managedTodo);
+                        } else openDiary(managedSchedule);
                         closeMenu();
                       }}
                       style={styles.menuAction}
@@ -509,32 +509,32 @@ export function CalendarScheduleDay({
         <AddPlanModal
           date={form.date}
           onClose={() => setForm(null)}
-          editing={!!form.todo}
+          editing={!!form.schedule}
           initialValues={
-            form.todo
+            form.schedule
               ? {
-                  title: form.todo.planName,
-                  time: form.todo.scheduledTime.slice(0, 5),
-                  description: form.todo.content ?? '',
-                  durationMinutes: form.todo.durationMinutes ?? undefined,
+                  title: form.schedule.planName,
+                  time: form.schedule.scheduledTime.slice(0, 5),
+                  description: form.schedule.content ?? '',
+                  durationMinutes: form.schedule.durationMinutes ?? undefined,
                 }
               : form.initialValues
           }
           onAdd={async (plan) => {
             const date = form.date;
             await save.mutateAsync({
-              id: form.todo?.id,
-              previousDate: form.todo?.scheduledDate,
+              id: form.schedule?.id,
+              previousDate: form.schedule?.scheduledDate,
               input: {
                 planName: plan.title,
                 content: plan.description,
-                scheduledDate: form.todo?.scheduledDate ?? diaryDateKey(date),
+                scheduledDate: form.schedule?.scheduledDate ?? diaryDateKey(date),
                 scheduledTime: `${plan.time}:00`,
                 durationMinutes: plan.durationMinutes,
               },
             });
             setForm(null);
-            setNotice(form.todo ? '계획을 수정했어요.' : '계획을 추가했어요.');
+            setNotice(form.schedule ? '계획을 수정했어요.' : '계획을 추가했어요.');
           }}
         />
       ) : null}

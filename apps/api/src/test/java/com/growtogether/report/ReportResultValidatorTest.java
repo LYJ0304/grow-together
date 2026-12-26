@@ -24,7 +24,7 @@ class ReportResultValidatorTest {
         var evidence=List.of(new ReportEvidence(ReportEvidenceType.DIARY,10L));
         assertThat(validator.valid(input,new ReportWorkerResponse(input.sourceHash(),PROMPT_VERSION,
                 new ReportWorkerResult(valid.result().summary(),List.of(new ReportObservation("그림책 읽기",evidence)),valid.result().nextSteps())))).isFalse();
-        evidence=List.of(new ReportEvidence(ReportEvidenceType.TODO,999L));
+        evidence=List.of(new ReportEvidence(ReportEvidenceType.SCHEDULE,999L));
         assertThat(validator.valid(input,new ReportWorkerResponse(input.sourceHash(),PROMPT_VERSION,
                 new ReportWorkerResult(valid.result().summary(),List.of(new ReportObservation("그림책 읽기",evidence)),valid.result().nextSteps())))).isFalse();
         assertThat(validator.valid(input,new ReportWorkerResponse("b".repeat(64),PROMPT_VERSION,valid.result()))).isFalse();

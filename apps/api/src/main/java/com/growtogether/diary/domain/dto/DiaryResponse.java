@@ -4,7 +4,7 @@ import com.growtogether.diary.domain.Diary;
 import com.growtogether.diary.domain.DiaryFile;
 import java.util.UUID;
 import java.util.function.Function;
-import com.growtogether.todo.dto.TodoResponse;
+import com.growtogether.schedule.dto.ScheduleResponse;
 import java.util.List;
 import java.time.LocalDate;
 
@@ -12,7 +12,7 @@ public record DiaryResponse(
     Long id,
     LocalDate diaryDate,
     String content,
-    List<TodoResponse> todos,
+    List<ScheduleResponse> schedules,
     List<DiaryFileResponse> diaryFiles
 ) {
     public static DiaryResponse from(Diary diary, Function<DiaryFile, String> imageUrl) {
@@ -20,7 +20,7 @@ public record DiaryResponse(
             diary.getId(),
             diary.getDiaryDate(),
             diary.getContent(),
-                diary.getTodos().stream().map(TodoResponse::from).toList(),
+                diary.getSchedules().stream().map(ScheduleResponse::from).toList(),
                 diary.getDiaryFiles().stream()
                         .map(file -> new DiaryFileResponse(file.getId(), imageUrl.apply(file), file.getStoredFileId())).toList());
     }

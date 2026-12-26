@@ -16,7 +16,7 @@ FIXTURES = Path(__file__).resolve().parents[3] / "contracts/fixtures/reports"
 
 def feedback():
     return {
-        "todo_id": 7,
+        "schedule_id": 7,
         "plan_name": "그림책 읽기",
         "date": "2026-11-06",
         "child_reaction": "DIFFICULT",
@@ -60,7 +60,7 @@ def test_schedule_rejects_invalid_feedback(schedule_payload, change):
     if change == "unknown":
         item["child_reaction"] = "UNKNOWN"
     elif change == "boolean_id":
-        item["todo_id"] = True
+        item["schedule_id"] = True
     elif change == "duplicate":
         payload["activity_feedback"] *= 2
     elif change == "future":
@@ -74,7 +74,7 @@ def test_schedule_rejects_invalid_feedback(schedule_payload, change):
     elif change == "truncated":
         payload["activity_feedback_truncated"] = True
     elif change == "limit":
-        payload["activity_feedback"] = [item | {"todo_id": n + 1} for n in range(51)]
+        payload["activity_feedback"] = [item | {"schedule_id": n + 1} for n in range(51)]
     with pytest.raises(ValidationError):
         ScheduleGenerationRequest.model_validate(payload)
 
@@ -82,14 +82,14 @@ def test_schedule_rejects_invalid_feedback(schedule_payload, change):
 def test_report_v2_feedback_and_legacy_requests():
     payload = json.loads((FIXTURES / "worker-request.json").read_text())
     payload["prompt_version"] = "weekly-v2"
-    payload["sources"]["todos"][0]["child_reaction"] = "ENJOYED"
+    payload["sources"]["schedules"][0]["child_reaction"] = "ENJOYED"
     request = ReportRequest.model_validate(payload)
-    assert request.sources.todos[0].child_reaction == "ENJOYED"
+    assert request.sources.schedules[0].child_reaction == "ENJOYED"
     legacy = deepcopy(payload)
     legacy["prompt_version"] = "weekly-v1"
-    for todo in legacy["sources"]["todos"]:
-        todo.pop("child_reaction", None)
-    assert ReportRequest.model_validate(legacy).sources.todos[0].child_reaction is None
+    for schedule in legacy["sources"]["schedules"]:
+        schedule.pop("child_reaction", None)
+    assert ReportRequest.model_validate(legacy).sources.schedules[0].child_reaction is None
 
 
 def test_schedule_java_wire_fixture_roundtrip():
@@ -100,18 +100,18 @@ def test_schedule_java_wire_fixture_roundtrip():
 @pytest.mark.parametrize("reaction", [None, "ENJOYED", "NEUTRAL", "DIFFICULT"])
 def test_report_reactions_are_optional_and_do_not_change_metrics(reaction):
     payload = json.loads((FIXTURES / "worker-request.json").read_text())
-    payload["sources"]["todos"][0]["child_reaction"] = reaction
+    payload["sources"]["schedules"][0]["child_reaction"] = reaction
     request = ReportRequest.model_validate(payload)
-    assert request.sources.todos[0].child_reaction == reaction
+    assert request.sources.schedules[0].child_reaction == reaction
     assert request.metrics.completed == payload["metrics"]["completed"]
 
 
 def test_report_rejects_unknown_reaction_and_legacy_nonnull_reaction():
     payload = json.loads((FIXTURES / "worker-request.json").read_text())
-    payload["sources"]["todos"][0]["child_reaction"] = "UNKNOWN"
+    payload["sources"]["schedules"][0]["child_reaction"] = "UNKNOWN"
     with pytest.raises(ValidationError):
         ReportRequest.model_validate(payload)
-    payload["sources"]["todos"][0]["child_reaction"] = "ENJOYED"
+    payload["sources"]["schedules"][0]["child_reaction"] = "ENJOYED"
     payload["prompt_version"] = "weekly-v1"
     with pytest.raises(ValidationError):
         ReportRequest.model_validate(payload)
@@ -127,7 +127,7 @@ def test_report_real_pipeline_preserves_version_and_reaction_context(worker_app,
     payload = json.loads((FIXTURES / f"worker-request{suffix}.json").read_text())
     output = json.loads((FIXTURES / f"worker-response{suffix}.json").read_text())
     if version == "v2":
-        payload["sources"]["todos"][0]["child_reaction"] = "DIFFICULT"
+        payload["sources"]["schedules"][0]["child_reaction"] = "DIFFICULT"
     client = AsyncMock()
     client.complete.return_value = json.dumps(output["result"], ensure_ascii=False)
     worker_app.dependency_overrides[get_report_llm_client] = lambda: client
@@ -151,7 +151,7 @@ def test_report_real_pipeline_preserves_version_and_reaction_context(worker_app,
         assert sent == payload
         assert "For weekly-v2" not in call["system_prompt"]
     else:
-        assert sent["sources"]["todos"][0]["child_reaction"] == "DIFFICULT"
+        assert sent["sources"]["schedules"][0]["child_reaction"] == "DIFFICULT"
         assert "For weekly-v2" in call["system_prompt"]
         assert "EXACT" in call["system_prompt"]
 

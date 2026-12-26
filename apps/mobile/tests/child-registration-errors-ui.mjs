@@ -25,7 +25,7 @@ await page.route('**/api/v1/children/me', (r) => {
   if (mode === 'unauthorized') return r.fulfill({ status: 401, json: {} });
   return r.fulfill({ status: 404, json: {} });
 });
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 await page.route('**/api/v1/auth/logout', (r) => r.fulfill({ status: 204 }));
 const token = (subject) => ({
   accessToken: `eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify({ iss: 'growtogether-api', sub: subject }))}.ui-test`,

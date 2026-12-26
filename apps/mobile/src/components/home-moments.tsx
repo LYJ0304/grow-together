@@ -32,7 +32,7 @@ export function HomeMoments({
         <MomentRow
           title="완료한 활동"
           value={activitiesText}
-          icon={require('../../assets/images/main/todo.svg')}
+          icon={require('../../assets/images/main/schedule.svg')}
           onPress={onActivitiesPress}
         />
         <MomentRow

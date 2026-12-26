@@ -12,16 +12,16 @@ def test_generator_passes_request_and_parses_response() -> None:
     from app.features.diary.prompts.generation import SYSTEM_PROMPT
 
     client = AsyncMock()
-    client.complete.return_value = '{"content": "오늘 산책을 했다.", "source_todo_ids": [1]}'
+    client.complete.return_value = '{"content": "오늘 산책을 했다.", "source_schedule_ids": [1]}'
     request = DiaryGenerateRequest.model_validate(
         {
             "date": "2026-11-07",
-            "activities": [{"todo_id": 1, "name": "산책"}],
+            "activities": [{"schedule_id": 1, "name": "산책"}],
         }
     )
     result = asyncio.run(DiaryGenerator(client).generate(request))
     assert result.content == "오늘 산책을 했다."
-    assert result.source_todo_ids == [1]
+    assert result.source_schedule_ids == [1]
     arguments = client.complete.call_args.kwargs
     assert arguments["system_prompt"] == SYSTEM_PROMPT
     assert json.loads(arguments["user_prompt"]) == request.model_dump(

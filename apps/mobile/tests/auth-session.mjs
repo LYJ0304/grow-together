@@ -74,7 +74,7 @@ const login = (c) =>
   await login(s.client);
   assert.equal(s.cache.size, 0);
   const requests = [1, 2, 3].map(() =>
-    s.client.request('/api/v1/todos', {
+    s.client.request('/api/v1/schedules', {
       headers: new Headers({ 'X-Test': 'kept' }),
     }),
   );
@@ -100,7 +100,7 @@ const login = (c) =>
   });
   await login(s.client);
   await assert.rejects(
-    s.client.request('/api/v1/todos'),
+    s.client.request('/api/v1/schedules'),
     (e) => e.status === 401,
   );
   assert.equal(refreshes, 1);
@@ -161,7 +161,7 @@ const login = (c) =>
   });
   await login(s.client);
   const pending = assert.rejects(
-    s.client.request('/api/v1/todos'),
+    s.client.request('/api/v1/schedules'),
     /로그인 상태가 변경/,
   );
   const old = assert.rejects(
@@ -234,7 +234,7 @@ const login = (c) =>
   s.storage.write = async () => {
     throw new Error('disk full');
   };
-  await assert.rejects(s.client.request('/api/v1/todos'), /disk full/);
+  await assert.rejects(s.client.request('/api/v1/schedules'), /disk full/);
   assert.equal(s.client.getSnapshot().status, 'signedOut');
   assert.equal(s.stored(), null);
 }
@@ -247,7 +247,7 @@ const login = (c) =>
   await s.client.logout();
   assert.equal(s.client.getSnapshot().status, 'storageError');
   await assert.rejects(
-    s.client.request('/api/v1/todos'),
+    s.client.request('/api/v1/schedules'),
     (e) => e.status === 401,
   );
 }

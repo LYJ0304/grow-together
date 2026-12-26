@@ -12,7 +12,7 @@ await page.addInitScript(authenticatedSessionFixture);
 await page.route('**/api/v1/diary/by-date**', (r) =>
   r.fulfill({ status: 404, json: {} }),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 try {
   await page.goto(
     `${process.env.MOBILE_URL ?? 'http://localhost:8156'}/diary?date=2026-10-31`,

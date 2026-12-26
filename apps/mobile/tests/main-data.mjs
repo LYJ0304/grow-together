@@ -21,7 +21,7 @@ const reads = [];
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ json: { name: '하늘', birthday: '2026-10-01' } }),
 );
-await page.route('**/api/v1/todos**', async (r) => {
+await page.route('**/api/v1/schedules**', async (r) => {
   assert.match(r.request().headers().authorization, /^Bearer /);
   const date = new URL(r.request().url()).searchParams.get('date');
   reads.push(date);

@@ -13,7 +13,7 @@
 SDK 55 / Router 55.0.18 당시 기존 브랜드, 웹 링크, 화면 상태를 함께 지원하기 위해 React Navigation 기반 Expo Router JS Tabs를 선택했다. 현재 앱은 Expo SDK 58과 Router 58에서도 이 구성을 사용한다.
 
 - `(tabs)`에서 오늘·일정·기록·리포트·질문을 관리한다. 수동 `BottomNavigation`은 제거했다.
-- 기록 탭 안의 Stack이 Calendar와 Diary를 관리한다. `/main`, `/todo`, `/calendar`, `/diary`, `/report`, `/chat` 주소와 날짜 파라미터를 유지한다.
+- 기록 탭 안의 Stack이 Calendar와 Diary를 관리한다. `/main`, `/schedule`, `/calendar`, `/diary`, `/report`, `/chat` 주소와 날짜 파라미터를 유지한다.
 - 탭 왕복 시 화면의 보기 모드, 스크롤, 날짜/월, 질문/일기 초안이 유지된다. 현재 탭 재선택은 스크롤 최상단 이동 또는 기록 Stack 복귀에 사용된다.
 - 설정/프로필/페르소나는 상위 Stack의 상세 화면이다. 설정의 뒤로 가기, 프로필의 기존 변경사항 보호, 페르소나의 질문 복귀 경로를 유지한다.
 - 일기 저장/정리/사진 처리 중 탭을 실제 비활성화하고 접근성 상태도 전달한다. 기존 `usePreventRemove` 보호를 유지한다.
@@ -39,7 +39,7 @@ SDK 55 / Router 55.0.18 당시 기존 브랜드, 웹 링크, 화면 상태를 �
 
 오늘 전체 일정으로 완료 수/전체 수와 진행률을 계산한다. 미완료 우선, 각 그룹 안에서 시간순, 동시간은 ID순으로 최대 세 개를 표시한다. 시간이 지난 미완료 일정은 별도 상태 문구로 표시한다. 모든 일정이 완료되면 추가 활동을 권유하지 않는다.
 
-기존 `createTodoApi.setCompletion`과 `PUT /api/v1/todos/{id}/completion`의 `{ completed }` 계약을 그대로 사용한다. 서버 성공 전에는 체크 상태를 변경하지 않으며 같은 요청을 중복 전송하지 않는다. 성공 응답을 날짜별 캐시에 반영하고 해당 날짜를 다시 조회한다. 실패/응답 유실에는 상태 확인과 재시도를 안내한다. 인증 epoch가 바뀐 응답은 캐시에 쓰지 않는다. 자정과 foreground 전환 시 날짜/데이터를 갱신한다.
+기존 `createScheduleApi.setCompletion`과 `PUT /api/v1/schedules/{id}/completion`의 `{ completed }` 계약을 그대로 사용한다. 서버 성공 전에는 체크 상태를 변경하지 않으며 같은 요청을 중복 전송하지 않는다. 성공 응답을 날짜별 캐시에 반영하고 해당 날짜를 다시 조회한다. 실패/응답 유실에는 상태 확인과 재시도를 안내한다. 인증 epoch가 바뀐 응답은 캐시에 쓰지 않는다. 자정과 foreground 전환 시 날짜/데이터를 갱신한다.
 
 `src/theme`에 색상·타이포그래피·간격·모서리·motion을 모았다. 기존 typography import는 호환 export를 유지한다. 본문/입력/버튼은 시스템 글꼴, 브랜드 제목은 Jua를 사용한다. Reanimated로 체크 색상과 얇은 진행률을 짧게 전환한다. 시스템 Reduce Motion을 초기 조회하고 변경도 구독하며 Stack/Sheet/탭 바/재선택 스크롤에도 적용한다.
 
@@ -86,7 +86,7 @@ AUTH_TEST_PREVIEW=true node tests/auth-ui.mjs http://localhost:8158
 npx expo export --platform web
 ```
 
-API 클라이언트/세션 검사는 기존 todo-api, auth-session, child-api/child-query, diary-api 테스트를 사용한다. `test:auth:api`는 별도 격리된 API와 짧은 JWT 만료 설정을 요구하므로 서버 없이 통과했다고 간주하지 않는다.
+API 클라이언트/세션 검사는 기존 schedule-api, auth-session, child-api/child-query, diary-api 테스트를 사용한다. `test:auth:api`는 별도 격리된 API와 짧은 JWT 만료 설정을 요구하므로 서버 없이 통과했다고 간주하지 않는다.
 
 iOS/Android JS/Hermes export는 의존성 번들링 확인이다. 장치의 swipe-back, 시스템 뒤로 가기, 실제 키보드/노치, Haptic 강도 및 VoiceOver/TalkBack은 기기 또는 시뮬레이터에서 추가 확인해야 한다. 백엔드/API/worker/생성·저장 계약과 Vercel 배포 설정은 바꾸지 않았다.
 

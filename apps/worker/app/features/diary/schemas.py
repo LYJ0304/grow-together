@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class DiaryActivity(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    todo_id: int | None = None
+    schedule_id: int | None = None
     name: str = Field(min_length=1, max_length=80)
     memo: str | None = Field(default=None, max_length=500)
 
@@ -37,7 +37,7 @@ class GrowthPoint(BaseModel):
         max_length=300,
     )
 
-    source_todo_ids: list[int] = Field(
+    source_schedule_ids: list[int] = Field(
         default_factory=list,
     )
 
@@ -65,6 +65,6 @@ class DiaryGenerationResponse(BaseModel):
         max_length=300,
     )
 
-    source_todo_ids: list[int] = Field(
+    source_schedule_ids: list[int] = Field(
         default_factory=list,
     )

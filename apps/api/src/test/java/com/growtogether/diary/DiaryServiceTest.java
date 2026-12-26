@@ -12,8 +12,8 @@ import com.growtogether.diary.domain.DiaryFile;
 import com.growtogether.diary.domain.dto.DiaryFileRequest;
 import com.growtogether.diary.domain.dto.DiaryRequest;
 import com.growtogether.diary.domain.dto.DiaryCreateRequest;
-import com.growtogether.todo.Todo;
-import com.growtogether.todo.TodoRepository;
+import com.growtogether.schedule.Schedule;
+import com.growtogether.schedule.ScheduleRepository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -40,7 +40,7 @@ class DiaryServiceTest {
     private DiaryRepository diaryRepository;
 
     @Mock
-    private TodoRepository todoRepository;
+    private ScheduleRepository scheduleRepository;
 
     @Mock
     private FileService fileService;
@@ -80,10 +80,10 @@ class DiaryServiceTest {
 
     @Test
     void create_할일과이미지가있으면_연결해서저장() {
-        Todo todo = todo(20L);
+        Schedule schedule = schedule(20L);
         var request = new DiaryCreateRequest(LocalDate.of(2026, 11, 10), "오늘의 일기", List.of(20L, 20L),
                 List.of(new DiaryFileRequest(imageUrl)));
-        given(todoRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.of(todo));
+        given(scheduleRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.of(schedule));
         given(diaryRepository.saveAndFlush(any(Diary.class))).willAnswer(invocation -> {
             Diary diary = invocation.getArgument(0);
             ReflectionTestUtils.setField(diary, "id", diaryId);
@@ -94,17 +94,17 @@ class DiaryServiceTest {
 
         assertThat(response.id()).isEqualTo(diaryId);
         assertThat(response.content()).isEqualTo(request.content());
-        assertThat(response.todos()).hasSize(1);
-        assertThat(response.todos().getFirst().id()).isEqualTo(todo.getId());
+        assertThat(response.schedules()).hasSize(1);
+        assertThat(response.schedules().getFirst().id()).isEqualTo(schedule.getId());
         assertThat(response.diaryFiles()).hasSize(1);
         assertThat(response.diaryFiles().getFirst().imageUrl()).isEqualTo(imageUrl);
         var saved = ArgumentCaptor.forClass(Diary.class);
         then(diaryRepository).should().saveAndFlush(saved.capture());
         assertThat(saved.getValue().getUserId()).isEqualTo(userId);
-        assertThat(saved.getValue().getTodos()).containsExactly(todo);
-        assertThat(todo.getDiary()).isSameAs(saved.getValue());
+        assertThat(saved.getValue().getSchedules()).containsExactly(schedule);
+        assertThat(schedule.getDiary()).isSameAs(saved.getValue());
         assertThat(saved.getValue().getDiaryFiles().getFirst().getDiary()).isSameAs(saved.getValue());
-        then(todoRepository).should().findForDiaryByIdAndUserId(20L, userId);
+        then(scheduleRepository).should().findForDiaryByIdAndUserId(20L, userId);
     }
 
     @Test
@@ -116,9 +116,9 @@ class DiaryServiceTest {
         var response = diaryService.create(userId, request);
 
         assertThat(response.content()).isEqualTo(request.content());
-        assertThat(response.todos()).isEmpty();
+        assertThat(response.schedules()).isEmpty();
         assertThat(response.diaryFiles()).isEmpty();
-        then(todoRepository).shouldHaveNoInteractions();
+        then(scheduleRepository).shouldHaveNoInteractions();
         then(diaryRepository).should().saveAndFlush(any(Diary.class));
     }
 
@@ -150,22 +150,22 @@ class DiaryServiceTest {
     @Test
     void update_새내용과목록으로_기존연결교체() {
         Diary diary = diary(userId, diaryId);
-        Todo previous = todo(20L);
-        Todo replacement = todo(30L);
-        diary.replaceTodos(List.of(previous));
+        Schedule previous = schedule(20L);
+        Schedule replacement = schedule(30L);
+        diary.replaceSchedules(List.of(previous));
         diary.addDiaryFile(new DiaryFile(imageUrl));
         String newImageUrl = "https://example.com/updated.jpg";
         var request = new DiaryRequest("수정한 일기", List.of(30L),
                 List.of(new DiaryFileRequest(newImageUrl)));
         given(diaryRepository.findByIdAndUserId(diaryId, userId)).willReturn(Optional.of(diary));
-        given(todoRepository.findForDiaryByIdAndUserId(30L, userId)).willReturn(Optional.of(replacement));
+        given(scheduleRepository.findForDiaryByIdAndUserId(30L, userId)).willReturn(Optional.of(replacement));
 
         var response = diaryService.updateDiary(userId, diaryId, request);
 
         assertThat(response.id()).isEqualTo(diaryId);
         assertThat(response.content()).isEqualTo(request.content());
-        assertThat(response.todos()).hasSize(1);
-        assertThat(response.todos().getFirst().id()).isEqualTo(replacement.getId());
+        assertThat(response.schedules()).hasSize(1);
+        assertThat(response.schedules().getFirst().id()).isEqualTo(replacement.getId());
         assertThat(response.diaryFiles()).hasSize(1);
         assertThat(response.diaryFiles().getFirst().imageUrl()).isEqualTo(newImageUrl);
         assertThat(previous.getDiary()).isNull();
@@ -176,36 +176,36 @@ class DiaryServiceTest {
     @Test
     void update_빈목록이면_할일연결과이미지제거() {
         Diary diary = diary(userId, diaryId);
-        Todo todo = todo(20L);
-        diary.replaceTodos(List.of(todo));
+        Schedule schedule = schedule(20L);
+        diary.replaceSchedules(List.of(schedule));
         diary.addDiaryFile(new DiaryFile(imageUrl));
         var request = new DiaryRequest("수정한 일기", List.of(), List.of());
         given(diaryRepository.findByIdAndUserId(diaryId, userId)).willReturn(Optional.of(diary));
 
         var response = diaryService.updateDiary(userId, diaryId, request);
 
-        assertThat(response.todos()).isEmpty();
+        assertThat(response.schedules()).isEmpty();
         assertThat(response.diaryFiles()).isEmpty();
-        assertThat(todo.getDiary()).isNull();
-        assertThat(todo.getUserId()).isEqualTo(userId);
-        then(todoRepository).shouldHaveNoInteractions();
+        assertThat(schedule.getDiary()).isNull();
+        assertThat(schedule.getUserId()).isEqualTo(userId);
+        then(scheduleRepository).shouldHaveNoInteractions();
         then(diaryRepository).should().flush();
     }
 
     @Test
     void update_같은일기에연결된할일이면_연결유지() {
         Diary diary = diary(userId, diaryId);
-        Todo todo = todo(20L);
-        diary.replaceTodos(List.of(todo));
+        Schedule schedule = schedule(20L);
+        diary.replaceSchedules(List.of(schedule));
         var request = new DiaryRequest("수정한 일기", List.of(20L), List.of());
         given(diaryRepository.findByIdAndUserId(diaryId, userId)).willReturn(Optional.of(diary));
-        given(todoRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.of(todo));
+        given(scheduleRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.of(schedule));
 
         var response = diaryService.updateDiary(userId, diaryId, request);
 
-        assertThat(response.todos()).hasSize(1);
-        assertThat(diary.getTodos()).containsExactly(todo);
-        assertThat(todo.getDiary()).isSameAs(diary);
+        assertThat(response.schedules()).hasSize(1);
+        assertThat(diary.getSchedules()).containsExactly(schedule);
+        assertThat(schedule.getDiary()).isSameAs(diary);
         then(diaryRepository).should().flush();
     }
 
@@ -219,23 +219,23 @@ class DiaryServiceTest {
                         exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
 
         then(diaryRepository).should(never()).flush();
-        then(todoRepository).shouldHaveNoInteractions();
+        then(scheduleRepository).shouldHaveNoInteractions();
     }
 
     @Test
     void delete_할일연결을해제한뒤_일기삭제() {
         Diary diary = diary(userId, diaryId);
-        Todo todo = todo(20L);
-        diary.replaceTodos(List.of(todo));
+        Schedule schedule = schedule(20L);
+        diary.replaceSchedules(List.of(schedule));
         given(diaryRepository.findByIdAndUserId(diaryId, userId)).willReturn(Optional.of(diary));
 
         diaryService.deleteDiary(userId, diaryId);
 
-        assertThat(diary.getTodos()).isEmpty();
-        assertThat(todo.getDiary()).isNull();
-        assertThat(todo.getUserId()).isEqualTo(userId);
+        assertThat(diary.getSchedules()).isEmpty();
+        assertThat(schedule.getDiary()).isNull();
+        assertThat(schedule.getUserId()).isEqualTo(userId);
         then(diaryRepository).should().delete(diary);
-        then(todoRepository).shouldHaveNoInteractions();
+        then(scheduleRepository).shouldHaveNoInteractions();
     }
 
     @Test
@@ -252,7 +252,7 @@ class DiaryServiceTest {
     @Test
     void create_본인할일을찾지못하면_저장하지않고404반환() {
         var request = new DiaryCreateRequest(LocalDate.of(2026, 11, 10), "오늘의 일기", List.of(20L), List.of());
-        given(todoRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.empty());
+        given(scheduleRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> diaryService.create(userId, request))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
@@ -263,53 +263,53 @@ class DiaryServiceTest {
 
     @Test
     void create_다른본인일기에연결된할일이면_409반환() {
-        Todo todo = todo(20L);
+        Schedule schedule = schedule(20L);
         Diary linked = diary(userId, 99L);
-        linked.replaceTodos(List.of(todo));
+        linked.replaceSchedules(List.of(schedule));
         var request = new DiaryCreateRequest(LocalDate.of(2026, 11, 10), "오늘의 일기", List.of(20L), List.of());
-        given(todoRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.of(todo));
+        given(scheduleRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.of(schedule));
 
         assertThatThrownBy(() -> diaryService.create(userId, request))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
 
-        assertThat(todo.getDiary()).isSameAs(linked);
+        assertThat(schedule.getDiary()).isSameAs(linked);
         then(diaryRepository).shouldHaveNoInteractions();
     }
 
     @Test
     void create_다른사용자일기에연결된할일이면_404반환() {
-        Todo todo = todo(20L);
+        Schedule schedule = schedule(20L);
         Diary linked = diary(2L, 99L);
-        linked.replaceTodos(List.of(todo));
+        linked.replaceSchedules(List.of(schedule));
         var request = new DiaryCreateRequest(LocalDate.of(2026, 11, 10), "오늘의 일기", List.of(20L), List.of());
-        given(todoRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.of(todo));
+        given(scheduleRepository.findForDiaryByIdAndUserId(20L, userId)).willReturn(Optional.of(schedule));
 
         assertThatThrownBy(() -> diaryService.create(userId, request))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
 
-        assertThat(todo.getDiary()).isSameAs(linked);
+        assertThat(schedule.getDiary()).isSameAs(linked);
         then(diaryRepository).shouldHaveNoInteractions();
     }
 
     @Test
     void update_할일을찾지못하면_기존내용과연결유지() {
         Diary diary = diary(userId, diaryId);
-        Todo todo = todo(20L);
-        diary.replaceTodos(List.of(todo));
+        Schedule schedule = schedule(20L);
+        diary.replaceSchedules(List.of(schedule));
         diary.addDiaryFile(new DiaryFile(imageUrl));
         var request = new DiaryRequest("수정한 일기", List.of(99L), List.of());
         given(diaryRepository.findByIdAndUserId(diaryId, userId)).willReturn(Optional.of(diary));
-        given(todoRepository.findForDiaryByIdAndUserId(99L, userId)).willReturn(Optional.empty());
+        given(scheduleRepository.findForDiaryByIdAndUserId(99L, userId)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> diaryService.updateDiary(userId, diaryId, request))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
 
         assertThat(diary.getContent()).isEqualTo("기존 일기");
-        assertThat(diary.getTodos()).containsExactly(todo);
-        assertThat(todo.getDiary()).isSameAs(diary);
+        assertThat(diary.getSchedules()).containsExactly(schedule);
+        assertThat(schedule.getDiary()).isSameAs(diary);
         assertThat(diary.getDiaryFiles()).extracting(DiaryFile::getImageUrl).containsExactly(imageUrl);
         then(diaryRepository).should(never()).flush();
     }
@@ -320,9 +320,9 @@ class DiaryServiceTest {
         return diary;
     }
 
-    private Todo todo(Long id) {
-        Todo todo = new Todo(userId, "산책", "메모", LocalDate.of(2026, 10, 25), LocalTime.of(9, 0));
-        ReflectionTestUtils.setField(todo, "id", id);
-        return todo;
+    private Schedule schedule(Long id) {
+        Schedule schedule = new Schedule(userId, "산책", "메모", LocalDate.of(2026, 10, 25), LocalTime.of(9, 0));
+        ReflectionTestUtils.setField(schedule, "id", id);
+        return schedule;
     }
 }

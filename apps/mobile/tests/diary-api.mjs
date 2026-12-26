@@ -56,13 +56,13 @@ assert.equal(
   'Diary API must accept an authenticated session',
 );
 
-const input = { content: '오늘의 일기', todoIds: [2], diaryFiles: [] };
+const input = { content: '오늘의 일기', scheduleIds: [2], diaryFiles: [] };
 const createInput = { ...input, diaryDate: '2026-11-10' };
 const diary = {
   id: 42,
   diaryDate: '2026-11-10',
   content: input.content,
-  todos: [],
+  schedules: [],
   diaryFiles: [],
 };
 const requests = [];

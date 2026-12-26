@@ -69,7 +69,7 @@ def test_real_workflow_returns_preview_without_ids(
     worker_app,
 ):
     schedule_payload["existing_schedules"] = [
-        {"todo_id": 12, "plan_name": "식사", "start": "13:00", "duration_minutes": 60}
+        {"schedule_id": 12, "plan_name": "식사", "start": "13:00", "duration_minutes": 60}
     ]
     response = post_schedule(schedule_payload, headers={"X-API-Key": "test-worker-key"})
     assert response.status_code == 200
@@ -107,7 +107,7 @@ def test_schedule_requires_auth(post_schedule, schedule_service, schedule_payloa
         {"instructions": ""},
         {"available_windows": []},
         {"available_windows": [{"start": "13:00", "end": "17:00Z"}]},
-        {"existing_schedules": [{"todo_id": 1, "plan_name": "식사", "start": "13:00"}]},
+        {"existing_schedules": [{"schedule_id": 1, "plan_name": "식사", "start": "13:00"}]},
     ],
 )
 def test_schedule_rejects_invalid_request(

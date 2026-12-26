@@ -35,7 +35,7 @@
 - `src/theme/colors.ts`, `src/theme/buttons.ts`: 기존 팔레트와 normal/pressed/disabled 역할별 색상.
 - `src/components/action-button.tsx`: semantic variant API와 기존 모션을 유지한 눌림·비활성 표현. outline의 1px만큼 안쪽 padding을 보정해 기존 콘텐츠 박스·버튼 크기를 유지.
 - `app/welcome.tsx`, `src/components/auth-screen.tsx`, `app/(tabs)/(records)/calendar.tsx`, `app/children.tsx`, `app/spouse.tsx`, `src/components/add-plan-modal.tsx`: 커스텀 버튼의 기존 크기·폰트·핸들러를 보존하면서 공통 역할 적용.
-- `app/(tabs)/main.tsx`, `todo.tsx`, `(records)/diary.tsx`, `src/components/diary/diary-result.tsx`, `schedule-generation-modal.tsx`, `report/report-content.tsx`: 화면별 행동 우선순위와 저장/삭제 상태에 맞는 역할.
+- `app/(tabs)/main.tsx`, `schedule.tsx`, `(records)/diary.tsx`, `src/components/diary/diary-result.tsx`, `schedule-generation-modal.tsx`, `report/report-content.tsx`: 화면별 행동 우선순위와 저장/삭제 상태에 맞는 역할.
 - 온보딩·등록·빠른 추가·날짜 모달: 다음/저장·취소/닫기·선택의 역할 통일.
 - `app/mypage.tsx`, `chat.tsx`, `report.tsx`, `app-header.tsx`, `home-day-header.tsx`: 중립 로그아웃, 전송/헤더/날짜 이동의 실제 비활성 상태 색상.
 - `tests/brand-colors.mjs`, `tests/brand-roles-ui.mjs`: 색상 개수 대신 실제 역할·대비·pressed/disabled/selected 상태·기존 동작 검사.
@@ -65,7 +65,7 @@
 - `apps/mobile/app/(tabs)/chat.tsx`
 - `apps/mobile/app/(tabs)/main.tsx`
 - `apps/mobile/app/(tabs)/report.tsx`
-- `apps/mobile/app/(tabs)/todo.tsx`
+- `apps/mobile/app/(tabs)/schedule.tsx`
 - `apps/mobile/app/children.tsx`
 - `apps/mobile/app/mypage.tsx`
 - `apps/mobile/app/onboarding.tsx`

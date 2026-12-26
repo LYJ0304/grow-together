@@ -28,7 +28,7 @@ await page.route('**/api/v1/children/me', async (r) => {
   profile = r.request().postDataJSON();
   return r.fulfill({ status: 201, json: profile });
 });
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 const click = (name) => page.getByRole('button', { name, exact: true }).click();
 try {
   await page.goto(`${process.env.MOBILE_URL ?? 'http://localhost:8160'}/main`, {

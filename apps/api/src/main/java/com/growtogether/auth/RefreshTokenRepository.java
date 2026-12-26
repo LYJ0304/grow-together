@@ -1,5 +1,6 @@
 package com.growtogether.auth;
 
+import com.growtogether.auth.domain.RefreshToken;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;

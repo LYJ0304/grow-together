@@ -69,7 +69,7 @@ try {
   await home.route('**/api/v1/children/me', (r) =>
     r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
   );
-  await home.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+  await home.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
   await home.goto(base + '/main');
   const make = home.getByRole('button', {
     name: '+ 활동 추가하기',
@@ -128,7 +128,7 @@ try {
     'Report prioritizes recording over schedule navigation',
   );
   await home.screenshot({ path: `${artifacts}/report.png` });
-  await home.goto(base + '/todo');
+  await home.goto(base + '/schedule');
   const recommend = home.getByRole('button', {
     name: '활동 추천받기',
     exact: true,
@@ -139,7 +139,7 @@ try {
     rgb(colors.tint),
     'Reference recommendation remains peach',
   );
-  await home.route('**/api/v1/todos/generate', (r) =>
+  await home.route('**/api/v1/schedules/generate', (r) =>
     r.fulfill({
       json: {
         date: r.request().postDataJSON().date,
@@ -290,7 +290,7 @@ try {
   await missing.route('**/api/v1/children/me', (r) =>
     r.fulfill({ status: 404, json: { code: 'NOT_FOUND' } }),
   );
-  await missing.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+  await missing.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
   await missing.goto(base + '/main');
   const register = missing.getByRole('button', {
     name: '아이 정보 등록하기',

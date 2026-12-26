@@ -15,7 +15,7 @@ await page.clock.setFixedTime(new Date('2026-11-15T15:00:00Z'));
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 const calls = [];
 page.on('request', (r) => {
   if (r.url().includes('/reports')) calls.push(r.url());
@@ -80,7 +80,7 @@ try {
   await page
     .getByRole('button', { name: '일정 확인하기', exact: true })
     .click();
-  await page.waitForURL('**/todo');
+  await page.waitForURL('**/schedule');
   await page.getByRole('tab', { name: '리포트', exact: true }).click();
   await page.getByRole('button', { name: '기록 남기기', exact: true }).click();
   await page.waitForURL('**/calendar');

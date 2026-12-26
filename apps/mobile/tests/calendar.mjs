@@ -106,7 +106,7 @@ for (const key of [
 assert.equal(
   getWeek(new Date(2026, 10, 14))[0].getDay(),
   0,
-  'Existing todo week stays Sunday-first',
+  'Existing schedule week stays Sunday-first',
 );
 console.log(
   'PASS shared week/month helpers: Monday/Sunday starts, week navigation, month/year/leap/DST boundaries',

@@ -22,10 +22,10 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 50)
+    @Column(nullable = false, length = UserConstraints.NAME_MAX_LENGTH)
     private String name;
 
-    @Column(nullable = false, length = 254)
+    @Column(nullable = false, length = UserConstraints.EMAIL_MAX_LENGTH)
     private String email;
 
     @Column(name = "password_hash", nullable = false, length = 255)

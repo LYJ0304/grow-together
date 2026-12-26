@@ -1,5 +1,8 @@
 package com.growtogether.report;
 
+import com.growtogether.common.config.WorkerProperties;
+import org.springframework.web.client.RestClient;
+
 import org.springframework.web.server.ResponseStatusException;
 
 import org.springframework.http.HttpStatus;
@@ -44,7 +47,11 @@ class ReportWorkerClientTest {
         });server.start();
     }
     @AfterEach void stop() { server.stop(0); }
-    ReportWorkerClient client(String key) {return new ReportWorkerClient("http://127.0.0.1:"+server.getAddress().getPort(),key,3,35,mapper);}
+    ReportWorkerClient client(String key) {
+        var url = "http://127.0.0.1:" + server.getAddress().getPort();
+        var properties = new WorkerProperties(url, key, 3, 35);
+        return new ReportWorkerClient(RestClient.create(url), properties, mapper);
+    }
     @Test void sendsMinimalSnakeCasePayloadAndParsesStrictResponse() {
         assertThat(client("test-internal-key").generate(input)).isEqualTo(result(input));
         var json=mapper.readTree(received.get());

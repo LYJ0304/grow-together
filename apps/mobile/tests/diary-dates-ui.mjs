@@ -25,7 +25,7 @@ await page.route('**/api/v1/diary**', (r) => {
       id: 42,
       diaryDate: '2026-11-10',
       content: '다른 기기에서 저장한 일기',
-      todos: [],
+      schedules: [],
       diaryFiles: [],
     },
   });

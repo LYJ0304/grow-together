@@ -29,7 +29,7 @@ try {
         : { status: 404, json: { code: 'NOT_FOUND' } },
     ),
   );
-  await page.route('**/api/v1/todos**', (r) =>
+  await page.route('**/api/v1/schedules**', (r) =>
     r.fulfill({
       json: [
         {
@@ -55,7 +55,7 @@ try {
       assert.equal(await page.getByRole('tablist').getByRole('tab').count(), 4);
       const expected = {
         main: '홈',
-        todo: '일정',
+        schedule: '일정',
         calendar: '캘린더',
         chat: '상담',
         diary: '캘린더',

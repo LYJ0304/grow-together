@@ -35,7 +35,7 @@ await page.route('**/api/v1/**', (r) => {
     });
   if (path.endsWith('/children/me'))
     return r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } });
-  if (path.includes('/todos')) return r.fulfill({ json: [] });
+  if (path.includes('/schedules')) return r.fulfill({ json: [] });
   return r.fulfill({ status: 404, json: {} });
 });
 const click = (name) => page.getByRole('button', { name, exact: true }).click();

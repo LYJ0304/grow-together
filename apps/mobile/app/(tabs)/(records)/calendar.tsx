@@ -15,7 +15,7 @@ import {
 import { useQueries } from '@tanstack/react-query';
 import { CalendarScheduleDay } from '@/components/calendar-schedule-day';
 import { useAuth } from '@/components/auth-provider';
-import { createTodoApi } from '@/lib/features/todo/todoApi';
+import { createScheduleApi } from '@/lib/features/schedule/scheduleApi';
 import { SafeAreaView } from '@/components/safe-area-view';
 import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -82,8 +82,8 @@ export default function CalendarScreen() {
   const index = useRecordIndex(months, [dateKey]);
   const scheduleMonths = useQueries({
     queries: months.map((key) => ({
-      queryKey: ['todoMonth', epoch, key],
-      queryFn: () => createTodoApi(client).getScheduledDates(key),
+      queryKey: ['scheduleMonth', epoch, key],
+      queryFn: () => createScheduleApi(client).getScheduledDates(key),
       enabled: status === 'authenticated',
       retry: false,
       staleTime: 60_000,

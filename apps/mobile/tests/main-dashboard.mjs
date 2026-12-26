@@ -15,13 +15,13 @@ const page = await browser.newPage({
 page.setDefaultTimeout(8000);
 await page.clock.setFixedTime(new Date('2026-11-14T12:00:00+09:00'));
 await page.addInitScript(authenticatedSessionFixture);
-const reads = { todos: [], diary: [] };
+const reads = { schedules: [], diary: [] };
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', (r) => {
+await page.route('**/api/v1/schedules**', (r) => {
   const date = new URL(r.request().url()).searchParams.get('date');
-  reads.todos.push(date);
+  reads.schedules.push(date);
   return r.fulfill({
     json: Array.from({ length: 4 }, (_, i) => ({
       id: i + 1,
@@ -41,7 +41,7 @@ await page.route('**/api/v1/diary**', (r) => {
           id: 81,
           diaryDate: '2026-11-13',
           content: '하루의 기록',
-          todos: [],
+          schedules: [],
           diaryFiles: [],
         },
       })
@@ -92,7 +92,7 @@ try {
   await page
     .getByRole('button', { name: '이날의 기록 보기', exact: true })
     .waitFor();
-  assert.equal(reads.todos.at(-1), '2026-11-13');
+  assert.equal(reads.schedules.at(-1), '2026-11-13');
   assert.equal(reads.diary.at(-1), '2026-11-13');
   await click('이날의 기록 보기');
   await page.waitForURL('**/diary?**');
@@ -113,8 +113,8 @@ try {
   );
   await click('닫기');
   await click('이날의 활동 계획하기');
-  await page.waitForURL('**/todo?**');
-  assert.equal(new URL(page.url()).pathname, '/todo');
+  await page.waitForURL('**/schedule?**');
+  assert.equal(new URL(page.url()).pathname, '/schedule');
   await page.getByRole('heading', { name: '계획 추가', exact: true }).waitFor();
   await page.getByText('2026년 11월 20일', { exact: true }).waitFor();
   await click('계획 추가 닫기');
@@ -175,7 +175,7 @@ try {
     'true',
     'midnight/foreground must preserve explicit past selection',
   );
-  assert.equal(reads.todos.at(-1), '2026-11-10');
+  assert.equal(reads.schedules.at(-1), '2026-11-10');
   await page.setViewportSize({ width: 320, height: 580 });
   await page.addStyleTag({
     content:

@@ -17,10 +17,10 @@ from app.features.schedule.schemas import ScheduleGenerationRequest
         {"available_windows": [{"start": "13:00", "end": "17:00"}] * 11},
         {
             "existing_schedules": [
-                {"todo_id": 1, "plan_name": "식사", "start": "23:30", "duration_minutes": 31}
+                {"schedule_id": 1, "plan_name": "식사", "start": "23:30", "duration_minutes": 31}
             ]
         },
-        {"existing_schedules": [{"todo_id": 1, "plan_name": "식사", "start": "13:00"}]},
+        {"existing_schedules": [{"schedule_id": 1, "plan_name": "식사", "start": "13:00"}]},
         {"max_candidates": 0},
         {"max_candidates": 11},
         {"unexpected": True},
@@ -33,7 +33,7 @@ def test_rejects_invalid_inputs(schedule_payload, changes):
 
 def test_accepts_explicit_duration_ending_at_midnight(schedule_payload):
     schedule_payload["existing_schedules"] = [
-        {"todo_id": 1, "plan_name": "식사", "start": "23:30", "duration_minutes": 30}
+        {"schedule_id": 1, "plan_name": "식사", "start": "23:30", "duration_minutes": 30}
     ]
     request = ScheduleGenerationRequest.model_validate(schedule_payload)
     assert request.existing_schedules[0].duration_minutes == 30
@@ -58,7 +58,7 @@ def test_request_requires_fields(schedule_payload, field) -> None:
 
 def test_request_rejects_too_many_existing_schedules(schedule_payload) -> None:
     schedule_payload["existing_schedules"] = [
-        {"todo_id": index, "plan_name": "일정", "start": "13:00", "duration_minutes": 1}
+        {"schedule_id": index, "plan_name": "일정", "start": "13:00", "duration_minutes": 1}
         for index in range(101)
     ]
     with pytest.raises(ValidationError):
@@ -96,7 +96,7 @@ def test_response_rejects_database_id_in_preview() -> None:
                 "date": "2026-11-07",
                 "candidates": [
                     {
-                        "todo_id": 1,
+                        "schedule_id": 1,
                         "plan_name": "독서",
                         "duration_minutes": 30,
                         "scheduled_date": "2026-11-07",
@@ -117,7 +117,7 @@ def test_schema_accepts_maximum_lengths(schedule_payload) -> None:
             "available_windows": [{"start": "13:00", "end": "17:00"}] * 10,
             "existing_schedules": [
                 {
-                    "todo_id": index,
+                    "schedule_id": index,
                     "plan_name": "a" * 80,
                     "start": "00:00",
                     "duration_minutes": 1440,

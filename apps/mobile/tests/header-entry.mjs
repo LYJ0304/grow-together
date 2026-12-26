@@ -15,7 +15,7 @@ await page.route('**/api/v1/children/me', (r) =>
 await page.route('**/api/v1/users/me', (r) =>
   r.fulfill({ json: { id: 1, name: '보호자', email: 'parent@example.test' } }),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 await page.route('**/api/v1/diary**', (r) =>
   r.fulfill({ status: 404, json: {} }),
 );

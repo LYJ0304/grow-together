@@ -73,7 +73,7 @@ separation does not guarantee model compliance or answer quality.
 The caller must select records and verify access before sending them. The worker
 does not query the database, validate diary ownership, persist excerpts, or infer
 that a diary belongs to the supplied child. No automatic recency selection,
-images, attachment URLs, Todo data, search, or summarization is included.
+images, attachment URLs, Schedule data, search, or summarization is included.
 Spring API and mobile integration are separate work; this change alone does not
 make saved diaries available automatically. The external Spring OpenAPI contract
 is unchanged; the internal request is described by FastAPI-generated OpenAPI.
@@ -105,7 +105,7 @@ dates, enums, lengths, duplicates and limits. Missing feedback preserves the pre
 planner payload and behavior. Reactions are per-activity caregiver observations,
 not a persistent preference, diagnosis, score, or reason to force repetition.
 
-Weekly reports use `weekly-v2` and optional `sources.todos[].child_reaction`.
+Weekly reports use `weekly-v2` and optional `sources.schedules[].child_reaction`.
 The Worker continues to accept `weekly-v1` without recorded reactions and keeps
 that model payload/prompt unchanged. Upgrade the Worker before the API sends the
 new fields/version. No model training, Mobile changes or new DB columns are needed.

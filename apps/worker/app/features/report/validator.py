@@ -26,7 +26,7 @@ class ReportValidator:
             or request.prompt_version != response.prompt_version
         ):
             raise ReportValidationError("Report identity mismatch")
-        sources = {("TODO", todo.id): todo.title for todo in request.sources.todos}
+        sources = {("SCHEDULE", schedule.id): schedule.title for schedule in request.sources.schedules}
         sources.update({("DIARY", diary.id): diary.excerpt for diary in request.sources.diaries})
         result = response.result
         texts = [result.summary]

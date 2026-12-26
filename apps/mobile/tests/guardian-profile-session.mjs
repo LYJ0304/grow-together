@@ -40,7 +40,7 @@ await page.route('**/api/v1/users/me', async (r) => {
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ json: { name: '하늘', birthday: '2024-01-01' } }),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 await page.route('**/api/v1/diary**', (r) =>
   r.fulfill(
     new URL(r.request().url()).searchParams.has('month')

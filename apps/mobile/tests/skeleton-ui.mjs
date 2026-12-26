@@ -8,7 +8,7 @@ const browser = await chromium.launch({
 });
 const base = process.env.MOBILE_URL ?? 'http://localhost:8246';
 const date = '2026-11-15';
-const todo = {
+const schedule = {
   id: 1,
   planName: '그림책 읽기',
   scheduledDate: date,
@@ -19,7 +19,7 @@ const diary = {
   id: 1,
   diaryDate: date,
   content: '함께 그림책을 읽었어요',
-  todos: [],
+  schedules: [],
   diaryFiles: [],
 };
 const gate = () => {
@@ -45,16 +45,16 @@ await mkdir('/tmp/246-skeleton-shots', { recursive: true });
 try {
   const page = await setup();
   let child = gate(),
-    todos = gate(),
+    schedules = gate(),
     detail = gate(),
     fail = false;
   await page.route('**/api/v1/children/me', async (r) => {
     if (child) await child.promise;
     await r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } });
   });
-  await page.route('**/api/v1/todos**', async (r) => {
-    if (todos) await todos.promise;
-    await r.fulfill(fail ? { status: 500, json: {} } : { json: [todo] });
+  await page.route('**/api/v1/schedules**', async (r) => {
+    if (schedules) await schedules.promise;
+    await r.fulfill(fail ? { status: 500, json: {} } : { json: [schedule] });
   });
   await page.route('**/api/v1/diary**', async (r) => {
     if (detail) await detail.promise;
@@ -92,16 +92,16 @@ try {
   detail.release();
   detail = null;
   await page.getByRole('button', { name: '일기 1개', exact: true }).waitFor();
-  todos.release();
-  todos = null;
+  schedules.release();
+  schedules = null;
   await page.getByText('그림책 읽기', { exact: true }).waitFor();
-  todos = gate();
+  schedules = gate();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await page.getByText('그림책 읽기', { exact: true }).waitFor();
   assert.equal(await page.getByTestId('schedule-skeleton').count(), 0);
   fail = true;
-  todos.release();
-  todos = null;
+  schedules.release();
+  schedules = null;
   await page
     .getByRole('alert')
     .filter({ hasText: '일정을 불러오지 못했어요.' })
@@ -120,7 +120,7 @@ try {
   await calendar.route('**/api/v1/children/me', (r) =>
     r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
   );
-  await calendar.route('**/api/v1/todos**', async (r) => {
+  await calendar.route('**/api/v1/schedules**', async (r) => {
     const u = new URL(r.request().url());
     if (u.searchParams.has('month')) return r.fulfill({ json: [] });
     if (schedule) await schedule.promise;

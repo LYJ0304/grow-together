@@ -1,17 +1,16 @@
 package com.growtogether.report;
 
+import com.growtogether.common.config.WorkerProperties;
 import com.growtogether.report.dto.ReportWorkerRequest;
 import com.growtogether.report.dto.ReportWorkerResponse;
 
-import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.*;
 import tools.jackson.databind.DeserializationFeature;
@@ -24,25 +23,21 @@ public class ReportWorkerClient {
     private final RestClient client;
     private final ObjectMapper mapper;
     private final String key;
-    private final long readTimeoutNanos;
+    private final long responseTimeoutNanos;
+
     @Autowired
-    public ReportWorkerClient(@Value("${app.worker.base-url:http://localhost:8000}") String url,
-            @Value("${app.worker.api-key:}") String key,
-            @Value("${app.worker.connect-timeout-seconds:3}") int connect,
-            @Value("${app.worker.read-timeout-seconds:35}") int read, ObjectMapper mapper) {
-        if (connect < 1 || read <= 30 || (long) connect + read >= 45)
-            throw new IllegalArgumentException("Worker timeouts must fit the existing request deadlines");
-        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(Duration.ofSeconds(connect)).build());
-        factory.setReadTimeout(Duration.ofSeconds(read));
-        this.client = RestClient.builder().baseUrl(url).requestFactory(factory).build();
-        this.key = key; this.mapper = mapper;
-        this.readTimeoutNanos = Duration.ofSeconds(read).toNanos();
+    public ReportWorkerClient(@Qualifier("workerRestClient") RestClient client,
+            WorkerProperties properties, ObjectMapper mapper) {
+        this(client, properties.apiKey(), mapper, Duration.ofSeconds(properties.responseTimeoutSeconds()));
     }
-    ReportWorkerClient(RestClient client, String key, ObjectMapper mapper, Duration readTimeout) {
-        this.client = client; this.key = key; this.mapper = mapper;
-        this.readTimeoutNanos = readTimeout.toNanos();
+
+    ReportWorkerClient(RestClient client, String key, ObjectMapper mapper, Duration responseTimeout) {
+        this.client = client;
+        this.key = key;
+        this.mapper = mapper;
+        this.responseTimeoutNanos = responseTimeout.toNanos();
     }
+
     public ReportWorkerResponse generate(ReportWorkerRequest input) {
         if (key.isBlank()) throw failure(HttpStatus.SERVICE_UNAVAILABLE);
         long started = System.nanoTime();
@@ -67,7 +62,7 @@ public class ReportWorkerClient {
             while (cause.getCause() != null && !(cause instanceof HttpTimeoutException)) cause = cause.getCause();
             // Streaming-body deadline expiry may be reported as a generic closed-stream IOException.
             throw failure(cause instanceof HttpTimeoutException
-                    || System.nanoTime() - started >= readTimeoutNanos ? HttpStatus.GATEWAY_TIMEOUT : HttpStatus.SERVICE_UNAVAILABLE);
+                    || System.nanoTime() - started >= responseTimeoutNanos ? HttpStatus.GATEWAY_TIMEOUT : HttpStatus.SERVICE_UNAVAILABLE);
         } catch (org.springframework.http.InvalidMediaTypeException ex) {
             throw failure(HttpStatus.BAD_GATEWAY);
         } catch (JacksonException ex) { throw failure(HttpStatus.BAD_GATEWAY);

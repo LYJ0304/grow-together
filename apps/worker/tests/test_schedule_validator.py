@@ -48,7 +48,7 @@ def test_rejects_invalid_results(schedule_request, kind):
         result.candidates = [candidate(scheduled_time="16:45")]
     elif kind == "existing":
         schedule_request.existing_schedules = [
-            ExistingSchedule(todo_id=1, plan_name="식사", start="14:15", duration_minutes=60)
+            ExistingSchedule(schedule_id=1, plan_name="식사", start="14:15", duration_minutes=60)
         ]
     elif kind == "overlap":
         result.candidates.append(candidate(plan_name="놀이", scheduled_time="14:29"))
@@ -70,7 +70,7 @@ def test_accepts_adjacent_activities_and_unscheduled(schedule_request):
     from app.features.schedule.validator import ScheduleValidator
 
     schedule_request.existing_schedules = [
-        ExistingSchedule(todo_id=1, plan_name="식사", start="13:00", duration_minutes=60)
+        ExistingSchedule(schedule_id=1, plan_name="식사", start="13:00", duration_minutes=60)
     ]
     result = ScheduleGenerationResponse(
         date=schedule_request.date,

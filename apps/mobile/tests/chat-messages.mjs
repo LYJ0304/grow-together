@@ -13,7 +13,7 @@ await page.addInitScript(authenticatedSessionFixture);
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 const chatRequests = [];

@@ -61,7 +61,7 @@ public class DiaryControllerTest {
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").value(response.id()))
             .andExpect(jsonPath("$.content").value(response.content()))
-            .andExpect(jsonPath("$.todos").isEmpty())
+            .andExpect(jsonPath("$.schedules").isEmpty())
             .andExpect(jsonPath("$.diaryFiles").isEmpty());
 
         then(diaryService).should().create(userId, request);
@@ -79,7 +79,7 @@ public class DiaryControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(response.id()))
             .andExpect(jsonPath("$.content").value(response.content()))
-            .andExpect(jsonPath("$.todos").isEmpty())
+            .andExpect(jsonPath("$.schedules").isEmpty())
             .andExpect(jsonPath("$.diaryFiles").isEmpty());
 
         then(diaryService).should().getDiary(userId, id);
@@ -100,7 +100,7 @@ public class DiaryControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(response.id()))
             .andExpect(jsonPath("$.content").value(response.content()))
-            .andExpect(jsonPath("$.todos").isEmpty())
+            .andExpect(jsonPath("$.schedules").isEmpty())
             .andExpect(jsonPath("$.diaryFiles").isEmpty());
 
         then(diaryService).should().updateDiary(userId, id, request);

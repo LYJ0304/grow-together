@@ -27,7 +27,7 @@ import type {
   DiaryFileResponse,
 } from '@/lib/features/diary/types';
 import { DateSelection } from '@/components/onboarding/date-field';
-import { childReactionLabels } from '@/components/todo-reaction-modal';
+import { childReactionLabels } from '@/components/schedule-reaction-modal';
 import { ActionButton } from '../../../src/components/action-button';
 import {
   DiaryResultView,
@@ -45,24 +45,24 @@ import {
   type DiarySourceRecords,
 } from '../../../src/lib/diary-generation';
 import { diaryDateKey, parseDiaryDate } from '../../../src/lib/diary-date';
-import { createTodoApi } from '../../../src/lib/features/todo/todoApi';
+import { createScheduleApi } from '../../../src/lib/features/schedule/scheduleApi';
 import { createDiaryApi } from '../../../src/lib/features/diary/diaryApi';
 import { ApiError } from '../../../src/lib/api/errors';
 export default function DiaryScreen() {
-  const { date, mode, id, todoId } = useLocalSearchParams<{
+  const { date, mode, id, scheduleId } = useLocalSearchParams<{
     date?: string;
     mode?: string;
     id?: string;
-    todoId?: string;
+    scheduleId?: string;
   }>();
-  return <DiaryEditor key={`${date}:${mode}:${id}:${todoId}`} />;
+  return <DiaryEditor key={`${date}:${mode}:${id}:${scheduleId}`} />;
 }
 function DiaryEditor() {
   const params = useLocalSearchParams<{
     date?: string;
     mode?: string;
     id?: string;
-    todoId?: string;
+    scheduleId?: string;
   }>();
   const { client, status, epoch } = useAuth();
   const queryClient = useQueryClient();
@@ -105,16 +105,16 @@ function DiaryEditor() {
   const viewing = params.mode === 'view' || !!params.id || !!id;
   const prefix = `diary:${dateKey}:${viewing ? (id ?? 'missing') : 'new'}:`;
   const [bodyHeight, setBodyHeight] = useState(190);
-  const entryTodoId = Number(params.todoId);
-  const hasEntryTodo =
-    Number.isSafeInteger(entryTodoId) &&
-    entryTodoId > 0 &&
+  const entryScheduleId = Number(params.scheduleId);
+  const hasEntrySchedule =
+    Number.isSafeInteger(entryScheduleId) &&
+    entryScheduleId > 0 &&
     diaryDateKey(parseDiaryDate(params.date) ?? date) === dateKey;
-  const [activitiesOpen, setActivitiesOpen] = useState(hasEntryTodo);
+  const [activitiesOpen, setActivitiesOpen] = useState(hasEntrySchedule);
   const [helpOpen, setHelpOpen] = useState(false);
   const [selected, setSelected] = useSessionValue<number[]>(
     prefix + 'selected',
-    hasEntryTodo ? [entryTodoId] : [],
+    hasEntrySchedule ? [entryScheduleId] : [],
   );
   const [photos, setPhotos] = useSessionValue<string[]>(prefix + 'photos', []);
   const [uploadedPhotos, setUploadedPhotos] = useSessionValue<
@@ -192,28 +192,28 @@ function DiaryEditor() {
         content: diary.content ?? '',
         photoUris: diary.diaryFiles.map((file) => file.imageUrl),
         files: diary.diaryFiles,
-        activityIds: diary.todos.map((todo) => todo.id),
+        activityIds: diary.schedules.map((schedule) => schedule.id),
         emotions: [],
         growthPoints: [],
         sourceRecords: {
-          activities: diary.todos.map((todo) => todo.planName),
+          activities: diary.schedules.map((schedule) => schedule.planName),
           note: '',
           tags: [],
         },
       };
     },
   });
-  const todos = useQuery({
-    queryKey: ['todos', dateKey],
-    queryFn: () => createTodoApi(client).getTodos(dateKey),
+  const schedules = useQuery({
+    queryKey: ['schedules', dateKey],
+    queryFn: () => createScheduleApi(client).getSchedules(dateKey),
     enabled: (!viewing || editing !== null) && status === 'authenticated',
     retry: false,
   });
-  const completed = (todos.data ?? []).filter((todo) => todo.completed);
+  const completed = (schedules.data ?? []).filter((schedule) => schedule.completed);
   const activityIds = viewing
     ? (linkedActivities ?? savedQuery.data?.activityIds ?? [])
     : selected;
-  const materials = completed.filter((todo) => activityIds.includes(todo.id));
+  const materials = completed.filter((schedule) => activityIds.includes(schedule.id));
   const changeDate = (next: string) => {
     const day = parseDiaryDate(next);
     if (!day || next === dateKey) {
@@ -268,10 +268,10 @@ function DiaryEditor() {
       params: { date: dateKey, saved: '', deleted: '' },
     });
   const makeSource = (): DiarySourceRecords => ({
-    activities: materials.map((todo) =>
-      todo.childReaction
-        ? `${todo.planName} (보호자가 기록한 반응: ${childReactionLabels[todo.childReaction]})`
-        : todo.planName,
+    activities: materials.map((schedule) =>
+      schedule.childReaction
+        ? `${schedule.planName} (보호자가 기록한 반응: ${childReactionLabels[schedule.childReaction]})`
+        : schedule.planName,
     ),
     note: (viewing ? (editing ?? '') : draft).trim(),
     tags: [],
@@ -340,12 +340,12 @@ function DiaryEditor() {
         }
       }
       if (viewing) {
-        // Keep image URLs and todo associations supplied by the server when editing the body.
+        // Keep image URLs and schedule associations supplied by the server when editing the body.
         const original = await api.getDiary(id!);
         if (!stillActive()) return;
         await api.updateDiary(id!, {
           content: content.trim(),
-          todoIds: linkedActivities ?? original.todos.map((todo) => todo.id),
+          scheduleIds: linkedActivities ?? original.schedules.map((schedule) => schedule.id),
           diaryFiles,
         });
       } else {
@@ -353,7 +353,7 @@ function DiaryEditor() {
         await api.createDiary({
           diaryDate: dateKey,
           content: content.trim(),
-          todoIds: materials.map((todo) => todo.id),
+          scheduleIds: materials.map((schedule) => schedule.id),
           diaryFiles,
         });
       }
@@ -663,9 +663,9 @@ function DiaryEditor() {
                   </Pressable>
                   {activitiesOpen ? (
                     <View style={{ gap: 10 }}>
-                      {todos.isPending ? (
+                      {schedules.isPending ? (
                         <Text style={styles.meta}>활동을 불러오고 있어요.</Text>
-                      ) : todos.isError ? (
+                      ) : schedules.isError ? (
                         <>
                           <Text accessibilityRole="alert" style={styles.error}>
                             활동을 불러오지 못했어요. 본문은 계속 작성할 수
@@ -674,7 +674,7 @@ function DiaryEditor() {
                           <ActionButton
                             label="활동 다시 불러오기"
                             variant="secondary"
-                            onPress={() => void todos.refetch()}
+                            onPress={() => void schedules.refetch()}
                           />
                         </>
                       ) : !completed.length ? (
@@ -682,13 +682,13 @@ function DiaryEditor() {
                           완료한 일정이 없어요. 본문만으로 작성해도 괜찮아요.
                         </Text>
                       ) : (
-                        completed.map((todo) => (
+                        completed.map((schedule) => (
                           <Pressable
-                            key={todo.id}
+                            key={schedule.id}
                             accessibilityRole="checkbox"
-                            accessibilityLabel={`${todo.scheduledTime.slice(0, 5)} ${todo.planName}`}
+                            accessibilityLabel={`${schedule.scheduledTime.slice(0, 5)} ${schedule.planName}`}
                             accessibilityState={{
-                              checked: activityIds.includes(todo.id),
+                              checked: activityIds.includes(schedule.id),
                             }}
                             disabled={
                               busy ||
@@ -698,35 +698,35 @@ function DiaryEditor() {
                             onPress={() =>
                               viewing
                                 ? setLinkedActivities(
-                                    activityIds.includes(todo.id)
+                                    activityIds.includes(schedule.id)
                                       ? activityIds.filter(
-                                          (value) => value !== todo.id,
+                                          (value) => value !== schedule.id,
                                         )
-                                      : [...activityIds, todo.id],
+                                      : [...activityIds, schedule.id],
                                   )
                                 : setSelected((current) =>
-                                    current.includes(todo.id)
+                                    current.includes(schedule.id)
                                       ? current.filter(
-                                          (value) => value !== todo.id,
+                                          (value) => value !== schedule.id,
                                         )
-                                      : [...current, todo.id],
+                                      : [...current, schedule.id],
                                   )
                             }
                             style={styles.record}
                           >
                             <Text style={styles.body}>
-                              {activityIds.includes(todo.id) ? '☑' : '☐'}{' '}
-                              {todo.scheduledTime.slice(0, 5)} · {todo.planName}
+                              {activityIds.includes(schedule.id) ? '☑' : '☐'}{' '}
+                              {schedule.scheduledTime.slice(0, 5)} · {schedule.planName}
                             </Text>
-                            {todo.content ? (
+                            {schedule.content ? (
                               <Text style={styles.meta}>
-                                일정 메모: {todo.content}
+                                일정 메모: {schedule.content}
                               </Text>
                             ) : null}
-                            {todo.childReaction ? (
+                            {schedule.childReaction ? (
                               <Text style={styles.meta}>
                                 기록한 반응:{' '}
-                                {childReactionLabels[todo.childReaction]}
+                                {childReactionLabels[schedule.childReaction]}
                               </Text>
                             ) : null}
                           </Pressable>
