@@ -15,7 +15,7 @@ let profile = { name: '하늘', birthday: '2025-11-09' },
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ status, json: status === 200 ? profile : {} }),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 const url = process.env.MAIN_URL ?? 'http://localhost:8156';
 const heading = (name) => page.getByRole('heading', { name, exact: true });
 try {

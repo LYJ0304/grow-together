@@ -26,10 +26,10 @@ try {
     id: 2,
     diaryDate: date,
     content: '책을 보며 웃었던 날',
-    todos: date.endsWith('23') ? [activity(date)] : [],
+    schedules: date.endsWith('23') ? [activity(date)] : [],
     diaryFiles: [],
   });
-  await page.route('**/api/v1/todos**', (route) => {
+  await page.route('**/api/v1/schedules**', (route) => {
     const url = new URL(route.request().url());
     const date = url.searchParams.get('date');
     return route.fulfill({
@@ -66,7 +66,7 @@ try {
       const record = {
         ...diary(input.diaryDate),
         content: input.content,
-        todos: input.todoIds.map(() => activity(input.diaryDate)),
+        schedules: input.scheduleIds.map(() => activity(input.diaryDate)),
       };
       assert.deepEqual(input.diaryFiles, [{ fileId }]);
       saved.set(input.diaryDate, record);
@@ -162,14 +162,14 @@ try {
   await page.goto(base + '/calendar?date=2026-11-24');
   await page.getByRole('button', { name: '그림책 읽기 메뉴' }).click();
   await page.getByRole('button', { name: '이 활동을 일기로 남기기' }).click();
-  await page.waitForURL(/\/diary.*todoId=1/);
+  await page.waitForURL(/\/diary.*scheduleId=1/);
   assert.equal(
     await page
       .getByRole('checkbox', { name: /그림책 읽기/ })
       .getAttribute('aria-checked'),
     'true',
   );
-  await page.goto(base + '/todo?date=2026-11-24&add=true');
+  await page.goto(base + '/schedule?date=2026-11-24&add=true');
   await page.waitForURL(/\/calendar/);
   await page.getByText('계획 추가', { exact: true }).waitFor();
   console.log(

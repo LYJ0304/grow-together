@@ -25,7 +25,7 @@ const records = new Map([
       id: 15,
       diaryDate: '2026-11-15',
       content: '햇살 아래 함께 걸었던 날',
-      todos: [],
+      schedules: [],
       diaryFiles: [],
     },
   ],
@@ -35,7 +35,7 @@ const records = new Map([
       id: 12,
       diaryDate: '2026-11-12',
       content: '책 속 그림을 찾아보았어요',
-      todos: [],
+      schedules: [],
       diaryFiles: [],
     },
   ],
@@ -45,7 +45,7 @@ const records = new Map([
       id: 31,
       diaryDate: '2026-10-31',
       content: '시월의 마지막 추억',
-      todos: [],
+      schedules: [],
       diaryFiles: [],
     },
   ],
@@ -82,7 +82,7 @@ await page.route('**/api/v1/diary**', (r) => {
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', (route) => route.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (route) => route.fulfill({ json: [] }));
 try {
   await page.goto(
     `${process.env.MOBILE_URL ?? 'http://localhost:8242'}/calendar`,

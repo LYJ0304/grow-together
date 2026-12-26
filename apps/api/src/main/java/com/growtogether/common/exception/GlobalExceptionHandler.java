@@ -12,6 +12,7 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
@@ -39,6 +40,12 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(exception.getStatusCode())
                 .body(Map.of("code", code, "message",
                         exception.getReason() == null ? code : exception.getReason()));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    ResponseEntity<Map<String, String>> handleMissingResource() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("code", "NOT_FOUND", "message", "Resource not found"));
     }
 
     @ExceptionHandler(Exception.class)

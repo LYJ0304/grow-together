@@ -10,7 +10,7 @@ export type DiaryGenerationResult = {
   emotions: string[];
   growthPoints: string[];
   tomorrowTip?: string | null;
-  sourceTodoIds?: number[];
+  sourceScheduleIds?: number[];
 };
 
 // shortcut: local composition only; replace this async boundary when an AI contract exists.

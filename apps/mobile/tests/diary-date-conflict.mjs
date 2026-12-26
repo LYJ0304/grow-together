@@ -11,7 +11,7 @@ let exists = false,
   posts = 0,
   puts = 0;
 const date = '2026-11-11';
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 await page.route('**/api/v1/diary**', (r) => {
   const request = r.request();
   const url = new URL(request.url());
@@ -32,7 +32,7 @@ await page.route('**/api/v1/diary**', (r) => {
       id: 42,
       diaryDate: date,
       content: '다른 기기의 기존 일기',
-      todos: [],
+      schedules: [],
       diaryFiles: [],
     },
   });

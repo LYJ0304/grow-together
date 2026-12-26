@@ -1,4 +1,4 @@
-import { childReactionLabels } from './todo-reaction-modal';
+import { childReactionLabels } from './schedule-reaction-modal';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -14,10 +14,10 @@ import { typography } from './typography';
 import { MotionPressable } from './motion-pressable';
 import { homeActivityStyles } from './home-activity-styles';
 import { ScheduleCheck } from './schedule-check';
-import type { TodoResponse } from '../lib/features/todo/types';
+import type { ScheduleResponse } from '../lib/features/schedule/types';
 
 export function HomeScheduleRow({
-  todo,
+  schedule,
   now,
   pendingId,
   onToggle,
@@ -25,7 +25,7 @@ export function HomeScheduleRow({
   entrance,
   index,
 }: {
-  todo: TodoResponse;
+  schedule: ScheduleResponse;
   now: string;
   pendingId: number | null;
   onToggle: () => void;
@@ -35,13 +35,13 @@ export function HomeScheduleRow({
 }) {
   const entry = useEntranceOnce(entrance, index * motion.stagger);
   const reduced = useReduceMotion();
-  const completion = useSharedValue(Number(todo.completed));
+  const completion = useSharedValue(Number(schedule.completed));
   useEffect(() => {
-    completion.value = withTiming(Number(todo.completed), {
+    completion.value = withTiming(Number(schedule.completed), {
       duration: reduced ? 0 : motion.state,
       reduceMotion: ReduceMotion.System,
     });
-  }, [todo.completed, reduced, completion]);
+  }, [schedule.completed, reduced, completion]);
   const text = useAnimatedStyle(() => ({
     color: interpolateColor(
       completion.value,
@@ -56,50 +56,50 @@ export function HomeScheduleRow({
     >
       <MotionPressable
         accessibilityRole="checkbox"
-        aria-checked={todo.completed}
-        aria-busy={pendingId === todo.id}
-        accessibilityLabel={`${todo.planName} 완료${todo.completed ? ' 취소' : ''}`}
+        aria-checked={schedule.completed}
+        aria-busy={pendingId === schedule.id}
+        accessibilityLabel={`${schedule.planName} 완료${schedule.completed ? ' 취소' : ''}`}
         accessibilityState={{
-          checked: todo.completed,
+          checked: schedule.completed,
           disabled: pendingId !== null,
-          busy: pendingId === todo.id,
+          busy: pendingId === schedule.id,
         }}
         disabled={pendingId !== null}
         onPress={onToggle}
         style={styles.checkTarget}
       >
-        <ScheduleCheck completed={todo.completed} />
+        <ScheduleCheck completed={schedule.completed} />
       </MotionPressable>
       <View style={homeActivityStyles.copy}>
         <Animated.Text
           style={[
             homeActivityStyles.name,
             text,
-            todo.completed && styles.completed,
+            schedule.completed && styles.completed,
           ]}
         >
-          {todo.planName}
+          {schedule.planName}
         </Animated.Text>
         <Text style={homeActivityStyles.meta}>
-          {todo.scheduledTime.slice(0, 5)} ·{' '}
-          {todo.completed
+          {schedule.scheduledTime.slice(0, 5)} ·{' '}
+          {schedule.completed
             ? '완료'
-            : todo.scheduledTime < now
+            : schedule.scheduledTime < now
               ? '시간이 지난 미완료 일정'
               : '예정'}
         </Text>
-        {todo.completed ? (
+        {schedule.completed ? (
           <MotionPressable
             accessibilityRole="button"
-            accessibilityLabel={`${todo.planName} 반응 ${todo.childReaction ? '수정' : '기록'}`}
+            accessibilityLabel={`${schedule.planName} 반응 ${schedule.childReaction ? '수정' : '기록'}`}
             disabled={pendingId !== null}
             accessibilityState={{ disabled: pendingId !== null }}
             onPress={onReaction}
             style={{ minHeight: 44, justifyContent: 'center' }}
           >
             <Text style={[typography.caption, { color: colors.onTint }]}>
-              {todo.childReaction
-                ? `${childReactionLabels[todo.childReaction]} · 수정`
+              {schedule.childReaction
+                ? `${childReactionLabels[schedule.childReaction]} · 수정`
                 : '반응 남기기'}
             </Text>
           </MotionPressable>

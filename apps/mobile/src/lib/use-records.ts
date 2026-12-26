@@ -86,7 +86,7 @@ export function useRecordPreview(date: string, visible: boolean) {
         content: remote.content ?? '',
         photo: remote.diaryFiles?.[0]?.imageUrl,
         photoCount: remote.diaryFiles?.length ?? 0,
-        activities: remote.todos?.map((todo) => todo.planName) ?? [],
+        activities: remote.schedules?.map((schedule) => schedule.planName) ?? [],
       };
     },
   });

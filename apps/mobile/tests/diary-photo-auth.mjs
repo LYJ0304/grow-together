@@ -12,7 +12,7 @@ let record = {
   id: 42,
   diaryDate: '2026-11-15',
   content: '서버 기록',
-  todos: [{ id: 7, planName: '책 읽기' }],
+  schedules: [{ id: 7, planName: '책 읽기' }],
   diaryFiles: [
     { id: 1, imageUrl: 'https://images.example/a.png' },
     { id: 2, imageUrl: 'https://images.example/a.png' },
@@ -77,7 +77,7 @@ try {
   assert.deepEqual(request.diaryFiles, [
     { imageUrl: 'https://images.example/a.png' },
   ]);
-  assert.deepEqual(request.todoIds, [7]);
+  assert.deepEqual(request.scheduleIds, [7]);
   fail = false;
   await click('변경사항 저장');
   await page.waitForURL('**/calendar**');

@@ -20,7 +20,7 @@ try {
   await page.route('**/api/v1/children/me', (r) =>
     r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
   );
-  await page.route('**/api/v1/todos**', (r) =>
+  await page.route('**/api/v1/schedules**', (r) =>
     r.fulfill({
       json: [
         {
@@ -56,7 +56,7 @@ try {
       ? ['main']
       : [
           'main',
-          'todo',
+          'schedule',
           'calendar',
           'chat',
           'mypage',
@@ -76,7 +76,7 @@ try {
           .waitFor();
         await page.getByTestId('home-schedule-row').first().waitFor();
       }
-      if (route === 'todo') {
+      if (route === 'schedule') {
         await page
           .getByRole('button', {
             name: '그림책을 함께 읽어요 메뉴',
@@ -108,7 +108,7 @@ try {
           ),
           `${route}: horizontal overflow`,
         );
-        if (!['main', 'todo', 'calendar', 'chat'].includes(route)) continue;
+        if (!['main', 'schedule', 'calendar', 'chat'].includes(route)) continue;
         const tabs = page.getByRole('tablist').getByRole('tab');
         assert.equal(await tabs.count(), 5);
         for (const tab of await tabs.all()) {
@@ -129,7 +129,7 @@ try {
           );
         }
       }
-      if (route === 'todo') {
+      if (route === 'schedule') {
         await page
           .getByRole('button', { name: '＋ 직접 추가', exact: true })
           .click();

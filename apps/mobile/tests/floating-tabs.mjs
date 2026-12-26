@@ -18,7 +18,7 @@ await page.route('**/api/v1/users/me', (route) =>
     json: { id: 1, name: '보호자', email: 'parent@example.com' },
   }),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 await page.route('**/api/v1/diary**', (r) => r.fulfill({ json: [] }));
 const base = process.env.MOBILE_URL ?? 'http://localhost:8195';
 const labels = ['홈', '캘린더', '상담', '마이'];
@@ -173,7 +173,7 @@ try {
   await animated.route('**/api/v1/children/me', (r) =>
     r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
   );
-  await animated.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+  await animated.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
   await animated.goto(base + '/main');
   const highlight = animated.getByTestId('floating-tab-highlight');
   await highlight.waitFor();

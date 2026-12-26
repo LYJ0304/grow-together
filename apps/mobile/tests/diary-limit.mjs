@@ -10,7 +10,7 @@ const page = await browser.newPage();
 page.setDefaultTimeout(30000);
 await page.addInitScript(authenticatedSessionFixture);
 let writes = 0;
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 await page.route('**/api/v1/diary**', (r) => {
   if (r.request().method() !== 'GET') writes++;
   return r.fulfill({ status: 400, json: {} });

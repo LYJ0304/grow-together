@@ -11,8 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.growtogether.auth.AuthRepository;
-import com.growtogether.todo.Todo;
-import com.growtogether.todo.TodoRepository;
+import com.growtogether.schedule.Schedule;
+import com.growtogether.schedule.ScheduleRepository;
 import com.growtogether.user.User;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
@@ -38,7 +38,7 @@ class DiaryIntegrationTest {
 
     @Autowired private MockMvc mvc;
     @Autowired private DiaryRepository diaries;
-    @Autowired private TodoRepository todos;
+    @Autowired private ScheduleRepository schedules;
     @Autowired private AuthRepository users;
     @Autowired private JdbcTemplate jdbc;
     private Long ownerId;
@@ -46,7 +46,7 @@ class DiaryIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        todos.deleteAll();
+        schedules.deleteAll();
         diaries.deleteAll();
         users.deleteAll();
         ownerId = users.save(new User("Owner", "owner@example.com", "unused-test-hash")).getId();
@@ -54,28 +54,28 @@ class DiaryIntegrationTest {
     }
 
     @Test
-    void createsAndReadsDiaryWithExistingTodoAndImage() throws Exception {
-        Todo todo = saveTodo();
-        long id = createDiary(body("Today", "[" + todo.getId() + "]", IMAGE));
+    void createsAndReadsDiaryWithExistingScheduleAndImage() throws Exception {
+        Schedule schedule = saveSchedule();
+        long id = createDiary(body("Today", "[" + schedule.getId() + "]", IMAGE));
 
         perform(get(PATH + "/{id}", id), ownerId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.content").value("Today"))
-                .andExpect(jsonPath("$.todos.length()").value(1))
-                .andExpect(jsonPath("$.todos[0].id").value(todo.getId()))
-                .andExpect(jsonPath("$.todos[0].planName").value("Walk"))
+                .andExpect(jsonPath("$.schedules.length()").value(1))
+                .andExpect(jsonPath("$.schedules[0].id").value(schedule.getId()))
+                .andExpect(jsonPath("$.schedules[0].planName").value("Walk"))
                 .andExpect(jsonPath("$.diaryFiles.length()").value(1))
                 .andExpect(jsonPath("$.diaryFiles[0].imageUrl").value(IMAGE));
         assertThat(diaries.count()).isEqualTo(1);
-        assertThat(todos.count()).isEqualTo(1);
-        assertThat(linkedDiary(todo.getId())).isEqualTo(id);
+        assertThat(schedules.count()).isEqualTo(1);
+        assertThat(linkedDiary(schedule.getId())).isEqualTo(id);
     }
 
     @Test
-    void replacesContentImagesAndTodoLinksWithoutDeletingTodos() throws Exception {
-        Todo previous = saveTodo();
-        Todo replacement = saveTodo();
+    void replacesContentImagesAndScheduleLinksWithoutDeletingSchedules() throws Exception {
+        Schedule previous = saveSchedule();
+        Schedule replacement = saveSchedule();
         long id = createDiary(body("Before", "[" + previous.getId() + "]", IMAGE));
         String newImage = "https://example.com/updated.jpg";
 
@@ -88,28 +88,28 @@ class DiaryIntegrationTest {
         perform(get(PATH + "/{id}", id), ownerId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").value("After"))
-                .andExpect(jsonPath("$.todos.length()").value(1))
-                .andExpect(jsonPath("$.todos[0].id").value(replacement.getId()))
+                .andExpect(jsonPath("$.schedules.length()").value(1))
+                .andExpect(jsonPath("$.schedules[0].id").value(replacement.getId()))
                 .andExpect(jsonPath("$.diaryFiles.length()").value(1))
                 .andExpect(jsonPath("$.diaryFiles[0].imageUrl").value(newImage));
-        assertThat(todos.count()).isEqualTo(2);
+        assertThat(schedules.count()).isEqualTo(2);
         assertThat(linkedDiary(previous.getId())).isNull();
         assertThat(linkedDiary(replacement.getId())).isEqualTo(id);
         assertThat(imageCount()).isEqualTo(1);
     }
 
     @Test
-    void deletesDiaryAndImagesButPreservesTodo() throws Exception {
-        Todo todo = saveTodo();
-        long id = createDiary(body("Today", "[" + todo.getId() + "]", IMAGE));
+    void deletesDiaryAndImagesButPreservesSchedule() throws Exception {
+        Schedule schedule = saveSchedule();
+        long id = createDiary(body("Today", "[" + schedule.getId() + "]", IMAGE));
 
         perform(delete(PATH + "/{id}", id), ownerId)
                 .andExpect(status().isNoContent()).andExpect(content().string(""));
 
         assertThat(diaries.existsById(id)).isFalse();
         assertThat(imageCount()).isZero();
-        assertThat(todos.existsById(todo.getId())).isTrue();
-        assertThat(linkedDiary(todo.getId())).isNull();
+        assertThat(schedules.existsById(schedule.getId())).isTrue();
+        assertThat(linkedDiary(schedule.getId())).isNull();
         perform(get(PATH + "/{id}", id), ownerId).andExpect(status().isNotFound());
     }
 
@@ -141,67 +141,67 @@ class DiaryIntegrationTest {
     }
 
     @Test
-    void anotherUserCannotTakeTodoLinkedToPrivateDiary() throws Exception {
-        Todo todo = saveTodo();
-        long privateDiaryId = createDiary(body("Private", "[" + todo.getId() + "]", IMAGE));
+    void anotherUserCannotTakeScheduleLinkedToPrivateDiary() throws Exception {
+        Schedule schedule = saveSchedule();
+        long privateDiaryId = createDiary(body("Private", "[" + schedule.getId() + "]", IMAGE));
         String otherResponse = perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
                 .content(body("Other diary", "[]", null)), otherUserId)
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         long otherDiaryId = ((Number) JsonPath.read(otherResponse, "$.id")).longValue();
-        String request = body("Take todo", "[" + todo.getId() + "]", null);
+        String request = body("Take schedule", "[" + schedule.getId() + "]", null);
 
         perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(request), otherUserId)
                 .andExpect(status().isNotFound());
         perform(put(PATH + "/{id}", otherDiaryId).contentType(MediaType.APPLICATION_JSON)
                 .content(request), otherUserId).andExpect(status().isNotFound());
 
-        assertThat(linkedDiary(todo.getId())).isEqualTo(privateDiaryId);
+        assertThat(linkedDiary(schedule.getId())).isEqualTo(privateDiaryId);
         assertThat(diaries.count()).isEqualTo(2);
         perform(get(PATH + "/{id}", otherDiaryId), otherUserId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").value("Other diary"))
-                .andExpect(jsonPath("$.todos").isEmpty());
+                .andExpect(jsonPath("$.schedules").isEmpty());
     }
 
     @Test
-    void anotherUserCannotLinkUnattachedTodoOnCreateOrUpdate() throws Exception {
-        Todo todo = todos.save(new Todo(otherUserId, "Private", "Memo",
+    void anotherUserCannotLinkUnattachedScheduleOnCreateOrUpdate() throws Exception {
+        Schedule schedule = schedules.save(new Schedule(otherUserId, "Private", "Memo",
                 LocalDate.of(2026, 10, 17), LocalTime.of(9, 0)));
-        String request = body("Take todo", "[" + todo.getId() + "]", IMAGE);
+        String request = body("Take schedule", "[" + schedule.getId() + "]", IMAGE);
         perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(request), ownerId)
                 .andExpect(status().isNotFound());
         assertThat(diaries.count()).isZero();
         assertThat(imageCount()).isZero();
 
-        Todo ownTodo = saveTodo();
-        long diaryId = createDiary(body("Before", "[" + ownTodo.getId() + "]", IMAGE));
+        Schedule ownSchedule = saveSchedule();
+        long diaryId = createDiary(body("Before", "[" + ownSchedule.getId() + "]", IMAGE));
         perform(put(PATH + "/{id}", diaryId).contentType(MediaType.APPLICATION_JSON)
-                .content(body("Take todo", "[" + ownTodo.getId() + "," + todo.getId() + "]", null)), ownerId)
+                .content(body("Take schedule", "[" + ownSchedule.getId() + "," + schedule.getId() + "]", null)), ownerId)
                 .andExpect(status().isNotFound());
-        assertThat(linkedDiary(todo.getId())).isNull();
-        assertThat(linkedDiary(ownTodo.getId())).isEqualTo(diaryId);
+        assertThat(linkedDiary(schedule.getId())).isNull();
+        assertThat(linkedDiary(ownSchedule.getId())).isEqualTo(diaryId);
         perform(get(PATH + "/{id}", diaryId), ownerId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").value("Before"))
-                .andExpect(jsonPath("$.todos.length()").value(1))
+                .andExpect(jsonPath("$.schedules.length()").value(1))
                 .andExpect(jsonPath("$.diaryFiles[0].imageUrl").value(IMAGE));
     }
 
     @Test
-    void detachingOrDeletingDiaryDoesNotChangeTodoOwnership() throws Exception {
-        Todo detached = saveTodo();
+    void detachingOrDeletingDiaryDoesNotChangeScheduleOwnership() throws Exception {
+        Schedule detached = saveSchedule();
         long diaryId = createDiary(body("Before", "[" + detached.getId() + "]", null));
         perform(put(PATH + "/{id}", diaryId).contentType(MediaType.APPLICATION_JSON)
                 .content(body("After", "[]", null)), ownerId).andExpect(status().isOk());
-        Todo linked = saveTodo();
+        Schedule linked = saveSchedule();
         perform(put(PATH + "/{id}", diaryId).contentType(MediaType.APPLICATION_JSON)
                 .content(body("After", "[" + linked.getId() + "]", null)), ownerId).andExpect(status().isOk());
         perform(delete(PATH + "/{id}", diaryId), ownerId).andExpect(status().isNoContent());
 
-        for (Todo todo : new Todo[] {detached, linked}) {
-            assertThat(todos.findById(todo.getId()).orElseThrow().getUserId()).isEqualTo(ownerId);
+        for (Schedule schedule : new Schedule[] {detached, linked}) {
+            assertThat(schedules.findById(schedule.getId()).orElseThrow().getUserId()).isEqualTo(ownerId);
             perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
-                    .content(body("Take detached todo", "[" + todo.getId() + "]", null)), otherUserId)
+                    .content(body("Take detached schedule", "[" + schedule.getId() + "]", null)), otherUserId)
                     .andExpect(status().isNotFound());
         }
     }
@@ -240,14 +240,14 @@ class DiaryIntegrationTest {
     }
 
     @Test
-    void rejectsMissingListsInvalidTodoIdsAndInvalidImages() throws Exception {
+    void rejectsMissingListsInvalidScheduleIdsAndInvalidImages() throws Exception {
         for (String request : new String[] {
                 "{\"content\":\"Today\"}",
-                "{\"todoIds\":null,\"diaryFiles\":[]}",
-                "{\"todoIds\":[],\"diaryFiles\":null}",
-                "{\"todoIds\":[null],\"diaryFiles\":[]}",
-                "{\"todoIds\":[0],\"diaryFiles\":[]}",
-                "{\"todoIds\":[],\"diaryFiles\":[null]}",
+                "{\"scheduleIds\":null,\"diaryFiles\":[]}",
+                "{\"scheduleIds\":[],\"diaryFiles\":null}",
+                "{\"scheduleIds\":[null],\"diaryFiles\":[]}",
+                "{\"scheduleIds\":[0],\"diaryFiles\":[]}",
+                "{\"scheduleIds\":[],\"diaryFiles\":[null]}",
                 body("Today", "[]", " "),
                 body("Today", "[]", "a".repeat(2049))
         }) {
@@ -260,32 +260,32 @@ class DiaryIntegrationTest {
     }
 
     @Test
-    void cannotMoveTodoFromAnotherDiaryEvenForSameOwner() throws Exception {
-        Todo todo = saveTodo();
-        long id = createDiary(body("First", "[" + todo.getId() + "]", null));
+    void cannotMoveScheduleFromAnotherDiaryEvenForSameOwner() throws Exception {
+        Schedule schedule = saveSchedule();
+        long id = createDiary(body("First", "[" + schedule.getId() + "]", null));
         perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
-                .content(body("Second", "[" + todo.getId() + "]", null)), ownerId)
+                .content(body("Second", "[" + schedule.getId() + "]", null)), ownerId)
                 .andExpect(status().isConflict());
         assertThat(diaries.count()).isEqualTo(1);
-        assertThat(linkedDiary(todo.getId())).isEqualTo(id);
+        assertThat(linkedDiary(schedule.getId())).isEqualTo(id);
     }
 
     @Test
-    void missingTodoDoesNotPartiallyCreateDiaryOrLinkValidTodo() throws Exception {
-        Todo todo = saveTodo();
+    void missingScheduleDoesNotPartiallyCreateDiaryOrLinkValidSchedule() throws Exception {
+        Schedule schedule = saveSchedule();
         perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
-                .content(body("Today", "[" + todo.getId() + "," + Long.MAX_VALUE + "]", IMAGE)), ownerId)
+                .content(body("Today", "[" + schedule.getId() + "," + Long.MAX_VALUE + "]", IMAGE)), ownerId)
                 .andExpect(status().isNotFound());
 
         assertThat(diaries.count()).isZero();
         assertThat(imageCount()).isZero();
-        assertThat(linkedDiary(todo.getId())).isNull();
+        assertThat(linkedDiary(schedule.getId())).isNull();
     }
 
     @Test
-    void missingTodoDuringUpdatePreservesExistingContentImagesAndLinks() throws Exception {
-        Todo todo = saveTodo();
-        long id = createDiary(body("Before", "[" + todo.getId() + "]", IMAGE));
+    void missingScheduleDuringUpdatePreservesExistingContentImagesAndLinks() throws Exception {
+        Schedule schedule = saveSchedule();
+        long id = createDiary(body("Before", "[" + schedule.getId() + "]", IMAGE));
 
         perform(put(PATH + "/{id}", id).contentType(MediaType.APPLICATION_JSON)
                 .content(body("After", "[" + Long.MAX_VALUE + "]", null)), ownerId)
@@ -294,9 +294,9 @@ class DiaryIntegrationTest {
         perform(get(PATH + "/{id}", id), ownerId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").value("Before"))
-                .andExpect(jsonPath("$.todos[0].id").value(todo.getId()))
+                .andExpect(jsonPath("$.schedules[0].id").value(schedule.getId()))
                 .andExpect(jsonPath("$.diaryFiles[0].imageUrl").value(IMAGE));
-        assertThat(linkedDiary(todo.getId())).isEqualTo(id);
+        assertThat(linkedDiary(schedule.getId())).isEqualTo(id);
         assertThat(imageCount()).isEqualTo(1);
     }
 
@@ -312,22 +312,22 @@ class DiaryIntegrationTest {
         return ((Number) JsonPath.read(response, "$.id")).longValue();
     }
 
-    private Todo saveTodo() {
-        return todos.save(new Todo(ownerId, "Walk", "Memo", LocalDate.of(2026, 10, 17), LocalTime.of(9, 0)));
+    private Schedule saveSchedule() {
+        return schedules.save(new Schedule(ownerId, "Walk", "Memo", LocalDate.of(2026, 10, 17), LocalTime.of(9, 0)));
     }
 
-    private Long linkedDiary(Long todoId) {
-        return jdbc.queryForObject("SELECT diary_id FROM todo WHERE id = ?", Long.class, todoId);
+    private Long linkedDiary(Long scheduleId) {
+        return jdbc.queryForObject("SELECT diary_id FROM schedule WHERE id = ?", Long.class, scheduleId);
     }
 
     private long imageCount() {
         return jdbc.queryForObject("SELECT COUNT(*) FROM diary_file", Long.class);
     }
 
-    private static String body(String content, String todoIds, String imageUrl) {
+    private static String body(String content, String scheduleIds, String imageUrl) {
         String files = imageUrl == null ? "[]" : "[{\"imageUrl\":\"" + imageUrl + "\"}]";
         return """
-                {"diaryDate":"2026-11-10","content":"%s","todoIds":%s,"diaryFiles":%s}
-                """.formatted(content, todoIds, files);
+                {"diaryDate":"2026-11-10","content":"%s","scheduleIds":%s,"diaryFiles":%s}
+                """.formatted(content, scheduleIds, files);
     }
 }

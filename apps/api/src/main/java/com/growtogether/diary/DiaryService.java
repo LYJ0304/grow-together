@@ -8,8 +8,8 @@ import com.growtogether.diary.domain.Diary;
 import com.growtogether.diary.domain.DiaryFile;
 import com.growtogether.diary.domain.dto.DiaryRequest;
 import com.growtogether.diary.domain.dto.DiaryResponse;
-import com.growtogether.todo.Todo;
-import com.growtogether.todo.TodoRepository;
+import com.growtogether.schedule.Schedule;
+import com.growtogether.schedule.ScheduleRepository;
 import java.util.List;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -25,14 +25,14 @@ import lombok.RequiredArgsConstructor;
 @Transactional(readOnly = true)
 public class DiaryService {
     private final DiaryRepository diaryRepository;
-    private final TodoRepository todoRepository;
+    private final ScheduleRepository scheduleRepository;
     private final com.growtogether.storage.FileService fileService;
 
     @Transactional
     public DiaryResponse create(Long userId, DiaryCreateRequest request) {
-        List<Todo> todos = findTodos(userId, null, request.todoIds());
+        List<Schedule> schedules = findSchedules(userId, null, request.scheduleIds());
         Diary diary = new Diary(userId, request.diaryDate(), request.content());
-        replaceFields(diary, request.fields(), todos);
+        replaceFields(diary, request.fields(), schedules);
         try {
             return response(diaryRepository.saveAndFlush(diary));
         } catch (DataIntegrityViolationException exception) {
@@ -66,8 +66,8 @@ public class DiaryService {
     @Transactional
     public DiaryResponse updateDiary(Long userId, Long id, DiaryRequest request) {
         Diary diary = findDiary(userId, id);
-        List<Todo> todos = findTodos(userId, id, request.todoIds());
-        replaceFields(diary, request, todos);
+        List<Schedule> schedules = findSchedules(userId, id, request.scheduleIds());
+        replaceFields(diary, request, schedules);
         diaryRepository.flush();
         return response(diary);
     }
@@ -75,7 +75,7 @@ public class DiaryService {
     @Transactional
     public void deleteDiary(Long userId, Long id) {
         Diary diary = findDiary(userId, id);
-        diary.replaceTodos(List.of());
+        diary.replaceSchedules(List.of());
         diaryRepository.delete(diary);
     }
 
@@ -84,20 +84,20 @@ public class DiaryService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Diary not found"));
     }
 
-    private List<Todo> findTodos(Long userId, Long diaryId, List<Long> ids) {
+    private List<Schedule> findSchedules(Long userId, Long diaryId, List<Long> ids) {
         return ids.stream().distinct().sorted().map(id -> {
-            Todo todo = todoRepository.findForDiaryByIdAndUserId(id, userId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Todo not found"));
-            Diary linked = todo.getDiary();
+            Schedule schedule = scheduleRepository.findForDiaryByIdAndUserId(id, userId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Schedule not found"));
+            Diary linked = schedule.getDiary();
             if (linked != null) {
                 if (!linked.getUserId().equals(userId)) {
-                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Todo not found");
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Schedule not found");
                 }
                 if (!linked.getId().equals(diaryId)) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Todo already linked to another diary");
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Schedule already linked to another diary");
                 }
             }
-            return todo;
+            return schedule;
         }).toList();
     }
 
@@ -106,9 +106,9 @@ public class DiaryService {
                 ? file.getImageUrl() : fileService.diaryImageUrl(diary.getUserId(), file.getStoredFileId()));
     }
 
-    private void replaceFields(Diary diary, DiaryRequest request, List<Todo> todos) {
+    private void replaceFields(Diary diary, DiaryRequest request, List<Schedule> schedules) {
         diary.updateContent(request.content());
-        diary.replaceTodos(todos);
+        diary.replaceSchedules(schedules);
         diary.getDiaryFiles().clear();
         request.diaryFiles().forEach(file -> {
             if (file.fileId() == null) {

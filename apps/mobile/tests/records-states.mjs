@@ -25,7 +25,7 @@ const rows = Array.from({ length: 30 }, (_, i) => ({
   id: i + 1,
   diaryDate: `2026-11-${String(i + 1).padStart(2, '0')}`,
   content: `기록-${String(i + 1).padStart(2, '0')} 함께 걸었던 하루`,
-  todos: [],
+  schedules: [],
   diaryFiles:
     i === 14 ? [{ id: 1, imageUrl: 'https://example.test/record.png' }] : [],
 }));

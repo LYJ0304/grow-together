@@ -33,7 +33,7 @@ class TimeWindow(ScheduleBase):
 
 
 class ExistingSchedule(ScheduleBase):
-    todo_id: int
+    schedule_id: int
     plan_name: str = Field(min_length=1, max_length=80)
     start: LocalTime
     duration_minutes: int = Field(ge=1, le=1440)
@@ -52,7 +52,7 @@ class ExistingSchedule(ScheduleBase):
 
 
 class ActivityFeedback(ScheduleBase):
-    todo_id: int = Field(strict=True, ge=1, le=2**63 - 1)
+    schedule_id: int = Field(strict=True, ge=1, le=2**63 - 1)
     plan_name: str = Field(min_length=1, max_length=80)
     date: date
     child_reaction: ChildReaction
@@ -90,9 +90,9 @@ class ScheduleGenerationRequest(ScheduleBase):
 
     @model_validator(mode="after")
     def valid_feedback_window(self):
-        ids = [item.todo_id for item in self.activity_feedback]
+        ids = [item.schedule_id for item in self.activity_feedback]
         if len(ids) != len(set(ids)):
-            raise ValueError("Duplicate feedback todo IDs")
+            raise ValueError("Duplicate feedback schedule IDs")
         if any(not 1 <= (self.date - item.date).days <= 30 for item in self.activity_feedback):
             raise ValueError("Feedback must come from the thirty days before the recommendation")
         if self.activity_feedback_truncated and len(ids) != 50:

@@ -31,7 +31,7 @@ class DiaryDateControllerTest {
     @Test void missingCreationDateIsRejectedBeforeService() throws Exception {
         mvc.perform(post("/api/v1/diary").with(jwt().jwt(t -> t.subject("1")))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"content\":\"Today\",\"todoIds\":[],\"diaryFiles\":[]}"))
+                .content("{\"content\":\"Today\",\"scheduleIds\":[],\"diaryFiles\":[]}"))
                 .andExpect(status().isBadRequest());
         then(service).shouldHaveNoInteractions();
     }

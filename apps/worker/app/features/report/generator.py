@@ -33,7 +33,7 @@ class ReportGenerator:
             prompt += "\n\n" + REACTION_GUIDANCE
         else:
             # Keep the legacy model payload unchanged during Worker-first rollout.
-            exclude = {"sources": {"todos": {"__all__": {"child_reaction"}}}}
+            exclude = {"sources": {"schedules": {"__all__": {"child_reaction"}}}}
         # An outer deadline also bounds alternative LLMClient implementations.
         async with asyncio.timeout(GENERATION_TIMEOUT_SECONDS):
             raw = await self.llm_client.complete(

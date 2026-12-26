@@ -54,7 +54,7 @@
     "available_activity_time": null
   },
   "sources": {
-    "todos": [
+    "schedules": [
       {
         "id": 10,
         "title": "그림책 읽기",
@@ -63,6 +63,6 @@
       }
     ],
     "diaries": [],
-    "todos_truncated": false
+    "schedules_truncated": false
   }
 }

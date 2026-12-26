@@ -7,8 +7,8 @@ def test_first_fit_subtracts_busy_intervals_and_keeps_unplaced_activities(schedu
     from app.features.schedule.scheduler import ScheduleScheduler
 
     schedule_request.existing_schedules = [
-        ExistingSchedule(todo_id=1, plan_name="식사", start="13:00", duration_minutes=61),
-        ExistingSchedule(todo_id=2, plan_name="약속", start="14:30", duration_minutes=30),
+        ExistingSchedule(schedule_id=1, plan_name="식사", start="13:00", duration_minutes=61),
+        ExistingSchedule(schedule_id=2, plan_name="약속", start="14:30", duration_minutes=30),
     ]
     before = schedule_request.model_dump()
     activities = [
@@ -33,8 +33,8 @@ def test_merges_unsorted_overlapping_windows_and_subtracts_overlapping_busy(sche
         TimeWindow(start="13:00", end="15:00"),
     ]
     schedule_request.existing_schedules = [
-        ExistingSchedule(todo_id=1, plan_name="A", start="12:00", duration_minutes=90),
-        ExistingSchedule(todo_id=2, plan_name="B", start="13:00", duration_minutes=60),
+        ExistingSchedule(schedule_id=1, plan_name="A", start="12:00", duration_minutes=90),
+        ExistingSchedule(schedule_id=2, plan_name="B", start="13:00", duration_minutes=60),
     ]
     candidates, unscheduled = ScheduleScheduler().schedule(
         schedule_request, [ActivityProposal(plan_name="놀이", duration_minutes=120)]
@@ -75,7 +75,7 @@ def test_fully_occupied_window_returns_all_proposals_unscheduled(schedule_reques
     from app.features.schedule.scheduler import ScheduleScheduler
 
     schedule_request.existing_schedules = [
-        ExistingSchedule(todo_id=1, plan_name="외출", start="12:00", duration_minutes=360)
+        ExistingSchedule(schedule_id=1, plan_name="외출", start="12:00", duration_minutes=360)
     ]
     activities = [ActivityProposal(plan_name="독서", duration_minutes=1)]
     candidates, unscheduled = ScheduleScheduler().schedule(schedule_request, activities)

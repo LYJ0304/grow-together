@@ -63,7 +63,7 @@ def test_service_accepts_exact_budget_without_subtracting_existing(
         schedule_payload
         | {
             "existing_schedules": [
-                {"todo_id": 1, "plan_name": "기존 일정", "start": "13:00", "duration_minutes": 60},
+                {"schedule_id": 1, "plan_name": "기존 일정", "start": "13:00", "duration_minutes": 60},
             ]
         },
         preference,

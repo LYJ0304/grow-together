@@ -13,7 +13,7 @@ await page.addInitScript(authenticatedSessionFixture);
 await page.route('**/api/v1/children/me', (route) =>
   route.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', (route) => route.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (route) => route.fulfill({ json: [] }));
 await page.route('**/api/v1/diary**', (route) =>
   route.fulfill(
     new URL(route.request().url()).searchParams.has('month')
@@ -39,7 +39,7 @@ async function appearance() {
 try {
   for (const width of [320, 390, 430, 1200]) {
     await page.setViewportSize({ width, height: 568 });
-    await page.goto(`${base}/todo`);
+    await page.goto(`${base}/schedule`);
     const expected = await appearance();
     await page.goto(`${base}/main`);
     assert.deepEqual(

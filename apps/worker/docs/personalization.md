@@ -106,7 +106,7 @@ Validator returns `502 {"detail":"Invalid AI generation result"}`.
 
 The response remains a preview. The caller must revalidate current schedules,
 obtain user confirmation and save only selected candidates. The worker never
-writes Todos or claims that a routine has been saved.
+writes Schedules or claims that a routine has been saved.
 
 ## Example internal requests
 

@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.growtogether.auth.AuthRepository;
 import com.growtogether.user.User;
-import com.growtogether.todo.Todo;
-import com.growtogether.todo.TodoRepository;
+import com.growtogether.schedule.Schedule;
+import com.growtogether.schedule.ScheduleRepository;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -35,7 +35,7 @@ import java.sql.DriverManager;
 })
 @Testcontainers(disabledWithoutDocker = true)
 class PostgresIntegrationTest {
-    @Autowired private TodoRepository todoRepository;
+    @Autowired private ScheduleRepository scheduleRepository;
     @Autowired private EntityManager entityManager;
     @Autowired private AuthRepository users;
     @Container
@@ -51,8 +51,8 @@ class PostgresIntegrationTest {
     @Test void contextLoadsWithPostgres() { }
 
     @Test
-    void migratesLinkedOwnersAndPreservesUnownedLegacyTodos() throws Exception {
-        String schema = "todo_ownership_upgrade";
+    void migratesLinkedOwnersAndPreservesUnownedLegacySchedules() throws Exception {
+        String schema = "schedule_ownership_upgrade";
         Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                 .schemas(schema).defaultSchema(schema).target("3").load().migrate();
         try (Connection connection = DriverManager.getConnection(
@@ -77,21 +77,22 @@ class PostgresIntegrationTest {
             Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                     .schemas(schema).defaultSchema(schema).load().migrate();
 
-            assertThat(jdbc.queryForObject("SELECT user_id FROM todo WHERE id = ?", Long.class, linkedId))
+            assertThat(jdbc.queryForObject("SELECT to_regclass('todo') IS NULL", Boolean.class)).isTrue();
+            assertThat(jdbc.queryForObject("SELECT user_id FROM schedule WHERE id = ?", Long.class, linkedId))
                     .isEqualTo(userId);
-            assertThat(jdbc.queryForObject("SELECT diary_id FROM todo WHERE id = ?", Long.class, linkedId))
+            assertThat(jdbc.queryForObject("SELECT diary_id FROM schedule WHERE id = ?", Long.class, linkedId))
                     .isEqualTo(diaryId);
-            assertThat(jdbc.queryForObject("SELECT user_id FROM todo WHERE id = ?", Long.class, unownedId)).isNull();
-            assertThat(jdbc.queryForList("SELECT content FROM todo ORDER BY id", String.class))
+            assertThat(jdbc.queryForObject("SELECT user_id FROM schedule WHERE id = ?", Long.class, unownedId)).isNull();
+            assertThat(jdbc.queryForList("SELECT content FROM schedule ORDER BY id", String.class))
                     .containsExactly("Keep linked", "Keep unowned");
-            assertThatThrownBy(() -> jdbc.update("UPDATE todo SET user_id = ? WHERE id = ?", Long.MAX_VALUE, unownedId))
+            assertThatThrownBy(() -> jdbc.update("UPDATE schedule SET user_id = ? WHERE id = ?", Long.MAX_VALUE, unownedId))
                     .isInstanceOf(DataIntegrityViolationException.class);
         }
     }
 
     @Test
     void migratesCompletionWithoutLosingLegacyData() throws Exception {
-        String schema = "todo_completion_upgrade";
+        String schema = "schedule_completion_upgrade";
         Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                 .schemas(schema).defaultSchema(schema).target("4").load().migrate();
         try (Connection connection = DriverManager.getConnection(
@@ -104,36 +105,36 @@ class PostgresIntegrationTest {
                     """, Long.class);
             Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                     .schemas(schema).defaultSchema(schema).load().migrate();
-            assertThat(jdbc.queryForObject("SELECT completed FROM todo WHERE id = ?", Boolean.class, id)).isFalse();
-            assertThat(jdbc.queryForObject("SELECT content FROM todo WHERE id = ?", String.class, id)).isEqualTo("Keep memo");
+            assertThat(jdbc.queryForObject("SELECT completed FROM schedule WHERE id = ?", Boolean.class, id)).isFalse();
+            assertThat(jdbc.queryForObject("SELECT content FROM schedule WHERE id = ?", String.class, id)).isEqualTo("Keep memo");
             Long newId = jdbc.queryForObject("""
-                    INSERT INTO todo (plan_name, scheduled_date, scheduled_time)
+                    INSERT INTO schedule (plan_name, scheduled_date, scheduled_time)
                     VALUES ('New', '2026-10-10', '10:00') RETURNING id
                     """, Long.class);
-            assertThat(jdbc.queryForObject("SELECT completed FROM todo WHERE id = ?", Boolean.class, newId)).isFalse();
-            assertThatThrownBy(() -> jdbc.update("UPDATE todo SET completed = NULL WHERE id = ?", id))
+            assertThat(jdbc.queryForObject("SELECT completed FROM schedule WHERE id = ?", Boolean.class, newId)).isFalse();
+            assertThatThrownBy(() -> jdbc.update("UPDATE schedule SET completed = NULL WHERE id = ?", id))
                     .isInstanceOf(DataIntegrityViolationException.class);
         }
     }
 
     @Test
     @Transactional
-    void savesAndReadsTodoUsingMigratedSchema() {
+    void savesAndReadsScheduleUsingMigratedSchema() {
         LocalDate date = LocalDate.of(2026, 10, 10);
         LocalTime time = LocalTime.of(9, 30);
         Long userId = users.saveAndFlush(new User("Owner", "owner@example.com", "unused-test-hash")).getId();
-        Todo todo = todoRepository.saveAndFlush(new Todo(userId, "Walk", null, date, time));
-        Long id = todo.getId();
+        Schedule schedule = scheduleRepository.saveAndFlush(new Schedule(userId, "Walk", null, date, time));
+        Long id = schedule.getId();
         entityManager.clear();
 
-        Todo saved = todoRepository.findById(id).orElseThrow();
+        Schedule saved = scheduleRepository.findById(id).orElseThrow();
         assertThat(id).isPositive();
         assertThat(saved.getUserId()).isEqualTo(userId);
         assertThat(saved.getPlanName()).isEqualTo("Walk");
         assertThat(saved.getContent()).isNull();
         assertThat(saved.getScheduledDate()).isEqualTo(date);
         assertThat(saved.getScheduledTime()).isEqualTo(time);
-        assertThat(todoRepository.findByUserIdAndScheduledDateOrderByScheduledTimeAsc(userId, date))
-                .extracting(Todo::getId).containsExactly(id);
+        assertThat(scheduleRepository.findByUserIdAndScheduledDateOrderByScheduledTimeAsc(userId, date))
+                .extracting(Schedule::getId).containsExactly(id);
     }
 }

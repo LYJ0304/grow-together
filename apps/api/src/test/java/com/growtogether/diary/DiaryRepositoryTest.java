@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.growtogether.diary.domain.Diary;
 import com.growtogether.diary.domain.DiaryFile;
-import com.growtogether.todo.Todo;
-import com.growtogether.todo.TodoRepository;
+import com.growtogether.schedule.Schedule;
+import com.growtogether.schedule.ScheduleRepository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -25,7 +25,7 @@ class DiaryRepositoryTest {
     private DiaryRepository diaryRepository;
 
     @Autowired
-    private TodoRepository todoRepository;
+    private ScheduleRepository scheduleRepository;
 
     @Autowired
     private TestEntityManager entityManager;
@@ -53,10 +53,10 @@ class DiaryRepositoryTest {
 
     @Test
     void save_일기와이미지및할일연결_저장후조회() {
-        Todo todo = saveTodo();
+        Schedule schedule = saveSchedule();
         Diary diary = new Diary(userId, "오늘의 일기");
         diary.addDiaryFile(new DiaryFile(imageUrl));
-        diary.replaceTodos(List.of(todo));
+        diary.replaceSchedules(List.of(schedule));
 
         Diary saved = diaryRepository.saveAndFlush(diary);
         entityManager.clear();
@@ -67,8 +67,8 @@ class DiaryRepositoryTest {
         assertThat(image.getId()).isNotNull();
         assertThat(image.getImageUrl()).isEqualTo(imageUrl);
         assertThat(image.getDiary()).isSameAs(found);
-        assertThat(found.getTodos()).extracting(Todo::getId).containsExactly(todo.getId());
-        assertThat(found.getTodos().getFirst().getDiary()).isSameAs(found);
+        assertThat(found.getSchedules()).extracting(Schedule::getId).containsExactly(schedule.getId());
+        assertThat(found.getSchedules().getFirst().getDiary()).isSameAs(found);
     }
 
     @Test
@@ -96,56 +96,56 @@ class DiaryRepositoryTest {
 
     @Test
     void update_빈목록이면_이미지삭제하고할일연결만해제() {
-        Todo todo = saveTodo();
+        Schedule schedule = saveSchedule();
         Diary diary = new Diary(userId, "오늘의 일기");
         DiaryFile image = new DiaryFile(imageUrl);
         diary.addDiaryFile(image);
-        diary.replaceTodos(List.of(todo));
+        diary.replaceSchedules(List.of(schedule));
         diaryRepository.saveAndFlush(diary);
         Long imageId = image.getId();
         entityManager.clear();
         Diary found = diaryRepository.findByIdAndUserId(diary.getId(), userId).orElseThrow();
 
-        found.replaceTodos(List.of());
+        found.replaceSchedules(List.of());
         found.getDiaryFiles().clear();
         diaryRepository.flush();
         entityManager.clear();
 
         Diary updated = diaryRepository.findByIdAndUserId(diary.getId(), userId).orElseThrow();
-        assertThat(updated.getTodos()).isEmpty();
+        assertThat(updated.getSchedules()).isEmpty();
         assertThat(updated.getDiaryFiles()).isEmpty();
         assertThat(entityManager.find(DiaryFile.class, imageId)).isNull();
-        Todo preserved = todoRepository.findById(todo.getId()).orElseThrow();
+        Schedule preserved = scheduleRepository.findById(schedule.getId()).orElseThrow();
         assertThat(preserved.getDiary()).isNull();
         assertThat(preserved.getUserId()).isEqualTo(userId);
     }
 
     @Test
     void delete_할일연결해제후삭제하면_이미지는삭제하고할일은보존() {
-        Todo todo = saveTodo();
+        Schedule schedule = saveSchedule();
         Diary diary = new Diary(userId, "오늘의 일기");
         DiaryFile image = new DiaryFile(imageUrl);
         diary.addDiaryFile(image);
-        diary.replaceTodos(List.of(todo));
+        diary.replaceSchedules(List.of(schedule));
         diaryRepository.saveAndFlush(diary);
         Long imageId = image.getId();
         entityManager.clear();
         Diary found = diaryRepository.findByIdAndUserId(diary.getId(), userId).orElseThrow();
 
-        found.replaceTodos(List.of());
+        found.replaceSchedules(List.of());
         diaryRepository.delete(found);
         diaryRepository.flush();
         entityManager.clear();
 
         assertThat(diaryRepository.findById(diary.getId())).isEmpty();
         assertThat(entityManager.find(DiaryFile.class, imageId)).isNull();
-        Todo preserved = todoRepository.findById(todo.getId()).orElseThrow();
+        Schedule preserved = scheduleRepository.findById(schedule.getId()).orElseThrow();
         assertThat(preserved.getDiary()).isNull();
         assertThat(preserved.getUserId()).isEqualTo(userId);
     }
 
-    private Todo saveTodo() {
-        return todoRepository.saveAndFlush(new Todo(userId, "산책", "메모",
+    private Schedule saveSchedule() {
+        return scheduleRepository.saveAndFlush(new Schedule(userId, "산책", "메모",
                 LocalDate.of(2026, 10, 25), LocalTime.of(9, 0)));
     }
 }

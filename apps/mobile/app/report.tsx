@@ -92,7 +92,7 @@ export default function ReportScreen() {
           resource={{
             state: status === 'authenticated' ? 'unavailable' : 'loginRequired',
           }}
-          onSchedule={() => router.navigate('/todo')}
+          onSchedule={() => router.navigate('/schedule')}
           onRecords={() => router.navigate('/calendar')}
           onLogin={() => void client.logout()}
         />

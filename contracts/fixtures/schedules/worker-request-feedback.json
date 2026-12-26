@@ -12,7 +12,7 @@
   "child_context": null,
   "activity_feedback": [
     {
-      "todo_id": 7,
+      "schedule_id": 7,
       "plan_name": "그림책 읽기",
       "date": "2026-11-12",
       "child_reaction": "ENJOYED"

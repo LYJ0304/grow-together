@@ -137,7 +137,7 @@ try {
   await signedIn.route('**/api/v1/children/me', (r) =>
     r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
   );
-  await signedIn.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+  await signedIn.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
   await signedIn.route('**/api/v1/diar**', (r) =>
     r.fulfill({ status: 404, json: {} }),
   );

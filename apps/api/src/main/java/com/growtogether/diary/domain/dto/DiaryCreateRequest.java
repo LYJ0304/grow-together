@@ -10,8 +10,8 @@ import java.util.List;
 public record DiaryCreateRequest(
     @NotNull LocalDate diaryDate,
     @Size(max = 1000) String content,
-    @NotNull List<@NotNull @Positive Long> todoIds,
+    @NotNull List<@NotNull @Positive Long> scheduleIds,
     @NotNull List<@NotNull @Valid DiaryFileRequest> diaryFiles
 ) {
-    public DiaryRequest fields() { return new DiaryRequest(content, todoIds, diaryFiles); }
+    public DiaryRequest fields() { return new DiaryRequest(content, scheduleIds, diaryFiles); }
 }

@@ -23,7 +23,7 @@ def test_registered_route_returns_generation(post_diary, diary_service) -> None:
         "emotions": [],
         "growth_points": [],
         "tomorrow_tip": None,
-        "source_todo_ids": [],
+        "source_schedule_ids": [],
     }
     diary_service.generate.assert_awaited_once()
     assert diary_service.generate.call_args.args[0].date.isoformat() == "2026-11-07"
@@ -96,25 +96,25 @@ def test_route_runs_real_service_generator_and_validator(worker_app, post_diary)
     from app.api.dependencies import get_llm_client
 
     client = Mock(
-        complete=AsyncMock(return_value='{"content":"산책을 했다.","source_todo_ids":[1]}')
+        complete=AsyncMock(return_value='{"content":"산책을 했다.","source_schedule_ids":[1]}')
     )
     worker_app.dependency_overrides[get_llm_client] = lambda: client
     response = post_diary(
         {
             "date": "2026-11-07",
-            "activities": [{"todo_id": 1, "name": "산책"}],
+            "activities": [{"schedule_id": 1, "name": "산책"}],
         },
         headers={"X-API-Key": "test-worker-key"},
     )
     assert response.status_code == 200
-    assert response.json()["source_todo_ids"] == [1]
+    assert response.json()["source_schedule_ids"] == [1]
     client.complete.assert_awaited_once()
 
 
 def test_route_rejects_hallucinated_sources_through_real_service(worker_app, post_diary) -> None:
     from app.api.dependencies import get_llm_client
 
-    client = Mock(complete=AsyncMock(return_value='{"content":"일기","source_todo_ids":[99]}'))
+    client = Mock(complete=AsyncMock(return_value='{"content":"일기","source_schedule_ids":[99]}'))
     worker_app.dependency_overrides[get_llm_client] = lambda: client
     response = post_diary({"date": "2026-11-07"}, headers={"X-API-Key": "test-worker-key"})
     assert response.status_code == 502

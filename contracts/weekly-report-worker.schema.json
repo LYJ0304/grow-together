@@ -13,7 +13,7 @@
         "type": {
           "type": "string",
           "enum": [
-            "TODO",
+            "SCHEDULE",
             "DIARY"
           ]
         },
@@ -271,7 +271,7 @@
         }
       }
     },
-    "Todo": {
+    "Schedule": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -343,16 +343,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "todos",
+        "schedules",
         "diaries",
-        "todos_truncated"
+        "schedules_truncated"
       ],
       "properties": {
-        "todos": {
+        "schedules": {
           "type": "array",
           "maxItems": 50,
           "items": {
-            "$ref": "#/$defs/Todo"
+            "$ref": "#/$defs/Schedule"
           }
         },
         "diaries": {
@@ -362,7 +362,7 @@
             "$ref": "#/$defs/Diary"
           }
         },
-        "todos_truncated": {
+        "schedules_truncated": {
           "type": "boolean"
         }
       }
@@ -448,7 +448,7 @@
             "properties": {
               "sources": {
                 "properties": {
-                  "todos": {
+                  "schedules": {
                     "items": {
                       "properties": {
                         "child_reaction": {

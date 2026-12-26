@@ -83,7 +83,7 @@ class AccountWithdrawalPostgresIntegrationTest {
         file(other.getId(), "files/"+other.getId()+"/kept", "COMPLETED");
         Long diary=db.queryForObject("INSERT INTO diary(user_id,diary_date,content) VALUES(?,'2026-11-28','private') RETURNING id", Long.class, owner.getId());
         db.update("INSERT INTO diary_file(diary_id,stored_file_id) VALUES(?,?)",diary,image);
-        db.update("INSERT INTO todo(user_id,diary_id,plan_name,scheduled_date,scheduled_time) VALUES(?,?,'play','2026-11-28','10:00')",owner.getId(),diary);
+        db.update("INSERT INTO schedule(user_id,diary_id,plan_name,scheduled_date,scheduled_time) VALUES(?,?,'play','2026-11-28','10:00')",owner.getId(),diary);
         db.update("INSERT INTO child_profile(user_id,name,birthday) VALUES(?,'아이','2024-01-01')",owner.getId());
         db.update("INSERT INTO child_profile_concern(user_id,position,concern) VALUES(?,0,'sleep')",owner.getId());
         mvc.perform(post("/api/v1/users/me/withdrawal").header("Authorization","Bearer "+one).contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"wrong\"}"))
@@ -91,7 +91,7 @@ class AccountWithdrawalPostgresIntegrationTest {
         assertThat(count("diary","user_id",owner.getId())).isEqualTo(1);
         mvc.perform(post("/api/v1/users/me/withdrawal").header("Authorization","Bearer "+one).contentType(MediaType.APPLICATION_JSON).content("{\"password\":\""+PASSWORD+"\"}"))
             .andExpect(status().isNoContent()).andExpect(header().string("Cache-Control","no-store"));
-        for(String table:new String[]{"users","auth_sessions","diary","todo","stored_files","child_profile","child_profile_concern"}) {
+        for(String table:new String[]{"users","auth_sessions","diary","schedule","stored_files","child_profile","child_profile_concern"}) {
             String col=table.equals("users")?"id":table.equals("stored_files")?"owner_id":"user_id";
             assertThat(count(table,col,owner.getId())).isZero();
         }

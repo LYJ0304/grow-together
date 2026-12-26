@@ -29,7 +29,7 @@ try {
       });
     };
     let writes = 0;
-    const todo = () => ({
+    const schedule = () => ({
       id: 1,
       planName: '함께 그림책 읽기',
       content: '',
@@ -40,7 +40,7 @@ try {
     await page.route('**/api/v1/children/me', (r) =>
       r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
     );
-    await page.route('**/api/v1/todos**', async (r) => {
+    await page.route('**/api/v1/schedules**', async (r) => {
       const path = new URL(r.request().url()).pathname;
       if (r.request().method() !== 'GET') {
         writes++;
@@ -50,11 +50,11 @@ try {
         });
         if (fail) return r.fulfill({ status: 500, json: {} });
         completed = !completed;
-        return r.fulfill({ json: todo() });
+        return r.fulfill({ json: schedule() });
       }
       if (fail) return r.fulfill({ status: 500, json: {} });
       return r.fulfill({
-        json: path.endsWith('/month') ? [] : populated ? [todo()] : [],
+        json: path.endsWith('/month') ? [] : populated ? [schedule()] : [],
       });
     });
     await page.route('**/api/v1/diar**', (r) => {

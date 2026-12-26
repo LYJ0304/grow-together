@@ -1,10 +1,10 @@
-import type { TodoResponse } from '../todo/types';
+import type { ScheduleResponse } from '../schedule/types';
 
 export type DiaryFileRequest = { imageUrl: string } | { fileId: string };
 
 export type DiaryRequest = {
   content?: string | null;
-  todoIds: number[];
+  scheduleIds: number[];
   diaryFiles: DiaryFileRequest[];
 };
 
@@ -22,6 +22,6 @@ export type DiaryResponse = {
   diaryDate: string | null;
   id: number;
   content?: string | null;
-  todos: TodoResponse[];
+  schedules: ScheduleResponse[];
   diaryFiles: DiaryFileResponse[];
 };

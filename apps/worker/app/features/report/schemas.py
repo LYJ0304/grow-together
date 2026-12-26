@@ -146,7 +146,7 @@ class ReportChildContext(WireModel):
         return self
 
 
-class Todo(WireModel):
+class Schedule(WireModel):
     id: Identifier
     title: Text80
     date: ISODate
@@ -161,9 +161,9 @@ class Diary(WireModel):
 
 
 class Sources(WireModel):
-    todos: Annotated[list[Todo], Field(max_length=50)]
+    schedules: Annotated[list[Schedule], Field(max_length=50)]
     diaries: Annotated[list[Diary], Field(max_length=7)]
-    todos_truncated: Annotated[bool, Field(strict=True)]
+    schedules_truncated: Annotated[bool, Field(strict=True)]
 
 
 class ReportRequest(WireModel):
@@ -178,7 +178,7 @@ class ReportRequest(WireModel):
     def coherent_evidence(self) -> Self:
         period, metrics, sources = self.period, self.metrics, self.sources
         if self.prompt_version == "weekly-v1" and any(
-            todo.child_reaction is not None for todo in sources.todos
+            schedule.child_reaction is not None for schedule in sources.schedules
         ):
             raise ValueError("Activity reactions require weekly-v2")
         today = period.as_of.astimezone(SEOUL).date()
@@ -190,9 +190,9 @@ class ReportRequest(WireModel):
             raise ValueError("Age reference date mismatch")
         if any(day.completed for day in metrics.daily if day.date > cutoff):
             raise ValueError("Future completed activities")
-        if not sources.todos and not sources.diaries:
+        if not sources.schedules and not sources.diaries:
             raise ValueError("No report evidence")
-        for records in (sources.todos, sources.diaries):
+        for records in (sources.schedules, sources.diaries):
             if len({record.id for record in records}) != len(records):
                 raise ValueError("Duplicate source identifiers")
             if any(not period.start <= record.date <= cutoff for record in records):
@@ -204,23 +204,23 @@ class ReportRequest(WireModel):
             or metrics.diary_days > (cutoff - period.start).days + 1
         ):
             raise ValueError("Diary day mismatch")
-        if len(sources.todos) != min(50, metrics.completed) or sources.todos_truncated != (
+        if len(sources.schedules) != min(50, metrics.completed) or sources.schedules_truncated != (
             metrics.completed > 50
         ):
-            raise ValueError("Todo sample size mismatch")
-        counts = Counter(todo.date for todo in sources.todos)
+            raise ValueError("Schedule sample size mismatch")
+        counts = Counter(schedule.date for schedule in sources.schedules)
         if any(counts[day.date] > day.completed for day in metrics.daily):
-            raise ValueError("Todo sample exceeds daily count")
-        for todo in sources.todos:
-            if todo.time.utcoffset() is not None:
-                raise ValueError("Todo time must be local")
-            if datetime.combine(todo.date, todo.time, SEOUL) > period.as_of:
-                raise ValueError("Todo has not become eligible")
+            raise ValueError("Schedule sample exceeds daily count")
+        for schedule in sources.schedules:
+            if schedule.time.utcoffset() is not None:
+                raise ValueError("Schedule time must be local")
+            if datetime.combine(schedule.date, schedule.time, SEOUL) > period.as_of:
+                raise ValueError("Schedule has not become eligible")
         return self
 
 
 class Evidence(WireModel):
-    type: Literal["TODO", "DIARY"]
+    type: Literal["SCHEDULE", "DIARY"]
     id: Identifier
 
 

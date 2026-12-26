@@ -36,7 +36,7 @@ await client.signup({
 });
 await client.login(credentials);
 const oldAccess = JSON.parse(saved).accessToken;
-await client.request('/api/v1/todos', {
+await client.request('/api/v1/schedules', {
   method: 'POST',
   body: JSON.stringify({
     planName: '인증 연동 확인',
@@ -45,11 +45,11 @@ await client.request('/api/v1/todos', {
     content: '격리된 테스트 데이터',
   }),
 });
-assert.equal((await client.request('/api/v1/todos?date=2026-10-18')).length, 1);
+assert.equal((await client.request('/api/v1/schedules?date=2026-10-18')).length, 1);
 await new Promise((resolve) => setTimeout(resolve, 6000));
 await Promise.all([
-  client.request('/api/v1/todos?date=2026-10-18'),
-  client.request('/api/v1/todos?date=2026-10-18'),
+  client.request('/api/v1/schedules?date=2026-10-18'),
+  client.request('/api/v1/schedules?date=2026-10-18'),
 ]);
 assert.equal(refreshes, 1);
 assert.notEqual(JSON.parse(saved).accessToken, oldAccess);
@@ -60,7 +60,7 @@ assert.equal(refreshes, 2);
 const access = JSON.parse(saved).accessToken;
 await restored.logout();
 assert.equal(saved, null);
-const response = await fetch(`${apiUrl}/api/v1/todos?date=2026-10-18`, {
+const response = await fetch(`${apiUrl}/api/v1/schedules?date=2026-10-18`, {
   headers: { Authorization: `Bearer ${access}` },
 });
 assert.equal(response.status, 401);

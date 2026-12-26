@@ -63,7 +63,7 @@
           "text": "그림책 읽기",
           "evidence": [
             {
-              "type": "TODO",
+              "type": "SCHEDULE",
               "id": 10
             }
           ]
@@ -76,7 +76,7 @@
           "reason": "기록한 활동을 이어가는 제안이에요.",
           "evidence": [
             {
-              "type": "TODO",
+              "type": "SCHEDULE",
               "id": 10
             }
           ]

@@ -1,11 +1,11 @@
 # Schedule generation and confirmation
 
-Mobile calls `POST /api/v1/todos/generate` with the selected local calendar `date`,
+Mobile calls `POST /api/v1/schedules/generate` with the selected local calendar `date`,
 optional instructions, and 1–10 explicit `availableWindows` (start strictly before
 end, same-day local times). `maxCandidates` defaults to 5 and is limited to 1–10.
 Blank instructions use a general request for manageable shared activities.
 
-The API reads only that user's Todos and child profile in a short read transaction,
+The API reads only that user's Schedules and child profile in a short read transaction,
 then calls the current worker `POST /internal/v1/schedule/generate` outside any DB
 transaction. It sends `X-API-Key`, explicit durations/windows, and snake_case child
 personalization following the worker's [mapping](../../worker/docs/personalization.md).
@@ -24,24 +24,24 @@ budget. Unscheduled proposals count toward the generated budget but cannot be sa
 
 ## Durations and legacy compatibility
 
-V10 adds nullable `todo.duration_minutes` with a 1–1440 constraint. It preserves
-legacy rows as null instead of inventing occupied time. Todo CRUD accepts optional
+V10 adds nullable `schedule.duration_minutes` with a 1–1440 constraint. It preserves
+legacy rows as null instead of inventing occupied time. Schedule CRUD accepts optional
 `durationMinutes`, returns it in responses, and rejects intervals ending after the
 same day. PUT omission/null preserves a known stored duration. Existing Java callers
 and clients omitting duration continue to work. Generation and confirmation return
-409 when that day's existing Todos have unknown durations; the user can edit each
-Todo's duration first. The manual mobile editor shows an editable 30-minute default
-for new Todos, and leaves unknown legacy durations blank.
+409 when that day's existing Schedules have unknown durations; the user can edit each
+Schedule's duration first. The manual mobile editor shows an editable 30-minute default
+for new Schedules, and leaves unknown legacy durations blank.
 
 ## Atomic confirmation and failures
 
-`POST /api/v1/todos/batch` receives the original date and 1–10 selected candidates,
-including explicit durations. It locks the owner row shared with Todo create,
+`POST /api/v1/schedules/batch` receives the original date and 1–10 selected candidates,
+including explicit durations. It locks the owner row shared with Schedule create,
 update and delete. Profile edits also lock that owner. It rechecks current occupied
 time and current personalization budget before appending all rows in one transaction.
 It never overwrites or removes existing schedules. Changed conditions/overlap or an
 unknown existing duration return 409 with no writes. The API does not require a
-preview token; clients already have authenticated Todo creation rights. This is not
+preview token; clients already have authenticated Schedule creation rights. This is not
 an exactly-once or idempotency contract.
 
 Mobile retains inputs/candidates on failure, prevents simultaneous submissions,
@@ -50,7 +50,7 @@ and does not automatically retry generation or confirmation. Lost save responses
 server's date list; no automatic second batch is sent. Cancellation/date/account
 changes cannot apply late generation results to another screen/account. Preview
 mode never calls generation or writes. Saved results invalidate only the captured
-date's Todo query. Candidates are only saved after an explicit user confirmation.
+date's Schedule query. Candidates are only saved after an explicit user confirmation.
 
 Status codes: 400 invalid request, 401 unauthenticated, 409 state conflict/unknown
 duration, 502 invalid worker output or worker failure, 503 unconfigured/unreachable

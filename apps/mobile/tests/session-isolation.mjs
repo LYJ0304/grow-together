@@ -21,7 +21,7 @@ await page.route('**/api/v1/diary**', (r) =>
       : { status: 404, json: {} },
   ),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 await page.route('**/api/v1/auth/logout', (r) => r.fulfill({ status: 204 }));
 const second = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ iss: 'growtogether-api', sub: '2' })).toString('base64url')}.ui-test`;
 await page.route('**/api/v1/auth/login', (r) =>

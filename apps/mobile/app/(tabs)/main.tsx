@@ -5,7 +5,7 @@ import {
   ScheduleSkeleton,
 } from '../../src/components/skeleton';
 import { isInitialLoading } from '../../src/lib/loading-state';
-import { TodoReactionModal } from '../../src/components/todo-reaction-modal';
+import { ScheduleReactionModal } from '../../src/components/schedule-reaction-modal';
 import { HomeScheduleRow } from '../../src/components/home-schedule-row';
 import { useTabScrollToTop } from '../../src/lib/use-tab-scroll-to-top';
 import { editorial } from '../../src/theme/editorial';
@@ -36,9 +36,9 @@ import { ActionButton } from '../../src/components/action-button';
 import { typography } from '../../src/components/typography';
 import { useAuth } from '../../src/components/auth-provider';
 import { useChildProfile } from '../../src/lib/use-child-profile';
-import { createTodoApi } from '../../src/lib/features/todo/todoApi';
+import { createScheduleApi } from '../../src/lib/features/schedule/scheduleApi';
 import { diaryDateKey } from '../../src/lib/diary-date';
-import type { TodoResponse } from '../../src/lib/features/todo/types';
+import type { ScheduleResponse } from '../../src/lib/features/schedule/types';
 import { colors } from '../../src/theme/colors';
 import { successFeedback } from '../../src/lib/haptics';
 import { ScheduleProgress } from '../../src/components/schedule-progress';
@@ -63,9 +63,9 @@ export default function MainScreen() {
       }
     },
   });
-  const todos = useQuery({
-    queryKey: ['todos', date],
-    queryFn: () => createTodoApi(client).getTodos(date),
+  const schedulesQuery = useQuery({
+    queryKey: ['schedules', date],
+    queryFn: () => createScheduleApi(client).getSchedules(date),
     enabled: status === 'authenticated',
     retry: false,
   });
@@ -79,7 +79,7 @@ export default function MainScreen() {
         setDate(date);
         if (status === 'authenticated')
           void queryClient.invalidateQueries({
-            queryKey: ['todos', date],
+            queryKey: ['schedules', date],
           });
         if (status === 'authenticated')
           void queryClient.invalidateQueries({
@@ -105,7 +105,7 @@ export default function MainScreen() {
       };
     }, [queryClient, status, epoch]),
   );
-  const schedules = [...(todos.data ?? [])].sort(
+  const schedules = [...(schedulesQuery.data ?? [])].sort(
     (a, b) =>
       Number(a.completed) - Number(b.completed) ||
       a.scheduledTime.localeCompare(b.scheduledTime) ||
@@ -113,9 +113,9 @@ export default function MainScreen() {
   );
   const [hasShownSchedules, setHasShownSchedules] = useState(false);
   useEffect(() => {
-    if (todos.data?.length) setHasShownSchedules(true);
-  }, [todos.data]);
-  const completed = schedules.filter((todo) => todo.completed).length;
+    if (schedulesQuery.data?.length) setHasShownSchedules(true);
+  }, [schedulesQuery.data]);
+  const completed = schedules.filter((schedule) => schedule.completed).length;
   const progress = schedules.length
     ? Math.round((completed / schedules.length) * 100)
     : 0;
@@ -128,37 +128,37 @@ export default function MainScreen() {
       return () => clearInterval(timer);
     }, []),
   );
-  const [reactionTodo, setReactionTodo] = useState<TodoResponse | null>(null);
+  const [reactionSchedule, setReactionSchedule] = useState<ScheduleResponse | null>(null);
   useEffect(() => {
-    setReactionTodo(null);
+    setReactionSchedule(null);
   }, [epoch]);
   const [completionError, setCompletionError] = useState('');
   const [pendingId, setPendingId] = useState<number | null>(null);
   const pending = useRef(false);
-  const toggle = async (todo: TodoResponse) => {
+  const toggle = async (schedule: ScheduleResponse) => {
     if (pending.current || status !== 'authenticated') return;
     pending.current = true;
-    setPendingId(todo.id);
+    setPendingId(schedule.id);
     setCompletionError('');
     try {
-      const updated = await createTodoApi(client).setCompletion(
-        todo.id,
-        !todo.completed,
+      const updated = await createScheduleApi(client).setCompletion(
+        schedule.id,
+        !schedule.completed,
       );
       // The session request rejects stale responses; do not write after a session change.
       if (client.getSnapshot().epoch !== epoch) return;
-      queryClient.setQueryData<TodoResponse[]>(
-        ['todos', todo.scheduledDate],
+      queryClient.setQueryData<ScheduleResponse[]>(
+        ['schedules', schedule.scheduledDate],
         (current) =>
           current?.map((item) => (item.id === updated.id ? updated : item)),
       );
       await queryClient.invalidateQueries({
-        queryKey: ['todos', todo.scheduledDate],
+        queryKey: ['schedules', schedule.scheduledDate],
       });
       if (client.getSnapshot().epoch !== epoch) return;
       if (updated.completed) {
         successFeedback();
-        setReactionTodo(updated);
+        setReactionSchedule(updated);
       }
     } catch {
       if (client.getSnapshot().epoch === epoch)
@@ -172,16 +172,16 @@ export default function MainScreen() {
   };
   const hasDiary = diary.data?.id != null;
   const profileLoading = isInitialLoading(profile);
-  const todosLoading = status === 'authenticated' && isInitialLoading(todos);
+  const schedulesLoading = status === 'authenticated' && isInitialLoading(schedulesQuery);
   const diaryLoading = status === 'authenticated' && isInitialLoading(diary);
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <StatusBar style="dark" />
-      {reactionTodo ? (
-        <TodoReactionModal
-          key={reactionTodo.id}
-          todo={reactionTodo}
-          onClose={() => setReactionTodo(null)}
+      {reactionSchedule ? (
+        <ScheduleReactionModal
+          key={reactionSchedule.id}
+          schedule={reactionSchedule}
+          onClose={() => setReactionSchedule(null)}
         />
       ) : null}
       <KeyboardAvoidingView
@@ -242,14 +242,14 @@ export default function MainScreen() {
             {[
               {
                 label: '계획한 활동',
-                loading: todosLoading,
+                loading: schedulesLoading,
                 value:
-                  todos.data === undefined ? '—' : String(schedules.length),
+                  schedulesQuery.data === undefined ? '—' : String(schedules.length),
               },
               {
                 label: '완료한 활동',
-                loading: todosLoading,
-                value: todos.data === undefined ? '—' : String(completed),
+                loading: schedulesLoading,
+                value: schedulesQuery.data === undefined ? '—' : String(completed),
               },
               {
                 label: '남긴 일기',
@@ -284,11 +284,11 @@ export default function MainScreen() {
                 오늘의 활동
               </Text>
             </View>
-            {todosLoading ? (
+            {schedulesLoading ? (
               <ScheduleSkeleton />
-            ) : todos.isPending ? (
+            ) : schedulesQuery.isPending ? (
               <Text style={styles.meta}>일정 조회 연결을 기다리고 있어요.</Text>
-            ) : todos.isError && todos.data === undefined ? (
+            ) : schedulesQuery.isError && schedulesQuery.data === undefined ? (
               <View>
                 <Text accessibilityRole="alert" style={styles.body}>
                   일정을 불러오지 못했어요.
@@ -297,7 +297,7 @@ export default function MainScreen() {
                   motionEnabled
                   label="일정 다시 불러오기"
                   variant="secondary"
-                  onPress={() => void todos.refetch()}
+                  onPress={() => void schedulesQuery.refetch()}
                 />
               </View>
             ) : (
@@ -320,30 +320,30 @@ export default function MainScreen() {
                         오늘 일정을 모두 마쳤어요.
                       </Text>
                     ) : null}
-                    {schedules.slice(0, 3).map((todo, index) => (
+                    {schedules.slice(0, 3).map((schedule, index) => (
                       <HomeScheduleRow
-                        key={todo.id}
-                        todo={todo}
+                        key={schedule.id}
+                        schedule={schedule}
                         index={index}
                         entrance={!hasShownSchedules}
                         now={now}
                         pendingId={pendingId}
-                        onToggle={() => void toggle(todo)}
-                        onReaction={() => setReactionTodo(todo)}
+                        onToggle={() => void toggle(schedule)}
+                        onReaction={() => setReactionSchedule(schedule)}
                       />
                     ))}
                   </>
                 )}
               </>
             )}
-            {todos.isError && todos.data !== undefined ? (
+            {schedulesQuery.isError && schedulesQuery.data !== undefined ? (
               <View>
                 <Text accessibilityRole="alert" style={styles.body}>
                   일정을 불러오지 못했어요.
                 </Text>
                 <ActionButton
                   label="일정 다시 불러오기"
-                  onPress={() => void todos.refetch()}
+                  onPress={() => void schedulesQuery.refetch()}
                 />
               </View>
             ) : null}
@@ -358,7 +358,7 @@ export default function MainScreen() {
                   variant="secondary"
                   onPress={() => {
                     setCompletionError('');
-                    void todos.refetch();
+                    void schedulesQuery.refetch();
                   }}
                 />
               </View>

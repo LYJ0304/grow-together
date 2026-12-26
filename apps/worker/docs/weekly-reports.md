@@ -18,8 +18,8 @@ birthdays, photo URLs and owner identifiers are not request fields.
 The request includes an opaque `source_hash`, `prompt_version: weekly-v2`, a
 Monday–Sunday period, API metrics, minimal child context (age zero through
 seventy-two months, concerns, available time) and bounded sources. Calendar checks
-use Asia/Seoul. Completed samples contain at most fifty Todos; daily metrics still
-cover the full week. `todos_truncated` identifies a larger completed population.
+use Asia/Seoul. Completed samples contain at most fifty Schedules; daily metrics still
+cover the full week. `schedules_truncated` identifies a larger completed population.
 Diary samples contain only nonblank excerpts, whereas `diary_days` may also count
 blank diary records. Source IDs must be unique within their type, not globally.
 The Worker validates these relationships but never returns recalculated metrics.
@@ -28,7 +28,7 @@ A single `LLMClient.complete` call receives the request as untrusted JSON data,
 separate from the system prompt. The prompt requests a neutral short summary in
 two or three sentences, one to three observations and one or two modest activity
 suggestions. Observations must quote a cited title/excerpt exactly; next steps
-cite the supplied evidence. TODO-only and diary-only inputs are supported. The
+cite the supplied evidence. SCHEDULE-only and diary-only inputs are supported. The
 Worker wraps validated model results with the input hash/version itself.
 `LLM_REPORT_MODEL` optionally selects a report model; absent/empty values reuse
 `LLM_DIARY_MODEL`. Existing provider credentials and client are reused.
@@ -79,7 +79,7 @@ credentialed evaluation before relying on output quality in production.
 
 ## Activity reaction context and compatibility
 
-API v2 requests add optional nullable `child_reaction` to each completed Todo:
+API v2 requests add optional nullable `child_reaction` to each completed Schedule:
 `ENJOYED`, `NEUTRAL` or `DIFFICULT`. Null/missing is unrecorded, never neutral.
 The original title remains the exact observation quotation; the reaction can only
 inform modest optional next steps tied to the supplied evidence. Numeric metrics,
@@ -88,7 +88,7 @@ remain unchanged. This is not a persistent child preference or developmental sco
 
 The API hashes reactions across the full source set before truncating Worker input.
 Selecting, changing, clearing, or undoing completion therefore invalidates cached
-insights, including when a modified activity is outside the sampled fifty Todos.
+insights, including when a modified activity is outside the sampled fifty Schedules.
 In-flight output for an old hash remains stale and is never returned as current.
 The cache key also includes `weekly-v2` as its prompt version.
 

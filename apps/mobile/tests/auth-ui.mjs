@@ -32,7 +32,7 @@ try {
 
     // Keep authentication fixtures independent from the live API used by
     // the separate persistence test. Fake tokens must not reach real resources.
-    await page.route('**/api/v1/todos**', (route) =>
+    await page.route('**/api/v1/schedules**', (route) =>
       route.fulfill({ json: [] }),
     );
     await page.route('**/api/v1/diaries**', (route) =>

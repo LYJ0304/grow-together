@@ -22,7 +22,7 @@ const make = async (handler) => {
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   await page.route('**/api/v1/children/me', handler);
-  await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
   await page.route('**/api/v1/auth/logout', (r) => r.fulfill({ status: 204 }));
   return {
     context,

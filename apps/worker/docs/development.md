@@ -36,7 +36,7 @@ The FastAPI application at `app.main:app` registers `POST /internal/v1/diary/gen
 authenticated with the `X-API-Key` header. Routes live in `app/api/routes/`;
 the URL prefix carries the API version.
 `POST /internal/v1/schedule/generate` uses the same authentication and returns
-schedule previews without saving Todos.
+schedule previews without saving Schedules.
 `LLM_SCHEDULE_MODEL` optionally selects a separate model for schedule generation;
 unset or empty values reuse `LLM_DIARY_MODEL`.
 The Docker entry point runs `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
@@ -87,7 +87,7 @@ All times are local wall-clock values on the requested date, without UTC offsets
 does not represent `24:00`, so window endpoints use `00:00:00` through
 `23:59:59.999999`. Existing schedules may end exactly at midnight but cannot extend
 into the next day. Every existing schedule requires an explicit `duration_minutes`;
-the worker never invents a duration for an existing Todo.
+the worker never invents a duration for an existing Schedule.
 
 Example request, with the `X-API-Key` header:
 
@@ -97,7 +97,7 @@ Example request, with the `X-API-Key` header:
   "instructions": "오후에는 아이와 놀고 책을 읽는 일정을 만들어줘",
   "available_windows": [{"start": "13:00:00", "end": "17:00:00"}],
   "existing_schedules": [
-    {"todo_id": 12, "plan_name": "점심 식사", "start": "13:00:00", "duration_minutes": 60}
+    {"schedule_id": 12, "plan_name": "점심 식사", "start": "13:00:00", "duration_minutes": 60}
   ],
   "max_candidates": 5
 }
@@ -111,10 +111,10 @@ return 401; invalid requests return 422; provider failures or invalid generation
 results return 502; upstream HTTP timeouts return 504. Error bodies contain a
 public `detail` string, never raw provider output.
 
-Spring remains responsible for ownership checks, reading existing Todos, choosing
+Spring remains responsible for ownership checks, reading existing Schedules, choosing
 an explicit duration policy, and saving only after user confirmation. It must
 revalidate candidates against current schedules when saving. Spring/Mobile
-integration and Todo duration persistence are outside this worker implementation;
+integration and Schedule duration persistence are outside this worker implementation;
 there is no change to the external Spring OpenAPI contract.
 
 ## Personalization context
@@ -131,7 +131,7 @@ OpenAPI schema directly from these models; tests resolve its references.
 No real provider key is required: model calls are mocked, so passing tests do
 not establish actual model compliance, recommendation quality or medical accuracy.
 
-The API schedule caller, explicit Todo durations, confirmation locking and local
+The API schedule caller, explicit Schedule durations, confirmation locking and local
 execution are described in the [schedule integration guide](../../api/docs/schedule-generation.md).
 
 ## RAG storage preparation

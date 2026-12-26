@@ -84,9 +84,9 @@ npm run test:auth
 See [launch drawing assets and verification](launch-logo.md) for logo generation,
 rendering decisions, and browser checks.
 
-## Todo API UI checks
+## Schedule API UI checks
 
-The todo screen uses the authenticated session and the existing Todo API client.
+The schedule screen uses the authenticated session and the existing Schedule API client.
 Dates use local `YYYY-MM-DD` values; times are sent as `HH:mm:ss`. Preview mode
 shows no server records and does not send protected requests.
 
@@ -96,7 +96,7 @@ Mobile feature screens require a valid authenticated session. Use test accounts 
 npm run test:plan -- http://localhost:8171
 ```
 
-This runs the todo CRUD/form browser suite with intercepted API responses and
+This runs the schedule CRUD/form browser suite with intercepted API responses and
 Chrome (`CHROME_PATH` defaults to `/usr/bin/google-chrome`). It checks saves,
 input retention, duplicate prevention, date/account isolation, lost responses,
 and the narrow layout. It does not prove connectivity to a live API. For live
@@ -121,7 +121,7 @@ Expo web export를 제공하는 서버를 준비한 뒤 `CHILDREN_URL=http://loc
 
 ## 홈·일기 UI 검증
 
-홈은 프로필·설정 → 월 헤더와 월요일 시작 주간 캘린더 → 선택 날짜와 아이 정보 → 통합 통계 → 활동 목록·진행률 → 작은 일기 CTA → 질문 진입점 순서다. 월간 날짜 선택은 기록 화면 이동 대신 홈 안의 모달에서 수행하며, 선택 날짜는 기존 MainScreen 상태와 Todo/Diary query key를 공유한다. 주간 화살표와 가로 스와이프는 선택 요일을 유지해 7일씩 이동하고, 세로 스크롤은 캘린더 제스처가 가로채지 않는다. 일정 화면은 기존 일요일 시작 주간을 유지하며 날짜 계산 유틸리티만 공유한다.
+홈은 프로필·설정 → 월 헤더와 월요일 시작 주간 캘린더 → 선택 날짜와 아이 정보 → 통합 통계 → 활동 목록·진행률 → 작은 일기 CTA → 질문 진입점 순서다. 월간 날짜 선택은 기록 화면 이동 대신 홈 안의 모달에서 수행하며, 선택 날짜는 기존 MainScreen 상태와 Schedule/Diary query key를 공유한다. 주간 화살표와 가로 스와이프는 선택 요일을 유지해 7일씩 이동하고, 세로 스크롤은 캘린더 제스처가 가로채지 않는다. 일정 화면은 기존 일요일 시작 주간을 유지하며 날짜 계산 유틸리티만 공유한다.
 
 미래 날짜도 활동 계획용으로 탐색한다. 미래에는 일기 CTA가 활동 추가로 연결되고 빠른 추가의 일기 메뉴는 비활성화된다. 기존 헤더의 미래 이동 차단 외에 DiaryCreateRequest에는 과거/오늘 제한이 없으나, 홈에서는 요청한 기록/계획 UX 정책을 적용하며 API 계약은 변경하지 않는다. 자정과 포그라운드 복귀의 today 갱신은 유지하고 명시적으로 고른 과거 날짜는 초기화하지 않는다. 일정 저장 성공 후에만 완료 상태·진행률·반응 모달이 갱신되며 pending 중 날짜 전환은 잠긴다. 기존 하단 탭·FAB·질문 초안은 유지한다.
 

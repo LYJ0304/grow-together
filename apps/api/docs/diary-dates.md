@@ -2,7 +2,7 @@
 
 New `POST /api/v1/diary` requests require `diaryDate` (`YYYY-MM-DD`), the local
 record date chosen by the user. It is not a timestamp and is not inferred from
-Todo dates. Past and future record dates are allowed. `PUT /api/v1/diary/{id}`
+Schedule dates. Past and future record dates are allowed. `PUT /api/v1/diary/{id}`
 continues to replace content and associations without changing the date.
 
 V8 adds a nullable `diary_date` and the `(user_id, diary_date)` unique constraint.

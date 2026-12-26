@@ -11,9 +11,9 @@ for this week's Monday. Non-Monday, future week, malformed dates and years outsi
 
 Use a Clock and Asia/Seoul. Period start is Monday, end is inclusive Sunday,
 endExclusive is next Monday, asOf is the server instant represented with +09:00.
-Current-week Todo eligibility is scheduled date/time <= asOf. Past weeks use all
+Current-week Schedule eligibility is scheduled date/time <= asOf. Past weeks use all
 plans. planned includes future plans in the chosen week; eligible is the rate's
-denominator; completed counts currently checked eligible Todos. Rate is a 0..1
+denominator; completed counts currently checked eligible Schedules. Rate is a 0..1
 fraction, null for zero eligible. There is no actual completion timestamp/history:
 this is current recorded status grouped by scheduled day, not historical completion
 performance. Seven daily rows include zero counts.
@@ -21,10 +21,10 @@ performance. Seven daily rows include zero counts.
 Diary days are distinct actual diaryDate up to today for the current week. Null
 legacy dates are excluded, never guessed. Memories use the actual content's first
 240 Unicode code points (no rewriting), actual diary ID/date, and up to 20 actual
-linked owner+week+eligible Todos (chronological then ID); include truncation flag.
+linked owner+week+eligible Schedules (chronological then ID); include truncation flag.
 Never invent relations from matching dates. At most seven memories, date then ID.
 Major activities are the top five exact trimmed titles among completed eligible
-Todos: count descending, title ascending for ties, with a truncation flag. Metrics
+Schedules: count descending, title ascending for ties, with a truncation flag. Metrics
 and source hash use the entire applicable source, not only displayed samples.
 
 ## AI boundary
@@ -34,7 +34,7 @@ external JSON is camelCase. See `contracts/weekly-report-worker.schema.json` and
 `contracts/fixtures/reports` for the shared schema and examples. Fixture hashes are
 opaque illustrative versions, not values clients must recompute. Worker
 must echo source_hash and prompt_version. GET does not generate or refresh AI.
-The API supplies computed metrics, <=50 completed Todo sources (chronological/ID),
+The API supplies computed metrics, <=50 completed Schedule sources (chronological/ID),
 <=7 nonblank diary excerpts (240 code points), sample truncation metadata and child
 age_months/age_as_of/concern_codes/available_activity_time. It sends no child name,
 birthday, prematurity/medical data, image URL, user ID or credentials in the body.
@@ -44,7 +44,7 @@ No completed activity and no nonblank dated diary => NO_EVIDENCE. Both suppress 
 only; statistics/memories remain available. A completed activity alone is enough.
 
 Output: summary <=500, 1..3 observations (text <=300, 1..5 evidence), 1..2 next_steps
-(title <=80, description <=255, reason <=240, 1..5 evidence). Evidence is type TODO
+(title <=80, description <=255, reason <=240, 1..5 evidence). Evidence is type SCHEDULE
 or DIARY + positive ID. Nonblank strings, strict JSON shape, <=32 KiB response.
 All evidence must belong to the exact owner/week/transmitted sample. Observations
 must quote one of their cited source titles/excerpts exactly; this deliberately
@@ -66,9 +66,9 @@ state. Retry is explicit POST. Worker failure never prevents normal GET.
 
 ## Versioning and bounds
 
-SHA-256 of deterministic sorted source material includes owner/week, full Todo
+SHA-256 of deterministic sorted source material includes owner/week, full Schedule
 fields (including future planned rows), full dated diary contents and eligible
-actual links, profile fields/concerns eligible Todo IDs, and local reference day/current-week mode.
+actual links, profile fields/concerns eligible Schedule IDs, and local reference day/current-week mode.
 Hash input is server-owned JSON records; the Worker treats source_hash as opaque.
 The precise instant is excluded so requests can reuse results; time advancement
 changes the hash when eligibility, local day/age or week mode changes. Full source

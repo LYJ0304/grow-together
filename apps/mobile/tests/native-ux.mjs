@@ -40,17 +40,17 @@ let failure = false,
 await page.route('**/api/v1/children/me', (r) =>
   r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', async (r) => {
+await page.route('**/api/v1/schedules**', async (r) => {
   if (r.request().method() === 'PUT') {
     writes++;
     if (hold) await hold;
     if (failure) return r.fulfill({ status: 500, json: {} });
-    const todo = records.find(
+    const schedule = records.find(
       (t) =>
         t.id === Number(new URL(r.request().url()).pathname.split('/').at(-2)),
     );
-    todo.completed = r.request().postDataJSON().completed;
-    return r.fulfill({ json: todo });
+    schedule.completed = r.request().postDataJSON().completed;
+    return r.fulfill({ json: schedule });
   }
   return r.fulfill({ json: empty ? [] : records });
 });

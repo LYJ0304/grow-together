@@ -1,6 +1,6 @@
 package com.growtogether.diary.domain;
 
-import com.growtogether.todo.Todo;
+import com.growtogether.schedule.Schedule;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -44,7 +44,7 @@ public class Diary {
     private String content;
 
     @OneToMany(mappedBy = "diary")
-    private List<Todo> todos = new ArrayList<>();
+    private List<Schedule> schedules = new ArrayList<>();
 
     @OneToMany(
         mappedBy = "diary",
@@ -67,12 +67,12 @@ public class Diary {
         this.content = content;
     }
 
-    public void replaceTodos(List<Todo> replacements) {
-        todos.forEach(todo -> todo.setDiary(null));
-        todos.clear();
-        replacements.forEach(todo -> {
-            todos.add(todo);
-            todo.setDiary(this);
+    public void replaceSchedules(List<Schedule> replacements) {
+        schedules.forEach(schedule -> schedule.setDiary(null));
+        schedules.clear();
+        replacements.forEach(schedule -> {
+            schedules.add(schedule);
+            schedule.setDiary(this);
         });
     }
 

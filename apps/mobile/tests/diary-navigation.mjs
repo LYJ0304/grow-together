@@ -15,7 +15,7 @@ await page.addInitScript(authenticatedSessionFixture);
 await page.route('**/api/v1/children**', (r) =>
   r.fulfill({ json: { name: '하늘', birthday: '2025-01-01' } }),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 try {
   await page.goto(
     (process.env.MOBILE_URL ?? 'http://localhost:8156') + '/main',

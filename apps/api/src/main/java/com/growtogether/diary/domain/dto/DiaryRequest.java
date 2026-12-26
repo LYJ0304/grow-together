@@ -11,7 +11,7 @@ public record DiaryRequest(
     String content,
 
     @NotNull
-    List<@NotNull @Positive Long> todoIds,
+    List<@NotNull @Positive Long> scheduleIds,
 
     @NotNull
     List<@NotNull @Valid DiaryFileRequest> diaryFiles

@@ -18,7 +18,7 @@ let failure = true,
   savedContent,
   deleteFailure = false;
 const date = '2026-10-31';
-const todos = [
+const schedules = [
   {
     id: 1,
     planName: '완료한 책 읽기',
@@ -35,7 +35,7 @@ const todos = [
     completed: false,
   },
 ];
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: todos }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: schedules }));
 await page.route('**/api/v1/diary**', async (r) => {
   const url = new URL(r.request().url());
   if (r.request().method() === 'GET' && url.searchParams.has('month'))
@@ -54,7 +54,7 @@ await page.route('**/api/v1/diary**', async (r) => {
         id: 42,
         diaryDate: date,
         content: savedContent,
-        todos: [todos[0]],
+        schedules: [schedules[0]],
         diaryFiles: [{ id: 7, imageUrl: 'https://images.example/child.jpg' }],
       },
     });
@@ -75,7 +75,7 @@ await page.route('**/api/v1/diary**', async (r) => {
           json: {
             id: 42,
             content: last.content,
-            todos: [todos[0]],
+            schedules: [schedules[0]],
             diaryFiles: [],
           },
         },
@@ -170,7 +170,7 @@ try {
   assert.equal(writes, 1);
   assert.equal(last.content, '내가 다듬은 오늘의 기록');
   assert.equal(last.diaryDate, date);
-  assert.deepEqual(last.todoIds, [1]);
+  assert.deepEqual(last.scheduleIds, [1]);
   failure = false;
   await page
     .getByRole('button', { name: '일기 저장하기', exact: true })
@@ -198,7 +198,7 @@ try {
     .click();
   await page.getByRole('alert').waitFor();
   assert.equal(await editor.inputValue(), '저장된 본문을 다시 다듬었어요');
-  assert.deepEqual(last.todoIds, [1]);
+  assert.deepEqual(last.scheduleIds, [1]);
   assert.deepEqual(last.diaryFiles, [
     { imageUrl: 'https://images.example/child.jpg' },
   ]);

@@ -63,10 +63,10 @@ class SwaggerUiIntegrationTest {
                 .content(credentials)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String token = JsonPath.read(login, "$.accessToken");
         assertThat(token).isNotBlank();
-        mvc.perform(get("/api/v1/todos").param("date", "2026-10-17"))
+        mvc.perform(get("/api/v1/schedules").param("date", "2026-10-17"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/diary/1")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/v1/todos").param("date", "2026-10-17")
+        mvc.perform(get("/api/v1/schedules").param("date", "2026-10-17")
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(content().json("[]"));
     }

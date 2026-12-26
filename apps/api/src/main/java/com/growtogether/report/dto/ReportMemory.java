@@ -7,6 +7,6 @@ public record ReportMemory(
     Long id,
     LocalDate date,
     String excerpt,
-    List<ReportLinkedTodo> activities,
+    List<ReportLinkedSchedule> activities,
     boolean activitiesTruncated
 ) {}

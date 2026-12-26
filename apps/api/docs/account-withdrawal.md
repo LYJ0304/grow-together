@@ -1,7 +1,7 @@
 # Account withdrawal
 
 `POST /api/v1/users/me/withdrawal` checks the current password and returns 204 after
-one relational transaction removes the account, children/personalization, todos,
+one relational transaction removes the account, children/personalization, schedules,
 diaries/file links, stored-file metadata, sessions and refresh tokens. It queues
 object deletion in the same transaction. No retention exception is currently
 implemented for these domain rows. This is permanent; no recovery grace period.

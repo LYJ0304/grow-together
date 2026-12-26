@@ -30,7 +30,7 @@ try {
     await page.route('**/api/v1/diar**', (r) =>
       r.fulfill({ status: 404, json: {} }),
     );
-    await page.route('**/api/v1/todos**', (r) =>
+    await page.route('**/api/v1/schedules**', (r) =>
       r.fulfill({
         json: [
           {

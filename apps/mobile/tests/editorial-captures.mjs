@@ -31,7 +31,7 @@ await page.route('**/api/v1/children/me', (r) =>
     },
   }),
 );
-await page.route('**/api/v1/todos**', (r) =>
+await page.route('**/api/v1/schedules**', (r) =>
   r.fulfill({
     json: [
       {
@@ -65,7 +65,7 @@ try {
     await page.setViewportSize({ width, height: width === 320 ? 700 : 844 });
     for (const [name, route] of [
       ['today', 'main'],
-      ['schedule', 'todo'],
+      ['schedule', 'schedule'],
       ['records', 'calendar'],
       ['diary', 'diary?date=2026-11-12'],
       ['report', 'report'],

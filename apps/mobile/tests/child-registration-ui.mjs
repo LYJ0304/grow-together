@@ -34,7 +34,7 @@ await page.route('**/api/v1/children/me', async (r) => {
   );
 });
 let generations = 0;
-await page.route('**/api/v1/todos**', (r) => {
+await page.route('**/api/v1/schedules**', (r) => {
   if (r.request().url().includes('/generate')) generations++;
   return r.fulfill({ json: [] });
 });

@@ -83,7 +83,7 @@ function AuthenticatedStack() {
           </Stack.Protected>
           <Stack.Protected guard={hasAccess} redirectTo="/login">
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="todo" />
+            <Stack.Screen name="schedule" />
             <Stack.Screen name="guest-save" />
             <Stack.Screen name="report" />
             <Stack.Screen name="children" />

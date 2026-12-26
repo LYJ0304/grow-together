@@ -11,7 +11,7 @@ await page.addInitScript(authenticatedSessionFixture);
 await page.route('**/api/v1/diary/by-date**', (r) =>
   r.fulfill({ status: 404, json: {} }),
 );
-await page.route('**/api/v1/todos**', (r) => r.fulfill({ json: [] }));
+await page.route('**/api/v1/schedules**', (r) => r.fulfill({ json: [] }));
 const style = (locator) =>
   locator.evaluate((node) => {
     const s = getComputedStyle(node);
