@@ -18,9 +18,6 @@ public class SignupConsentPolicy {
     }
 
     public void validate(SignUpRequest request) {
-        if (!Boolean.TRUE.equals(request.termsAccepted()) || !Boolean.TRUE.equals(request.privacyAccepted()))
-            throw new AuthException(HttpStatus.BAD_REQUEST, "CONSENT_REQUIRED", "Required consent is missing");
-        // Empty configuration intentionally prevents unapproved draft documents from being accepted.
         if (termsVersion.isBlank() || privacyVersion.isBlank())
             throw new AuthException(HttpStatus.SERVICE_UNAVAILABLE, "LEGAL_DOCUMENTS_UNAVAILABLE", "Signup documents are not approved");
         if (!termsVersion.equals(request.termsVersion()) || !privacyVersion.equals(request.privacyVersion()))
