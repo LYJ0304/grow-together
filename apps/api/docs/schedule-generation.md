@@ -55,14 +55,14 @@ date's Schedule query. Candidates are only saved after an explicit user confirma
 Status codes: 400 invalid request, 401 unauthenticated, 409 state conflict/unknown
 duration, 502 invalid worker output or worker failure, 503 unconfigured/unreachable
 worker, 504 worker/model timeout. Raw worker errors/provider details are not returned.
-Model requests time out at 30 seconds, API worker reads at 35 seconds (connect 3s),
+Model requests time out at 30 seconds, API Worker responses at 35 seconds (connect 3s),
 and mobile generation at 45 seconds. Other mobile requests keep their 15s default.
 
 ## Local execution and validation
 
 Set `WORKER_BASE_URL` and the same `AI_WORKER_API_KEY` in API/worker environments.
-API `WORKER_CONNECT_TIMEOUT_SECONDS`/`WORKER_READ_TIMEOUT_SECONDS` default to 3/35;
-startup rejects values breaking model(30s) < read and connect+read < mobile(45s).
+API `WORKER_CONNECT_TIMEOUT_SECONDS`/`WORKER_RESPONSE_TIMEOUT_SECONDS` default to 3/35;
+startup rejects values breaking model(30s) < response and connect+response < mobile(45s).
 The provider key and model configuration belong only to worker. Docker starts
 `uvicorn app.main:app --host 0.0.0.0 --port 8000`; the worker profile exposes the port
 only on the Compose network. API remains usable without starting the optional

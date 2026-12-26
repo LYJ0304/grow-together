@@ -13,10 +13,6 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 class ScheduleGenerationWorkerClientTest {
-    @Test void rejectsTimeoutsOutsideEndToEndDeadline() {
-        assertThatThrownBy(()->new ScheduleGenerationWorkerClient("http://worker","key",1,30)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(()->new ScheduleGenerationWorkerClient("http://worker","key",10,35)).isInstanceOf(IllegalArgumentException.class);
-    }
     @Test void mapsConnectionAndTimeoutFailures() {
         for (var timeout : List.of(false,true)) {
             var builder=RestClient.builder().baseUrl("http://worker");

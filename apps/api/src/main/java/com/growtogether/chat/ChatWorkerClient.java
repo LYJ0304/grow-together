@@ -1,13 +1,11 @@
 package com.growtogether.chat;
 
-import java.net.http.HttpClient;
+import com.growtogether.common.config.WorkerProperties;
 import java.net.http.HttpTimeoutException;
-import java.time.Duration;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -21,16 +19,8 @@ public class ChatWorkerClient {
     private final String key;
 
     @Autowired
-    public ChatWorkerClient(@Value("${app.worker.base-url:http://localhost:8000}") String url,
-            @Value("${app.worker.api-key:}") String key,
-            @Value("${app.worker.connect-timeout-seconds:3}") int connectSeconds,
-            @Value("${app.worker.read-timeout-seconds:35}") int readSeconds) {
-        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(Duration.ofSeconds(connectSeconds)).build());
-        factory.setReadTimeout(Duration.ofSeconds(readSeconds));
-        this.client = RestClient.builder().baseUrl(url).requestFactory(factory).build();
-        this.key = key;
+    public ChatWorkerClient(@Qualifier("workerRestClient") RestClient client, WorkerProperties properties) {
+        this(client, properties.apiKey());
     }
 
     ChatWorkerClient(RestClient client, String key) {

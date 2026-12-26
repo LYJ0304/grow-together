@@ -1,13 +1,10 @@
 package com.growtogether.schedule.recommendation;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.time.Duration;
+import com.growtogether.common.config.WorkerProperties;
 import java.net.http.HttpTimeoutException;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.ResourceAccessException;
@@ -22,19 +19,14 @@ public class ScheduleGenerationWorkerClient {
     private final String key;
 
     @Autowired
-    public ScheduleGenerationWorkerClient(@Value("${app.worker.base-url:http://localhost:8000}") String url,
-            @Value("${app.worker.api-key:}") String key,
-            @Value("${app.worker.connect-timeout-seconds:3}") int connectSeconds,
-            @Value("${app.worker.read-timeout-seconds:35}") int readSeconds) {
-        if (connectSeconds < 1 || readSeconds <= 30 || (long) connectSeconds + readSeconds >= 45)
-            throw new IllegalArgumentException("Worker timeouts must fit between model 30s and mobile 45s deadlines");
-        var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(Duration.ofSeconds(connectSeconds)).build());
-        factory.setReadTimeout(Duration.ofSeconds(readSeconds));
-        this.client = RestClient.builder().baseUrl(URI.create(url).toString()).requestFactory(factory).build();
+    public ScheduleGenerationWorkerClient(@Qualifier("workerRestClient") RestClient client, WorkerProperties properties) {
+        this(client, properties.apiKey());
+    }
+
+    ScheduleGenerationWorkerClient(RestClient client, String key) {
+        this.client = client;
         this.key = key;
     }
-    ScheduleGenerationWorkerClient(RestClient client, String key) { this.client = client; this.key = key; }
 
     public WorkerResponse generate(WorkerRequest request) {
         if (key.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "일정 생성 연결이 설정되지 않았어요.");

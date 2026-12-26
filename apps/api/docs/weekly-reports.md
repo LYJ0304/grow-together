@@ -86,7 +86,7 @@ No persistent cache/schema/migration is added. Multiple API instances can duplic
 calls; there is no cross-instance lock, historical result storage or distributed
 cache. Deleting an account makes cached entries unreachable; TTL/eviction removes
 the bounded memory, and raw sources/requests are not retained in cache entries.
-The existing Worker connection/read timeouts apply; internal key/raw texts/URLs
+The existing Worker connection and response timeouts apply; internal key/raw texts/URLs
 must not be logged. Live Worker/LLM verification depends on #185; HTTP stub tests
 only prove this API's request, parsing, failure and validation behavior.
 
