@@ -15,6 +15,22 @@ from app.features.rag.models import CollectionSpec, DocumentState
 DATA = Path(__file__).parents[1] / "knowledge/cdc/cdc_milestones_ko.jsonl"
 
 
+def test_indoor_play_keeps_activity_and_source_together():
+    path = DATA.with_name("cdc_indoor_play_ko.jsonl")
+    records = load_knowledge(path, "cdc-indoor-play-ko-v1")
+    assert len(records) == 10
+    assert {r.metadata.age_months for r in records} == {12, 15, 18, 24}
+    assert {r.document_id for r in records}.isdisjoint(
+        r.document_id for r in load_knowledge(DATA, "cdc")
+    )
+    for record in records:
+        assert record.metadata.chunk_type == "parenting_guidance"
+        assert record.metadata.topic == "indoor_play"
+        assert all(
+            label in record.text for label in ("준비물", "시작", "이어가기", "앱 일정 제안")
+        )
+
+
 def test_dataset_parses_without_rechunking_and_preserves_metadata():
     records = load_knowledge(DATA, "cdc")
     assert len(records) == 92
