@@ -1,5 +1,6 @@
 package com.growtogether.auth;
 
+import com.growtogether.auth.domain.AuthSession;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;

@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.growtogether.auth.domain.AuthSession;
+import com.growtogether.auth.domain.RefreshToken;
 import com.growtogether.auth.dto.LoginRequest;
 import com.growtogether.auth.dto.LoginResponse;
 import com.growtogether.auth.dto.SignUpRequest;

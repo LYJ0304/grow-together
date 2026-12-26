@@ -1,4 +1,4 @@
-package com.growtogether.auth;
+package com.growtogether.auth.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

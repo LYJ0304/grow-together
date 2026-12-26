@@ -1,5 +1,6 @@
 package com.growtogether.auth.dto;
 
+import com.growtogether.user.UserConstraints;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -8,12 +9,12 @@ import jakarta.validation.constraints.Size;
 
 public record SignUpRequest(
     @NotBlank
-    @Size(max = 50)
+    @Size(max = UserConstraints.NAME_MAX_LENGTH)
     String name,
 
     @NotBlank
     @Email
-    @Size(max = 254)
+    @Size(max = UserConstraints.EMAIL_MAX_LENGTH)
     String email,
 
     @NotBlank

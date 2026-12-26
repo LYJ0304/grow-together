@@ -1,10 +1,13 @@
 package com.growtogether.auth;
 
+import com.growtogether.auth.domain.AuthSession;
+import com.growtogether.auth.domain.RefreshToken;
 import com.growtogether.auth.dto.LoginRequest;
 import com.growtogether.auth.dto.LoginResponse;
 import com.growtogether.auth.dto.SignUpRequest;
 import com.growtogether.auth.jwt.JwtTokenProvider;
 import com.growtogether.user.User;
+import com.growtogether.user.UserConstraints;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -146,7 +149,8 @@ public class AuthService {
 
     private static String normalizeEmail(String email) {
         String normalized = email.strip().toLowerCase(Locale.ROOT);
-        if (normalized.length() > 254) {
+        // Unicode lowercasing can increase the email length.
+        if (normalized.length() > UserConstraints.EMAIL_MAX_LENGTH) {
             throw new AuthException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Email is too long");
         }
         return normalized;

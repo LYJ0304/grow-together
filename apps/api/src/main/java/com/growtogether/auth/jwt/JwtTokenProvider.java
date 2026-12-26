@@ -1,6 +1,6 @@
 package com.growtogether.auth.jwt;
 
-import com.growtogether.auth.AuthSession;
+import com.growtogether.auth.domain.AuthSession;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;

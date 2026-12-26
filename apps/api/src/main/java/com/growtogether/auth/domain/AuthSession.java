@@ -1,4 +1,4 @@
-package com.growtogether.auth;
+package com.growtogether.auth.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,7 +32,7 @@ public class AuthSession {
         renew(now, idleSeconds, maxSeconds);
     }
 
-    void renew(Instant now, long idleSeconds, long maxSeconds) {
+    public void renew(Instant now, long idleSeconds, long maxSeconds) {
         // Existing sessions have no recorded login time. Start their cap on the first valid rotation.
         if (absoluteExpiresAt == null) absoluteExpiresAt = now.plusSeconds(maxSeconds);
         Instant idleExpiry = now.plusSeconds(idleSeconds);
