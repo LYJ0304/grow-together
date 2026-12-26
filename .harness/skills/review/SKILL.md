@@ -5,7 +5,7 @@ description: Review a GitHub PR on review PR_NUMBER, /review PR_NUMBER, or $revi
 
 # Review
 
-Read root AGENTS.md and [conventions](../../conventions.md). Require a positive PR
+Read root [AGENTS.md](../../../AGENTS.md) and [conventions](../../conventions.md). Require a positive PR
 number. This invocation authorizes publishing review comments on that PR without
 another confirmation. It does not authorize code edits, commits, pushes, approval,
 REQUEST_CHANGES, merging, deployment, or worktree cleanup. Ship does not invoke
@@ -63,6 +63,37 @@ Review changed behavior and code, following connected paths far enough to assess
 impact. Report defects introduced or worsened by this PR; do not turn the task
 into a whole-repository audit.
 
+### Trace the affected boundaries
+
+Use the repository rules and relevant design and operations documents at the
+reviewed revisions. Trace each affected caller through the changed code to its
+observable result. Compare base and head to identify what the PR changed.
+For an external API change, compare the caller, [OpenAPI](../../../contracts/openapi.yaml),
+controller, DTO validation, error mapping and tests. For an internal call, compare
+the sending client and receiving route, schemas and fixtures, including authentication,
+field names, limits and failure handling. Check which versions can run together.
+
+- **Spring API:** Follow the authenticated identity through service calls and
+  repository predicates. Check owner scope on reads, writes and linked records,
+  including foreign IDs supplied in the body. Trace transaction, lock and retry
+  boundaries through persistence and post-commit effects. Check whether a failure
+  can leave a partial write or publish stale state.
+- **Worker:** Trace the context sent by the API through recommendation or generation
+  and output validation. Check that the API controls account access and domain
+  writes. Compare the actual connection, role, schema and queries with the documented
+  DB ownership. Worker retrieval may use its own RAG store. Flag access to Spring
+  domain data through the DB when the change bypasses the service contract.
+- **Shared rules:** Apply the Clean Code guide to names, responsibility, policy
+  duplication, abstractions, dependencies and testability. Establish which layer
+  owns each decision. Check whether apparently repeated validation protects
+  independent inputs or a later state change before suggesting consolidation.
+
+When sources disagree, check the linked decision, migration history, callers and
+behavior tests. Identify the conflicting locations and the evidence for the current
+behavior. If the intended rule is still unclear, record the uncertainty and the
+missing evidence in the summary. Use the [review examples](examples.md) to check
+how the evidence supports the classification.
+
 | Area | Questions |
 | --- | --- |
 | Requirements | Does behavior meet the linked issue's completion criteria? Are important cases missing? |
@@ -84,6 +115,11 @@ style alone is not a reason to demand a rewrite. Avoid speculative abstractions,
 formatting already covered by tools, and low-value preference comments. Do not
 fill a quota. Group the same root cause at one representative location. Separate
 uncertain questions from established defects.
+
+Use `[필수 수정]` for demonstrated correctness, authorization, data integrity or
+compatibility violations. Use `[개선 제안]` when the behavior works but a concrete
+change or test would require extra effort. Show the affected path and explain
+why the suggested change removes that cost.
 
 ## Prepare Korean comments
 
